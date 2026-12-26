@@ -14,6 +14,7 @@ pub mod charted;
 pub mod descriptor;
 pub mod interpolate;
 pub(crate) mod jacobian;
+pub mod leaps;
 pub mod ops;
 pub mod periods;
 mod pole_foot;

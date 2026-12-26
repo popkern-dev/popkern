@@ -70,20 +70,10 @@ fn on_one_singular_row(
     a: (f64, f64),
     b: (f64, f64),
 ) -> bool {
-    // Asked of the chart service in space: both images within the linear
-    // tolerance of one singular row's point (read by the partials' ratio,
-    // a fixed fraction of the scale).
+    // Asked of the chart service in space (read by the partials' ratio, a
+    // fixed fraction of the scale).
     let descriptor = crate::geometry::chart::ChartDescriptor::of(surface, tolerance);
-    let row = |(u, v): (f64, f64)| {
-        crate::geometry::chart::ops::singular_point_near(
-            &descriptor,
-            &surface.point_at(u, v),
-            tolerance.linear(),
-        )
-        .filter(|(_, collapses_u)| *collapses_u)
-        .map(|(r, _)| r.point)
-    };
-    matches!((row(a), row(b)), (Some(p), Some(q)) if p.distance_to(&q) <= tolerance.linear())
+    crate::geometry::chart::leaps::on_one_free_row(&descriptor, surface, a, b)
 }
 
 /// The u-shift for `pc`, entering the loop across a pole: a whole

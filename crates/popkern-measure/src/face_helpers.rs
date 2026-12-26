@@ -1,5 +1,6 @@
 //! Private helpers for face measurement.
 
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 /// Compute the UV extent of a face's outer loop from its pcurves.
@@ -9,7 +10,11 @@ use popkern_core::topology::{BRep, FaceHandle};
 /// by unwrapping consecutive UV samples so a face that crosses the seam is
 /// represented as a contiguous range rather than two fragments.
 ///
-/// Returns `None` if any half-edge lacks a pcurve.
+/// Returns `None` if any half-edge lacks a pcurve, or where the loop leaps
+/// round the chart between two of them: at a pole every longitude is one
+/// point, and the leap may go either way round. Unwrapped the short way, a
+/// ball less a 3 degree wedge measured as the wedge (PK-1470); the boundary
+/// integral reads the way from the face's sense.
 pub(crate) fn pcurve_uv_range(brep: &BRep, face: FaceHandle) -> Option<((f64, f64), (f64, f64))> {
     let face_data = brep.faces.get(face)?;
     let surface_on_face = face_data.surface.as_ref()?;
@@ -28,6 +33,9 @@ pub(crate) fn pcurve_uv_range(brep: &BRep, face: FaceHandle) -> Option<((f64, f6
     let mut all_u: Vec<f64> = Vec::new();
     let mut all_v: Vec<f64> = Vec::new();
 
+    if !brep.loop_trims_run_on(face, face_data.outer_loop, &Tolerance::default()) {
+        return None;
+    }
     let mut current = start_he;
     loop {
         let he = &brep.half_edges[current];

@@ -63,3 +63,53 @@ fn a_closed_edge_splits_where_asked() {
         }
     }
 }
+
+/// A rim whose range starts any turn from the angle's own reading is split
+/// where the point stands. Recorded failing state: `ParameterOutOfRange`
+/// (imported STEP rims from π to 3π, PK-1468).
+#[test]
+fn a_rim_is_split_whatever_turn_its_range_lies_in() {
+    use crate::geometry::CurveGeometry;
+    use crate::geometry::curve::CurveOnEdge;
+    use std::f64::consts::TAU;
+    for turns in [-3.0, -1.0, 0.0, 1.0, 2.0] {
+        let mut b = BRep::cylinder(0.5, 2.0).unwrap();
+        let mut ends = b.edges.iter().map(|(e, d)| (e, b.edge_fins(e), d));
+        let (rim, _, data) = ends
+            .find(|(_, fins, _)| {
+                let from = |h| b.half_edges[h].origin;
+                b.fin_end(fins[0]) == Some(from(fins[0]))
+            })
+            .expect("a closed rim");
+        let old = data.curve.clone().expect("its curve");
+        let at = |f: f64| {
+            old.geometry
+                .point_at(old.t_start + (old.t_end - old.t_start) * f)
+        };
+        let (start, target) = (at(0.0), at(0.3));
+        let center = start + (at(0.5) - start) * 0.5;
+        let normal = (start - center).cross(&(at(0.25) - center)) * 4.0;
+        let geometry = CurveGeometry::Circle {
+            center,
+            normal,
+            radius: 0.5,
+        };
+        let own = |t: f64| geometry.point_at(t).distance_to(&start);
+        let zero = (0..3600)
+            .map(|k| f64::from(k) * TAU / 3600.0)
+            .min_by(|a, b| own(*a).total_cmp(&own(*b)))
+            .expect("an angle");
+        let t_start = zero + TAU * turns;
+        let curve = CurveOnEdge {
+            geometry,
+            t_start,
+            t_end: t_start + TAU,
+        };
+        b.set_edge_curve(rim, Some(curve));
+        let split = b
+            .split_edge_at_point(rim, target, &Tolerance::default())
+            .unwrap_or_else(|e| panic!("{turns} turns: {e}"));
+        let made = b.vertices[split.vertex].position;
+        assert!(made.distance_to(&target) < 1e-9, "{turns} turns: {made:?}");
+    }
+}

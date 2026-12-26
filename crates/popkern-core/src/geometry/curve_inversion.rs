@@ -290,7 +290,7 @@ fn invert_line(
 /// Invert a point onto a circular arc (or full circle).
 ///
 /// `is_full_circle` selects the angle-wrapping policy:
-/// - `true` (Circle): result is wrapped into `[start_angle, start_angle + 2π)`.
+/// - `true` (Circle): the result is lifted into the edge's range.
 /// - `false` (Arc): result must lie in `[start_angle, end_angle]` modulo 2π;
 ///   otherwise returns `ParameterOutOfRange`.
 #[allow(clippy::too_many_arguments)]
@@ -338,7 +338,13 @@ fn invert_arc_general(
     }
 
     // Wrap raw_angle into the arc's angular domain.
-    let t = wrap_angle_into(raw_angle, start_angle, end_angle, is_full_circle)?;
+    let t = wrap_angle_into(
+        raw_angle,
+        start_angle,
+        end_angle,
+        is_full_circle,
+        edge_range,
+    )?;
 
     in_range_or_out(t, edge_range)
 }
@@ -363,59 +369,39 @@ fn invert_arc_params(
     )
 }
 
-/// Wrap `raw_angle` (in `[-π, π]`) into the arc's angular domain.
+/// Lift `raw_angle` by whole turns into the arc's angular domain.
 ///
-/// For full circles, returns `raw_angle` shifted into
-/// `[start_angle, start_angle + 2π)`.
-///
-/// For arcs, accepts any angle that lies within
-/// `[start_angle, end_angle]` modulo 2π (with a small tolerance for
-/// endpoints); otherwise returns `ParameterOutOfRange`.
+/// A full circle has none of its own: its edge's range says which turn. An
+/// edge may run from any angle and further than one turn from the angle's
+/// own reading (STEP rims from 3π to π split nowhere, PK-1468).
 fn wrap_angle_into(
     raw_angle: f64,
     start_angle: f64,
     end_angle: f64,
     is_full_circle: bool,
+    edge_range: (f64, f64),
 ) -> Result<f64, PointInversionError> {
     use std::f64::consts::TAU;
-    let (lo, hi) = if start_angle <= end_angle {
-        (start_angle, end_angle)
+    let (from, to) = if is_full_circle {
+        edge_range
     } else {
-        (end_angle, start_angle)
+        (start_angle, end_angle)
     };
-
-    if is_full_circle {
-        // Map raw_angle (in [-π, π]) into [start_angle, start_angle + 2π).
-        let mut t = raw_angle;
-        while t < start_angle {
-            t += TAU;
-        }
-        while t >= start_angle + TAU {
-            t -= TAU;
-        }
-        return Ok(t);
-    }
-
-    // Arc: try raw_angle, raw_angle + 2π, raw_angle - 2π; pick the one
-    // closest to the arc's domain.
-    let candidates = [raw_angle, raw_angle + TAU, raw_angle - TAU];
+    let (lo, hi) = (from.min(to), from.max(to));
     let endpoint_eps = 1e-12;
-    let mut in_range: Option<f64> = None;
-    let mut best_outside: f64 = f64::INFINITY;
-    let mut best_outside_t: f64 = raw_angle;
-    for &t in &candidates {
-        if t >= lo - endpoint_eps && t <= hi + endpoint_eps {
-            in_range = Some(t.clamp(lo, hi));
-            break;
-        }
-        let dist_outside = (t - lo).abs().min((t - hi).abs());
-        if dist_outside < best_outside {
-            best_outside = dist_outside;
-            best_outside_t = t;
-        }
+    // The first image of the angle not below the domain.
+    let t = raw_angle + TAU * ((lo - endpoint_eps - raw_angle) / TAU).ceil();
+    if t <= hi + endpoint_eps {
+        return Ok(t.clamp(lo, hi));
     }
-    in_range.ok_or(PointInversionError::ParameterOutOfRange {
-        t: best_outside_t,
+    let below = t - TAU;
+    let nearest = if lo - below < t - hi { below } else { t };
+    if is_full_circle {
+        // The caller tests the edge's range with its own allowance.
+        return Ok(nearest);
+    }
+    Err(PointInversionError::ParameterOutOfRange {
+        t: nearest,
         range: (lo, hi),
     })
 }

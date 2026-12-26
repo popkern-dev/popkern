@@ -24,6 +24,12 @@ pub(crate) fn stored_ring_sigma(
     brep: &popkern_core::topology::BRep,
     face: popkern_core::topology::FaceHandle,
 ) -> Option<f64> {
+    // Over a pole the chained ring goes on by the shorter way, whichever way
+    // the face lies: the flag says (PK-1470).
+    let outer = brep.faces.get(face)?.outer_loop;
+    if !brep.loop_trims_run_on(face, outer, &Tolerance::default()) {
+        return None;
+    }
     let ring = crate::clip::face_uv_boundary_chained(brep, face)?;
     // Scope: rings of OPEN edges only. A closed edge (rim circle,
     // both ends one vertex) carries a direction-untrustworthy pcurve

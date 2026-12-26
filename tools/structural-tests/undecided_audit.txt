@@ -566,6 +566,7 @@ popkern-core/src/topology/face_boundary_conform.rs domain number_default 2 harml
 popkern-core/src/topology/fin_direction.rs fin_along number_default 1 harmless a missing far vertex is left out of both sums alike
 popkern-core/src/topology/fin_direction.rs fin_image_along_curve nearer 1 harmless a closed edge is answered by its fin before this
 popkern-core/src/topology/fin_direction.rs fin_image_along_curve option_bool 1 harmless None says no direction, which every caller skips or declines on
+popkern-core/src/topology/loop_side_turn.rs loop_trims_run_on bail 1 harmless Trims that are not there do not say: the caller reads the face's sense or its boundary integral.
 popkern-core/src/topology/pcurve_end_snap.rs pcurve_end_snap_folds bail 1 harmless Not shown to fold: the ends are snapped, and the fin is measured where tolerances settle.
 popkern-core/src/topology/pcurve_end_snap.rs pcurve_end_snap_folds number_default 1 harmless Not shown to fold: the ends are snapped, and the fin is measured where tolerances settle.
 popkern-core/src/topology/pcurve_loop_chart_coherence.rs loop_winding_exceeds bail 1 harmless Not shown to wind: the loop stays as it is.

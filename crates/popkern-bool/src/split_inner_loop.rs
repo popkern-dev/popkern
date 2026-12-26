@@ -199,6 +199,7 @@ pub(crate) fn point_inside_face_uv_with_density(
         }
         _ => vec![uv_point.x],
     };
+    let v_query = onto_the_contours_turn(&runs, uv_point.y, periodicity.1);
     let mut crossings_above = 0usize;
     let mut has_u_extent = false;
     let u_span_floor = periodicity.0.map(|p| p * 1e-9).unwrap_or(1e-12);
@@ -212,7 +213,7 @@ pub(crate) fn point_inside_face_uv_with_density(
                 if (a.x > uq) != (b.x > uq) {
                     let f = (uq - a.x) / (b.x - a.x);
                     let v = a.y + f * (b.y - a.y);
-                    if v > uv_point.y {
+                    if v > v_query {
                         crossings_above += 1;
                     }
                 }
@@ -226,8 +227,27 @@ pub(crate) fn point_inside_face_uv_with_density(
         // on-surface query is inside.
         return true;
     }
-    crossings_above += top_row_crossings(brep, face, &runs, &u_probe, uv_point.y);
+    crossings_above += top_row_crossings(brep, face, &runs, &u_probe, v_query);
     crossings_above % 2 == 1
+}
+
+/// The query's v on the whole turn round the tube nearest the contour's
+/// middle, where the chart closes in v. The axial count reads the runs
+/// above the query on the contour's own turn: a circle round a half torus
+/// traced over v in [1.6, 7.8], against a contour on [-π, π], read
+/// outside at four samples in five and dropped whole, and the boolean
+/// served that half uncut, a fifth of the common missing (PK-1469).
+fn onto_the_contours_turn(runs: &[Vec<Point3>], v: f64, period: Option<f64>) -> f64 {
+    let Some(p) = period.filter(|p| p.is_finite() && *p > 0.0) else {
+        return v;
+    };
+    let ends = (f64::INFINITY, f64::NEG_INFINITY);
+    let wide = |(lo, hi): (f64, f64), q: &Point3| (lo.min(q.y), hi.max(q.y));
+    let (lo, hi) = runs.iter().flatten().fold(ends, wide);
+    if hi < lo {
+        return v;
+    }
+    v - ((v - 0.5 * (lo + hi)) / p).round() * p
 }
 
 /// The crossing a face's TOP chart pole contributes to the axial

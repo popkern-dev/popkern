@@ -84,3 +84,35 @@ fn a_rim_run_the_long_way_round_is_reported() {
         "{errors:?}"
     );
 }
+
+/// Beside a cone's apex one turn bounds the tip; a rim run twice round
+/// bounds nothing. Recorded failing state: every cone and ball was exempt,
+/// and a cone's wall cut in two was served with both its rings running one
+/// way (PK-1468).
+#[test]
+fn a_rim_run_twice_round_an_apex_is_reported() {
+    let mut body = BRep::cone(1.0, 2.0).expect("cone");
+    assert!(winding_errors(&body).is_empty());
+    let on_cone = |f: &crate::topology::Face| {
+        let surface = f.surface.as_ref().map(|s| &s.geometry);
+        matches!(surface, Some(SurfaceGeometry::Cone { .. }))
+    };
+    let side = body.faces.iter().find(|(_, f)| on_cone(f));
+    let side = side.map(|(h, _)| h).expect("side face");
+    let start = body.loops[body.faces[side].outer_loop].half_edge;
+    let fins = body.loop_half_edges(start).expect("its loop");
+    for fin in fins {
+        let pc = body.half_edges[fin].pcurve.clone().expect("pcurve");
+        let (a, b) = (pc.point_at(pc.t_start), pc.point_at(pc.t_end));
+        if (b.x - a.x).abs() > 3.0 {
+            let twice = (a.x + 2.0 * (b.x - a.x), b.y);
+            let twice = crate::geometry::pcurve::Pcurve::linear((a.x, a.y), twice, 0.0, 1.0);
+            body.set_fin_pcurve(fin, Some(twice));
+        }
+    }
+    let found = winding_errors(&body);
+    assert!(
+        matches!(found.as_slice(), [ValidationError::LoopPeriodWinding { winding_u, .. }] if winding_u.abs() == 2),
+        "{found:?}"
+    );
+}

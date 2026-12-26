@@ -160,7 +160,7 @@ impl BRep {
     }
 
     /// The half-edges of the loop starting at `start`, in order.
-    fn loop_half_edges(&self, start: HalfEdgeHandle) -> Option<Vec<HalfEdgeHandle>> {
+    pub(crate) fn loop_half_edges(&self, start: HalfEdgeHandle) -> Option<Vec<HalfEdgeHandle>> {
         let mut out = vec![start];
         let mut cur = self.half_edges.get(start)?.next;
         while cur != start {
