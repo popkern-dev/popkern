@@ -197,6 +197,7 @@ fn invalid_category(e: &ValidationError) -> DefectCategory {
         | V::CurveSurfaceDeviation { .. }
         | V::SelfIntersection { .. }
         | V::RegionSense { .. }
+        | V::CavityOutside { .. }
         | V::TwistedSurface { .. } => DefectCategory::Geometric,
         _ => DefectCategory::Topological,
     }
@@ -209,6 +210,7 @@ fn invalid_entities(e: &ValidationError) -> Vec<EntityRef> {
         | V::EulerPoincare { .. }
         | V::DanglingReference { .. }
         | V::RegionSense { .. }
+        | V::CavityOutside { .. }
         | V::RegionStructure { .. }
         | V::Precision { .. } => Vec::new(),
         V::MissingSurface { face }

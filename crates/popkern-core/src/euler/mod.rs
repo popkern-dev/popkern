@@ -55,6 +55,7 @@ pub use nonmanifold::{
 mod same_loop_boundary_exposure;
 mod same_loop_bridge_dissolve;
 mod same_loop_face_bridge;
+mod seam_ring_face;
 mod seam_whole_face;
 mod split_vertex;
 pub use split_vertex::SplitVertexResult;

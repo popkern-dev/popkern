@@ -79,6 +79,8 @@ fn thicken_cube_negative_vs_positive_symmetry() {
     assert_eq!(pos.brep.faces.len(), neg.brep.faces.len());
     assert_eq!(pos.brep.edges.len(), neg.brep.edges.len());
     assert_eq!(pos.brep.vertices.len(), neg.brep.vertices.len());
+    // The same body, its outer skin outside its cavity.
+    assert!(neg.brep.validate_all().is_empty());
 }
 
 #[test]
@@ -176,7 +178,11 @@ fn thicken_cylinder_serves_with_exact_curved_recompute() {
 
     // Negative thickness mirrors the walls; still serves clean.
     let neg = thicken(&brep, -0.2, &ShellOptions::default()).unwrap();
-    assert!(neg.brep.validate_all().is_empty());
+    assert!(
+        neg.brep.validate_all().is_empty(),
+        "{:?}",
+        neg.brep.validate_all()
+    );
 }
 
 #[test]

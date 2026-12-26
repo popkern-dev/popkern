@@ -39,6 +39,7 @@ fn uv_curve_outside_boundary_skips_face() {
         curve_uv1: far_uv.clone(),
         curve_uv2: far_uv,
         is_closed: false,
+        account: popkern_core::geometry::curve_account::CurveAccount::given(false),
     };
     let record = IntersectionRecord {
         residue_owner_a: None,
@@ -47,8 +48,6 @@ fn uv_curve_outside_boundary_skips_face() {
         curve,
         is_tangent: false,
         is_coincident: false,
-        start_boundary: Default::default(),
-        end_boundary: Default::default(),
     };
 
     let brep_b = BRep::new();

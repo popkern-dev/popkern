@@ -132,17 +132,17 @@ fn a_sheet_is_not_judged() {
     assert!(open.validate_region_sense_all().is_empty());
 }
 
-/// A hollow cube turned inside out after its regions were laid down
-/// reads both shells the wrong way; exchanging the outer shell with
-/// the cavity's makes the inner cube's skin the outer boundary and the
-/// region reads true again, partners and all.
+/// A cube's wall grown outward, its regions laid down as if inward, reads
+/// both shells the wrong way: the grown skin is the cavity's. Exchanging
+/// the two makes it the outer boundary and the region reads true again,
+/// partners and all.
 #[test]
 fn exchanging_the_outer_shell_fixes_a_body_turned_inside_out() {
     let mut host = BRep::unit_cube().expect("cube");
     let mut tool = BRep::unit_cube()
-        .and_then(|t| t.transform(&Transform3::scale_uniform(0.5)))
-        .and_then(|t| t.transform(&Transform3::translation(0.25, 0.25, 0.25)))
-        .expect("small cube");
+        .and_then(|t| t.transform(&Transform3::scale_uniform(2.0)))
+        .and_then(|t| t.transform(&Transform3::translation(-0.5, -0.5, -0.5)))
+        .expect("large cube");
     tool.reverse_body_orientation();
     let solid = host.solid_regions()[0];
     let map = host.append_body(&tool);
@@ -163,5 +163,27 @@ fn exchanging_the_outer_shell_fixes_a_body_turned_inside_out() {
         host.shell_faces(hollow_shell)
             .iter()
             .all(|&f| host.face_back_shell(f) == Some(outer))
+    );
+}
+
+/// A ring round a block is no cavity of it, whatever its faces' sense.
+/// Recorded failing state: accepted, and the ring's volume taken from the
+/// block's (corpus CT-E 5852).
+#[test]
+fn a_ring_round_a_block_is_not_its_cavity() {
+    let centre = Transform3::translation(-0.5, -0.5, -0.5);
+    let mut body = BRep::unit_cube()
+        .and_then(|c| c.transform(&centre))
+        .expect("block");
+    let block = body.solid_regions()[0];
+    let ring = body.append_body(&BRep::torus(2.0, 0.5).expect("ring"));
+    let face = *ring.faces.values().next().expect("a face");
+    let front = body.face_sides(face).expect("sides").front;
+    body.shells.at(front).region = block;
+    let found = body.validate_region_sense_all();
+    assert!(
+        matches!(found.as_slice(), [ValidationError::CavityOutside { region, shell }]
+            if (*region, *shell) == (block, front)),
+        "{found:?}"
     );
 }

@@ -229,6 +229,63 @@ impl BRep {
         true
     }
 
+    /// Make `region`, a solid laid down round a hollow of `host` with
+    /// its faces turned into it, that hollow: its shells become inner
+    /// shells of `host`, and the region itself the void across its outer
+    /// shell, that shell's partner peripheral to it. For a body whose
+    /// shells were made before their sides could be read. `false`,
+    /// changing nothing, when either is no solid region, or the outer
+    /// shell has no partner in a void to bound the hollow.
+    pub fn hollow_region_into(&mut self, region: RegionHandle, host: RegionHandle) -> bool {
+        let solid = |b: &Self, r| b.region_kind(r) == Some(RegionKind::Solid);
+        if region == host || !solid(self, region) || !solid(self, host) {
+            return false;
+        }
+        let partner = self.region_outer_shell(region).and_then(|outer| {
+            self.faces
+                .values()
+                .find(|f| f.back == outer && f.front != outer)
+                .map(|f| f.front)
+        });
+        let Some(partner) = partner.filter(|&p| {
+            self.shell_region(p).and_then(|r| self.region_kind(r)) == Some(RegionKind::Void)
+        }) else {
+            return false;
+        };
+        for shell in self.region_shells(region) {
+            self.shells.at(shell).region = host;
+        }
+        self.shells.at(partner).region = region;
+        let hollow = self.regions.at(region);
+        hollow.kind = RegionKind::Void;
+        hollow.shell = partner;
+        true
+    }
+
+    /// Move the solid `region` into the bounded void `hollow` it lies in:
+    /// its outer shell's partner bounds that void from within. `false`,
+    /// changing nothing, when the partner lies in no void or `hollow` is
+    /// not one.
+    pub fn float_region_in(&mut self, region: RegionHandle, hollow: RegionHandle) -> bool {
+        let void = |b: &Self, r| b.region_kind(r) == Some(RegionKind::Void);
+        let Some(outer) = self.region_outer_shell(region) else {
+            return false;
+        };
+        let Some(partner) = self
+            .faces
+            .values()
+            .find(|f| f.back == outer && f.front != outer)
+            .map(|f| f.front)
+        else {
+            return false;
+        };
+        if !void(self, hollow) || !self.shell_region(partner).is_some_and(|r| void(self, r)) {
+            return false;
+        }
+        self.shells.at(partner).region = hollow;
+        true
+    }
+
     /// Keep only the solid regions in `keep`. Every other solid region
     /// goes with its shells and the faces whose back lies in them; the
     /// void shells those faces fronted onto go when no face is left in

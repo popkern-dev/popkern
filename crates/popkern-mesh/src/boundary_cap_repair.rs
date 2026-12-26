@@ -19,7 +19,8 @@ pub(super) const NEW: usize = usize::MAX;
 /// Plan collapsing apex `c` of cap `cap` onto a new boundary vertex `m`
 /// (normal `n`): every other triangle around `c` takes `m` instead. Kept
 /// only when no rewritten triangle flips its chart winding, loses its
-/// area or faces against its normals, and the star's worst tilt drops.
+/// area or faces against its normals, and the star's worst tilt drops, or
+/// grows by less than `slack`.
 pub(super) fn plan_apex_collapse(
     mesh: &FaceMesh,
     surface: &CapSurface<'_>,
@@ -27,7 +28,7 @@ pub(super) fn plan_apex_collapse(
     c: usize,
     m: &MeshVertex,
     topo: &MeshTopology,
-    bound: f64,
+    (bound, slack): (f64, f64),
 ) -> Option<Vec<(usize, [usize; 3])>> {
     if topo.boundary.contains(&c)
         || singular_without_unique_normal(&surface.chart, &mesh.vertices[c].position)
@@ -72,7 +73,7 @@ pub(super) fn plan_apex_collapse(
         new = new.max(tilt);
         out.push((ti, r));
     }
-    (new < old).then_some(out)
+    (new < old + slack).then_some(out)
 }
 
 /// A face mesh's boundary vertices and vertex -> triangles map, built

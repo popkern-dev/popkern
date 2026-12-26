@@ -9,6 +9,7 @@ use popkern_math::PortableMath;
 use popkern_math::roots::half_chord;
 use std::f64::consts::FRAC_1_SQRT_2;
 
+use crate::geometry::curve_account::{CurveAccount, CurveMethod};
 use crate::geometry::curve_on_surface::CurveOnSurface;
 use crate::geometry::intersection::surface_surface::SurfaceSurfaceIntersection;
 use crate::geometry::nurbs_curve::NurbsCurve;
@@ -174,9 +175,10 @@ fn intersect_plane_sphere(
         curve_uv1,
         curve_uv2,
         is_closed: true,
+        account: CurveAccount::exact(CurveMethod::Conic, true),
     };
 
-    vec![SurfaceSurfaceIntersection::Curve(cos)]
+    vec![SurfaceSurfaceIntersection::Curve(Box::new(cos))]
 }
 
 /// Build a degree-2 rational NURBS circle with 9 control points.

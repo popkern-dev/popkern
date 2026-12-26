@@ -1,38 +1,60 @@
-//! Pole-side witness for faces the winding audit cannot measure
-//! (PK-882).
+//! The winding of a loop that touches a singular row of its chart (a
+//! ball's pole, a cone's apex).
 //!
-//! A loop that encircles or touches a chart pole (a cone's apex, a
-//! sphere's pole) has no meaningful UV winding, so tier 1 of the audit
-//! reports it indeterminate, and the tangency witness resolves it only
-//! across a G1 boundary. A cone's lateral face meets its cap at a
-//! crease: `BRep::cone` wired its base rim backwards for both faces for
-//! its whole life with every validator green (PK-881).
+//! Such a loop is no polygon of the chart as sampled: its samples on the
+//! row carry any coordinate along it. The polygon is closed there by the
+//! row itself, from the meridian the loop arrives on to the one it leaves
+//! on, and which way round is the interior-left rule's own statement: with
+//! the flag `true` the face lies left of its loops, so the row is walked
+//! with the chart above it on the left, with `false` the other way. Each
+//! flag is therefore tried whole: the row walked its way, the polygon must
+//! close, its area have the flag's sign, and its walks along one row add
+//! up to no more than a turn (the face's wedges at the pole share one: a
+//! ball less two lobes meeting at its pole closes for both flags, the wrong
+//! one winding each lobe twice, BB-V 15059). The flag one polygon alone
+//! agrees with is the honest one; where both close (a lune from pole to
+//! pole, a whole ball: the loop bounds a region either way) or neither
+//! does, the loop decides nothing.
 //!
-//! The interior-left rule needs no winding: walking a face's own
-//! half-edge with the flag-folded normal up, the face lies on the left.
-//! A face whose loop TOUCHES a pole spans the chart from that pole to
-//! its boundary, so at the boundary point farthest (in the pole's chart
-//! coordinate) from the pole, the left step must move TOWARD the pole.
-//! A loop that encircles a pole without touching it leaves which pole
-//! the face holds undecided, and a loop touching two poles (a full
-//! sphere's seam spine) has no far side: both stay indeterminate. A
-//! sphere's face is read where its seam meets its boundary instead
-//! (`winding_seam_foot`): it may hold the other pole inside it and run past
-//! its boundary's farthest point to it (a ball joined to a second and cut
-//! by a third, flagged right, was turned inside out, generated corpus
-//! SS-X3 12301, PK-1397).
+//! A chart with two singular rows needs a seam in the loop as well: a face
+//! may hold the other pole inside it only behind a slit, and a loop with
+//! none may bound the region holding it. An edge along the chart's cut with
+//! another face beyond it will do, where the side of the cut its trim runs
+//! on says the same: the face lies on the chart's side of its border.
+//!
+//! This replaces a reading at the boundary point farthest from the pole,
+//! which took the face to lie between the two. A ball's piece running past
+//! that point (its boundary turning back round a rod's rim) was turned
+//! inside out and could not be meshed (generated corpus CP-V 18485, X
+//! 4629, FB-V 11363, PK-1428), as a sphere's had been (SS-X3 12301,
+//! PK-1397).
 
+use crate::geometry::chart::atlas::along_offset;
+use crate::geometry::chart::ops::{nearest_offset, singular_point_near};
+use crate::geometry::chart::{Axis, ChartDescriptor, SingularRow};
 use crate::geometry::curve::CurveEval;
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use crate::tolerance::Tolerance;
-use crate::topology::{BRep, FaceHandle, HalfEdgeHandle};
+use crate::topology::{BRep, EdgeHandle, FaceHandle, HalfEdgeHandle};
 
-/// Interior samples per boundary edge searched for the far point.
-const EDGE_STATIONS: usize = 8;
+/// How near its end on a singular row an edge's course is read, as a part
+/// of its span: the audit's samples are an eighth of it apart, and a curve
+/// may turn on its way in.
+const APPROACH: f64 = 1.0e-3;
+
+/// A loop's stop in the chart, the singular row's coordinate second.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Stop {
+    /// A regular point.
+    At(f64, f64),
+    /// On the singular row at this coordinate; whether the loop leaves it
+    /// back along the edge it came by (a seam's two sides).
+    Row { at: f64, back: bool },
+}
 
 impl BRep {
-    /// `Some(honest)` from the pole-side rule (module docs) for a face
-    /// whose outer loop touches exactly one chart pole, else `None`.
+    /// `Some(honest)` for a face whose outer loop touches singular rows of
+    /// one axis, read from its loop's winding (module docs), else `None`.
     pub(super) fn singular_side_witness(
         &self,
         face: FaceHandle,
@@ -41,107 +63,105 @@ impl BRep {
     ) -> Option<bool> {
         let start = self.loops.get(self.faces.get(face)?.outer_loop)?.half_edge;
         let members = self.loop_half_edges(start)?;
-        // The loop's samples at a singular row of the chart (a pole, an
-        // apex), asked of the chart service in space: within the linear
-        // tolerance of a row's point, on a row collapsing u (the far
-        // side is read in v). Read by the normal's length against the
-        // loop's median, a fixed fraction of the radius off the pole read
-        // as the pole whatever the scale.
-        let descriptor =
-            crate::geometry::chart::ChartDescriptor::of(surface, &Tolerance::default());
+        let descriptor = ChartDescriptor::of(surface, &Tolerance::default());
         let mut samples = Vec::new();
         for &he in &members {
-            samples.extend(self.half_edge_uv_samples(he, surface).ok()?);
+            samples.extend(self.fin_course(he, surface, &descriptor)?);
         }
-        let rows: Vec<f64> = samples
+        let axis = samples.iter().find_map(|s| s.row)?.axis;
+        if samples
             .iter()
-            .filter_map(|&(u, v)| {
-                crate::geometry::chart::ops::singular_point_near(
-                    &descriptor,
-                    &surface.point_at(u, v),
-                    Tolerance::default().linear(),
-                )
-            })
-            .filter(|(_, collapses_u)| *collapses_u)
-            .map(|(row, _)| row.at)
-            .collect();
-        let row_v = *rows.first()?;
-        if rows.iter().any(|v| (v - row_v).abs() > 1.0e-6) {
-            return None; // two rows: no far side
+            .any(|s| s.row.is_some_and(|r| r.axis != axis))
+        {
+            return None;
         }
-        if matches!(surface, SurfaceGeometry::Sphere { .. }) {
-            return self.seam_foot_witness(face, surface, orientation, &members);
-        }
-        // The boundary point farthest from the pole in v where the
-        // boundary runs across v (its left step points mostly along v),
-        // on a non-seam use with a curve. Where the boundary runs toward
-        // the pole (a meridian) the left step is sideways and its sign
-        // in v is noise: a corner ball's octant cut by a ball sags toward
-        // its pole between its meridians, and the farthest station sat
-        // on a meridian beside the corner (generated corpus SL-X 673,
-        // PK-1307).
-        let mut far: Option<(f64, bool)> = None;
-        for &he in &members {
-            let h = self.half_edges.get(he)?;
-            h.mate()?;
-            if self.is_seam_use(he, face) {
-                continue; // both sides are this face
-            }
-            let Some(edge) = self.edges.get(h.edge) else {
-                continue;
-            };
-            let Some(curve) = edge.curve.as_ref() else {
-                continue;
-            };
-            let forward = self.fin_along_curve(he)?.known()?;
-            for k in 1..EDGE_STATIONS {
-                let t =
-                    curve.t_start + (curve.t_end - curve.t_start) * k as f64 / EDGE_STATIONS as f64;
-                // A step along the use, 1e-4 of the edge's span.
-                let dt = (curve.t_end - curve.t_start) * 1.0e-4 * if forward { 1.0 } else { -1.0 };
-                let Some((gap, toward)) =
-                    self.left_step(surface, orientation, &curve.geometry, (t, dt), row_v)
-                else {
-                    continue;
-                };
-                if far.is_none_or(|(g, _)| gap > g) {
-                    far = Some((gap, toward));
-                }
-            }
-        }
-        let (gap, toward) = far?;
-        (gap > (1.0e-9 * crate::tuned_scale())).then_some(toward)
+        // Read with the row along the first coordinate; the axes swapped
+        // turn the chart over.
+        let (along, across, turned) = match axis {
+            Axis::V => (Axis::U, Axis::V, false),
+            Axis::U => (Axis::V, Axis::U, true),
+        };
+        let period = |a: Axis| descriptor.period(a).map(|p| p.period);
+        let stops = stops(&samples, axis);
+        let periods = (period(along), period(across));
+        let whole = chart_area(&descriptor, axis, periods.0);
+        let winds = |flag: bool| closes_as(&stops, periods, whole, flag != turned);
+        let flag = match (winds(true), winds(false)) {
+            (true, false) => true,
+            (false, true) => false,
+            _ => return None,
+        };
+        let rows = descriptor.singular_rows.iter();
+        let borne_out = rows.filter(|r| r.axis == axis).count() < 2
+            || members.iter().any(|&he| self.is_seam_use(he, face))
+            || cut_bears_out(&samples, axis, &descriptor, flag != turned);
+        borne_out.then_some(flag == orientation)
     }
 
-    /// At the boundary point `curve(t)` walked by the step `dt`: its
-    /// distance from the pole row `row_v` in v, and whether the left
-    /// step (flag-folded normal up) moves toward the row; `None` where
-    /// the left step does not point mostly along v (within 60 degrees),
-    /// so its sign in v decides nothing.
-    fn left_step(
+    /// The course of the fin `he` in its face's chart, its own way.
+    fn fin_course(
         &self,
+        he: HalfEdgeHandle,
         surface: &SurfaceGeometry,
-        orientation: bool,
-        curve: &crate::geometry::CurveGeometry,
-        (t, dt): (f64, f64),
-        row_v: f64,
-    ) -> Option<(f64, bool)> {
-        let p = curve.point_at(t);
-        let (u, v) = surface.closest_point(&p)?;
-        let step = curve.point_at(t + dt) - p;
-        let tangent = step.normalized()?;
-        let normal = surface.normal_at(u, v).normalized()? * if orientation { 1.0 } else { -1.0 };
-        let reach = step.length().max(Tolerance::default().linear());
-        let (_, v_left) = surface.closest_point(&(p + normal.cross(&tangent) * reach))?;
-        // The left step's run along v, in space.
-        let along_v = (v_left - v).abs() * surface.partial_v(u, v).length();
-        let toward_row = (v_left - v) * (row_v - v);
-        (along_v >= 0.5 * reach && toward_row.abs() > 0.0)
-            .then_some(((v - row_v).abs(), toward_row > 0.0))
+        descriptor: &ChartDescriptor,
+    ) -> Option<Vec<Sample>> {
+        let edge = self.half_edges.get(he)?.edge;
+        let mut course: Vec<Sample> = self
+            .half_edge_uv_samples(he, surface)
+            .ok()?
+            .into_iter()
+            .map(|uv| Sample {
+                uv,
+                edge,
+                fin: he,
+                row: singular_point_near(
+                    descriptor,
+                    &surface.point_at(uv.0, uv.1),
+                    Tolerance::default().linear(),
+                )
+                .map(|(row, _)| row),
+            })
+            .collect();
+        // Beside an end on a row, the edge's own curve says where it goes.
+        let curve = self.edges.get(edge).and_then(|e| e.curve.as_ref());
+        let forward = self.fin_along_curve(he).and_then(|a| a.known());
+        // On the trim's own copy of the chart: of an edge along the cut the
+        // projection knows only one.
+        let copy = |x: f64, like: f64, axis: Axis| {
+            let period = descriptor.period(axis).map(|p| p.period);
+            period.map_or(x, |p| like + nearest_offset(x, like, p))
+        };
+        let regular = |s: Option<&Sample>| s.filter(|s| s.row.is_none()).map(|s| s.uv);
+        if let (Some(c), Some(forward)) = (curve, forward) {
+            let beside = |fraction: f64, like: Option<(f64, f64)>| {
+                let f = if forward { fraction } else { 1.0 - fraction };
+                let p = c.geometry.point_at(c.t_start + (c.t_end - c.t_start) * f);
+                let near = singular_point_near(descriptor, &p, Tolerance::default().linear());
+                let (u, v) = surface.closest_point(&p)?;
+                let uv = like.map_or((u, v), |l| (copy(u, l.0, Axis::U), copy(v, l.1, Axis::V)));
+                near.is_none().then_some(Sample {
+                    uv,
+                    edge,
+                    fin: he,
+                    row: None,
+                })
+            };
+            if course.last().is_some_and(|s| s.row.is_some())
+                && let Some(s) = beside(1.0 - APPROACH, regular(course.iter().rev().nth(1)))
+            {
+                course.insert(course.len() - 1, s);
+            }
+            if course.first().is_some_and(|s| s.row.is_some())
+                && let Some(s) = beside(APPROACH, regular(course.get(1)))
+            {
+                course.insert(1, s);
+            }
+        }
+        Some(course)
     }
 
     /// The half-edges of the loop starting at `start`, in order.
-    fn loop_half_edges(&self, start: HalfEdgeHandle) -> Option<Vec<HalfEdgeHandle>> {
+    pub(crate) fn loop_half_edges(&self, start: HalfEdgeHandle) -> Option<Vec<HalfEdgeHandle>> {
         let mut out = vec![start];
         let mut cur = self.half_edges.get(start)?.next;
         while cur != start {
@@ -153,6 +173,177 @@ impl BRep {
         }
         Some(out)
     }
+
+    /// Whether `face` lies on both sides of the edge `he` uses: a seam.
+    fn is_seam_use(&self, he: HalfEdgeHandle, face: FaceHandle) -> bool {
+        self.half_edges
+            .get(he)
+            .and_then(|h| self.half_edges.get(h.mate()?))
+            .and_then(|m| self.loops.get(m.loop_))
+            .is_some_and(|l| l.face == face)
+    }
+}
+
+/// A sample of a loop: its chart point, the edge it is on and the
+/// singular row it lies on, if any.
+struct Sample {
+    uv: (f64, f64),
+    edge: EdgeHandle,
+    fin: HalfEdgeHandle,
+    row: Option<SingularRow>,
+}
+
+/// Whether the edges running along a border of a closed chart (its singular
+/// row's coordinate second) bear out that the face lies left of its loop, or
+/// right of it (`left` false): the chart, and the face in it, is on one side
+/// of the border. Not where no edge runs along one or two disagree.
+fn cut_bears_out(samples: &[Sample], axis: Axis, descriptor: &ChartDescriptor, left: bool) -> bool {
+    let (along, (lo, hi)) = match axis {
+        Axis::V => (Axis::U, descriptor.domain.0),
+        Axis::U => (Axis::V, descriptor.domain.1),
+    };
+    if descriptor.period(along).is_none() {
+        return false;
+    }
+    let place = |s: &Sample| match axis {
+        Axis::V => s.uv,
+        Axis::U => (s.uv.1, s.uv.0),
+    };
+    let on = |s: &Sample, border: f64| (place(s).0 - border).abs() <= 1.0e-9 * (hi - lo);
+    let mut sides = Vec::new();
+    for run in samples.chunk_by(|a, b| a.fin == b.fin) {
+        let regular: Vec<&Sample> = run.iter().filter(|s| s.row.is_none()).collect();
+        let (Some(first), Some(last)) = (regular.first(), regular.last()) else {
+            continue;
+        };
+        let climb = place(last).1 - place(first).1;
+        let side = match [lo, hi].map(|b| regular.iter().all(|s| on(s, b))) {
+            [true, false] => climb < 0.0,
+            [false, true] => climb > 0.0,
+            _ => continue,
+        };
+        if climb == 0.0 {
+            return false;
+        }
+        sides.push(side);
+    }
+    !sides.is_empty() && sides.iter().all(|&side| side == left)
+}
+
+/// The loop's stops from a regular one on, each visit to a row once.
+fn stops(samples: &[Sample], axis: Axis) -> Vec<Stop> {
+    let n = samples.len();
+    let Some(first) = samples.iter().position(|s| s.row.is_none()) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    let mut came_by = (samples[first].edge, samples[first].fin);
+    for k in first..first + n {
+        let s = &samples[k % n];
+        match s.row {
+            None => {
+                came_by = (s.edge, s.fin);
+                out.push(match axis {
+                    Axis::V => Stop::At(s.uv.0, s.uv.1),
+                    Axis::U => Stop::At(s.uv.1, s.uv.0),
+                });
+            }
+            Some(row) => {
+                if matches!(out.last(), Some(Stop::Row { .. })) {
+                    continue;
+                }
+                let leaves = (k + 1..k + n).map(|j| &samples[j % n]);
+                let leaves_by = leaves.into_iter().find(|s| s.row.is_none());
+                out.push(Stop::Row {
+                    at: row.at,
+                    back: leaves_by.is_some_and(|s| s.edge == came_by.0 && s.fin != came_by.1),
+                });
+            }
+        }
+    }
+    out
+}
+
+/// The area of a chart closed round `along` between two singular rows of
+/// `axis`; `None` where it is not one.
+fn chart_area(descriptor: &ChartDescriptor, axis: Axis, along: Option<f64>) -> Option<f64> {
+    let rows = descriptor.singular_rows.iter().filter(|r| r.axis == axis);
+    match rows.map(|r| r.at).collect::<Vec<f64>>()[..] {
+        [a, b] => along.map(|p| p * (b - a).abs()),
+        _ => None,
+    }
+}
+
+/// Whether the loop through `stops` closes on a polygon wound as `left`
+/// (counter-clockwise, its face on the left) says, each singular row
+/// walked with the face on that side. One larger than the `whole` chart is
+/// no face: a loop with a slit to each pole closes for either flag, round
+/// the ball less a lens or the ball and the lens again (corpus ST-V 8872,
+/// the lens served for the ball).
+fn closes_as(
+    stops: &[Stop],
+    (along, across): (Option<f64>, Option<f64>),
+    whole: Option<f64>,
+    left: bool,
+) -> bool {
+    let Some(&Stop::At(x0, y0)) = stops.first() else {
+        return false;
+    };
+    let nearest = |to: f64, from: f64, period: Option<f64>| {
+        period.map_or(to, |p| from + nearest_offset(to, from, p))
+    };
+    let mut polygon = vec![(x0, y0)];
+    let mut row: Option<(f64, bool)> = None;
+    let mut walked: Vec<(f64, f64)> = Vec::new();
+    for stop in stops.iter().skip(1).chain(stops.first()) {
+        let Some(&(x, y)) = polygon.last() else {
+            return false;
+        };
+        let (to, height) = match *stop {
+            Stop::Row { at, back } => {
+                row = Some((at, back));
+                continue;
+            }
+            Stop::At(to, height) => (to, height),
+        };
+        let height = nearest(height, y, across);
+        let Some((at, back)) = row.take() else {
+            polygon.push((nearest(to, x, along), height));
+            continue;
+        };
+        // The chart above the row lies left of a walk to larger values.
+        let way = if (y > at) == left { 1.0 } else { -1.0 };
+        let run = match along {
+            Some(p) if back => way * p,
+            _ => way * along_offset(along, x, to, way),
+        };
+        if run * way <= 0.0 {
+            return false;
+        }
+        match walked.iter_mut().find(|w| w.0 == at) {
+            Some(w) => w.1 += run.abs(),
+            None => walked.push((at, run.abs())),
+        }
+        polygon.extend([(x, at), (x + run, at), (x + run, height)]);
+    }
+    if along.is_some_and(|p| walked.iter().any(|w| w.1 > p * (1.0 + 1.0e-6))) {
+        return false;
+    }
+    let (Some(&first), Some(&last)) = (polygon.first(), polygon.last()) else {
+        return false;
+    };
+    let gap = |a: f64, b: f64, p: Option<f64>| p.is_some_and(|p| (a - b).abs() > 0.25 * p);
+    if gap(first.0, last.0, along) || gap(first.1, last.1, across) {
+        return false;
+    }
+    let (mut twice_area, mut perimeter) = (0.0, 0.0);
+    for (a, b) in polygon.iter().zip(polygon.iter().cycle().skip(1)) {
+        twice_area += (a.0 - x0) * (b.1 - y0) - (b.0 - x0) * (a.1 - y0);
+        perimeter += (b.0 - a.0).abs() + (b.1 - a.1).abs();
+    }
+    let rounding = 1.0e-9 * perimeter * perimeter;
+    let fits = whole.is_none_or(|w| twice_area.abs() <= 2.0 * w + rounding);
+    twice_area.abs() > rounding && fits && (twice_area > 0.0) == left
 }
 
 #[cfg(test)]

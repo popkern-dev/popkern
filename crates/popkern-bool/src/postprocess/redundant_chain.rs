@@ -181,16 +181,22 @@ pub(crate) fn dissolve_chain(brep: &mut BRep, chain: &[EdgeHandle]) -> Result<Fa
         };
         brep.kev(arriving).map_err(|err| format!("kev: {err}"))?;
     }
+    super::chart_outline::outline_as_outer(brep, survivor);
     reset_face_pcurves(brep, survivor)?;
     Ok(survivor)
 }
 
 /// Clear every pcurve on `face`'s loops and re-derive them in the
-/// face's own chart.
+/// face's own chart. The outline of a whole closed surface keeps its own:
+/// merged faces share their chart's seams (`merge_rechart::same_chart`), and
+/// a seam run out and back between two poles, projected fin by fin, lands
+/// both its copies on one line.
 fn reset_face_pcurves(brep: &mut BRep, face: FaceHandle) -> Result<(), String> {
     let f = brep.faces.get(face).ok_or("stale merged face")?;
-    let mut loops = vec![f.outer_loop];
-    loops.extend(f.inner_loops.iter().copied());
+    let mut loops = f.inner_loops.clone();
+    if !super::chart_outline::bounds_whole_chart(brep, face, f.outer_loop) {
+        loops.push(f.outer_loop);
+    }
     let mut hes = Vec::new();
     for lh in loops {
         let start = brep.loops.get(lh).ok_or("stale loop")?.half_edge;

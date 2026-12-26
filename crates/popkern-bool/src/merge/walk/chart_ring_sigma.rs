@@ -1,6 +1,9 @@
 //! Chart handedness from a face's stored trim ring (PK-480), split
 //! from `chart_branch_clustering.rs` under the file-size rule.
 
+use popkern_core::geometry::Point3;
+use popkern_core::geometry::chart::ChartDescriptor;
+use popkern_core::tolerance::Tolerance;
 use popkern_math::PortableMath;
 
 /// Chart handedness from the face's OWN stored trim ring (PK-480):
@@ -21,6 +24,12 @@ pub(crate) fn stored_ring_sigma(
     brep: &popkern_core::topology::BRep,
     face: popkern_core::topology::FaceHandle,
 ) -> Option<f64> {
+    // Over a pole the chained ring goes on by the shorter way, whichever way
+    // the face lies: the flag says (PK-1470).
+    let outer = brep.faces.get(face)?.outer_loop;
+    if !brep.loop_trims_run_on(face, outer, &Tolerance::default()) {
+        return None;
+    }
     let ring = crate::clip::face_uv_boundary_chained(brep, face)?;
     // Scope: rings of OPEN edges only. A closed edge (rim circle,
     // both ends one vertex) carries a direction-untrustworthy pcurve
@@ -43,7 +52,17 @@ pub(crate) fn stored_ring_sigma(
     // pieces (a ball's face round its pole, fused to a rod, the seam up
     // to the north pole and back at u = 0.4 both ways, read 2.44 for a
     // face of the whole chart, flipping σ against an honest flag:
-    // PK-1187). Such a ring does not bound the face in the chart.
+    // PK-1187). Such a ring does not bound the face in the chart. The two
+    // copies are a period apart or on one line, whatever rounding leaves
+    // between them (a cone two kilometres long held its copies past an
+    // absolute 1e-9, read -1 and kept the wrong side of its tip: YC-X3
+    // 999).
+    let geometry = &brep.faces.get(face)?.surface.as_ref()?.geometry;
+    let chart = ChartDescriptor::of(geometry, &Tolerance::default());
+    let one_line = |a: Point3, b: Point3| {
+        let near = |d: f64, period: Option<f64>| period.is_none_or(|p| 2.0 * d.abs() < p);
+        near(a.x - b.x, chart.u.map(|c| c.period)) && near(a.y - b.y, chart.v.map(|c| c.period))
+    };
     let mid = |pc: &popkern_core::geometry::pcurve::Pcurve| {
         let (t0, t1) = pc.parameter_range();
         pc.point_at(0.5 * (t0 + t1))
@@ -51,7 +70,7 @@ pub(crate) fn stored_ring_sigma(
     for (i, (ha, pa)) in ring.iter().enumerate() {
         let ea = brep.half_edges.get(*ha)?.edge;
         for (hb, pb) in &ring[i + 1..] {
-            if brep.half_edges.get(*hb)?.edge == ea && mid(pa).distance_to(&mid(pb)) < 1e-9 {
+            if brep.half_edges.get(*hb)?.edge == ea && one_line(mid(pa), mid(pb)) {
                 return None;
             }
         }

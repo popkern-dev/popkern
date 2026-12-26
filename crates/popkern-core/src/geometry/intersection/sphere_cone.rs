@@ -19,6 +19,7 @@
 //! the marching path.
 
 use crate::geometry::analytic_surfaces::orthonormal_basis;
+use crate::geometry::curve_account::{CurveAccount, CurveMethod};
 use crate::geometry::curve_on_surface::CurveOnSurface;
 use crate::geometry::intersection::circle_of_revolution::fit_chart_uv_curve;
 use crate::geometry::intersection::plane_sphere::{fit_sphere_uv_curve, nurbs_circle_3d};
@@ -136,12 +137,15 @@ fn circle_at(
     } else {
         (on_sphere, on_cone)
     };
-    Some(SurfaceSurfaceIntersection::Curve(CurveOnSurface {
-        curve_3d,
-        curve_uv1,
-        curve_uv2,
-        is_closed: true,
-    }))
+    Some(SurfaceSurfaceIntersection::Curve(Box::new(
+        CurveOnSurface {
+            curve_3d,
+            curve_uv1,
+            curve_uv2,
+            is_closed: true,
+            account: CurveAccount::exact(CurveMethod::Conic, true),
+        },
+    )))
 }
 
 #[cfg(test)]

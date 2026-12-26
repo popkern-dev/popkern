@@ -111,6 +111,7 @@ fn split_with_synthetic_record() {
         curve_uv1: trim_uv.clone(),
         curve_uv2: trim_uv,
         is_closed: false,
+        account: popkern_core::geometry::curve_account::CurveAccount::given(false),
     };
 
     let record = IntersectionRecord {
@@ -120,8 +121,6 @@ fn split_with_synthetic_record() {
         curve,
         is_tangent: false,
         is_coincident: false,
-        start_boundary: Default::default(),
-        end_boundary: Default::default(),
     };
 
     // Use a trivial BRep for B (no faces affected).
@@ -196,6 +195,7 @@ fn split_both_sides_succeeds() {
         curve_uv1: trim_3d.clone(),
         curve_uv2: trim_3d,
         is_closed: false,
+        account: popkern_core::geometry::curve_account::CurveAccount::given(false),
     };
     let record = IntersectionRecord {
         residue_owner_a: None,
@@ -204,8 +204,6 @@ fn split_both_sides_succeeds() {
         curve,
         is_tangent: false,
         is_coincident: false,
-        start_boundary: Default::default(),
-        end_boundary: Default::default(),
     };
 
     let a_faces_before = brep_a.faces.len();
@@ -271,6 +269,7 @@ fn split_b_side_failure_returns_diagnostics() {
         curve_uv1: degenerate_curve.clone(),
         curve_uv2: degenerate_curve,
         is_closed: false,
+        account: popkern_core::geometry::curve_account::CurveAccount::given(false),
     };
 
     // Use a non-existent face handle for face_a so A-side split is skipped.
@@ -282,8 +281,6 @@ fn split_b_side_failure_returns_diagnostics() {
         curve,
         is_tangent: false,
         is_coincident: false,
-        start_boundary: Default::default(),
-        end_boundary: Default::default(),
     };
 
     let result = split_along_curves(brep_a, brep_b, &[record], &tol());

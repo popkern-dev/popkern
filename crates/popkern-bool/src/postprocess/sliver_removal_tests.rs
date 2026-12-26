@@ -121,3 +121,23 @@ fn remove_slivers_on_boolean_result_does_not_corrupt() {
         assert!(result.faces.len() <= pre_face_count);
     }
 }
+
+/// A rod's cap is no part of its wall, though every station of its boundary
+/// lies on it: a short piece in its rim made it a sliver to absorb.
+/// Recorded failing state: a cone's cap absorbed into the cone, the body
+/// open there (corpus FBF-X3 16598).
+#[test]
+fn a_cap_lies_on_its_wall_by_its_rim_alone() {
+    use popkern_core::geometry::surface::SurfaceGeometry;
+    let rod = BRep::cylinder(0.4, 0.5).unwrap();
+    let is_wall = |f: FaceHandle| {
+        let surface = rod.faces[f].surface.as_ref().unwrap();
+        matches!(surface.geometry, SurfaceGeometry::Cylinder { .. })
+    };
+    let wall = rod.faces.keys().find(|&f| is_wall(f)).unwrap();
+    let near = tol().linear();
+    for cap in rod.faces.keys().filter(|&f| !is_wall(f)) {
+        assert!(!sliver_lies_on_face_surface(&rod, cap, wall, near));
+        assert!(sliver_lies_on_face_surface(&rod, cap, cap, near));
+    }
+}

@@ -198,10 +198,11 @@ pub fn import_step(data: &[u8], options: &StepImportOptions) -> Result<StepImpor
             // (import_whole_surface). Edges through a sphere pole split
             // there (import_singular_split);
             // closed NURBS bands bounded by their rims alone get the seam
-            // their chart needs (import_missing_seam).
+            // their chart needs (import_missing_seam)
             crate::step::import_whole_surface::seam_whole_faces(brep, &mut log);
             crate::step::import_singular_split::split_edges_at_chart_singularities(brep, &mut log);
             crate::step::import_missing_seam::add_missing_seams(brep, &mut log);
+            crate::step::import_ring_seam::seam_ring_faces(brep, &mut log);
             // A seam's two uses read a file's pcurves alike where both of
             // its ends are one vertex (OpenCASCADE's torus: two seam circles
             // through one vertex): both took the seam's first pcurve and the
@@ -218,6 +219,16 @@ pub fn import_step(data: &[u8], options: &StepImportOptions) -> Result<StepImpor
                     format!(
                         "{lifted} pcurve(s) moved whole periods to chain their loops in the chart"
                     ),
+                );
+            }
+            // A ball face from pole to pole reads as either side of its
+            // loop; its sense says which (PK-1470).
+            let turned = brep.turn_loops_to_their_side(&Tolerance::default());
+            for face in turned {
+                log.warn(
+                    Phase::MapTopology,
+                    Some(*id),
+                    format!("face {face:?}: its loop read round the side its sense names"),
                 );
             }
             // Deviations are measured once every half-edge has its pcurve:

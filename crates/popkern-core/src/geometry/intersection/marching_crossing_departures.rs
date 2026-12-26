@@ -1,0 +1,93 @@
+//! The branches leaving a tangent crossing: where a trace ends at one, each
+//! branch half is seeded for a trace of its own (see `marching_crossing`).
+
+use super::MarchSample;
+use super::marching_crossing::Window;
+use super::marching_crossing_contact::{NEAR_TANGENT, crossing_near, sample_at};
+use super::marching_newton::march_project_with_iters;
+use crate::geometry::surface::SurfaceGeometry;
+use crate::geometry::uv_projection::project_point_to_uv_near;
+use crate::tolerance::Tolerance;
+
+/// Seeds on the branch halves leaving the crossings `samples` (a trace)
+/// ends at (`crossing_departures`), its mean step scaling the contact
+/// search.
+pub(crate) fn departures_at_ends(
+    samples: &[MarchSample],
+    s1: (&SurfaceGeometry, Window),
+    s2: (&SurfaceGeometry, Window),
+    tolerance: &Tolerance,
+) -> Vec<MarchSample> {
+    if samples.len() < 2 {
+        return Vec::new();
+    }
+    let arc: f64 = samples
+        .windows(2)
+        .map(|w| w[0].point.distance_to(&w[1].point))
+        .sum();
+    let extent = 16.0 * arc / (samples.len() - 1) as f64;
+    [&samples[0], &samples[samples.len() - 1]]
+        .into_iter()
+        .flat_map(|end| crossing_departures(s1, s2, end, extent, tolerance))
+        .collect()
+}
+
+/// Where a trace ending at `end` stands at a tangent crossing (within
+/// the tolerance): a seed on each branch half leaving it, twice the zone
+/// out, solved from parameters projected there (Newton from the
+/// crossing's own parameters starts where the Jacobian is singular).
+/// Empty when `end` is no crossing. `extent` scales the contact search.
+fn crossing_departures(
+    s1: (&SurfaceGeometry, Window),
+    s2: (&SurfaceGeometry, Window),
+    end: &MarchSample,
+    extent: f64,
+    tolerance: &Tolerance,
+) -> Vec<MarchSample> {
+    let Some((contact, zone, branches)) =
+        crossing_near(s1, s2, end, (extent, NEAR_TANGENT), tolerance)
+    else {
+        return Vec::new();
+    };
+    if contact.point.distance_to(&end.point) > 10.0 * tolerance.linear() {
+        return Vec::new();
+    }
+    let at = sample_at(&contact);
+    let out = 2.0 * zone;
+    let mut seeds = Vec::new();
+    for b in branches.iter().flat_map(|b| [*b, *b * -1.0]) {
+        let target = at.point + b * out;
+        let (Some(uv1), Some(uv2)) = (
+            project_point_to_uv_near(s1.0, &target, at.u1, at.v1),
+            project_point_to_uv_near(s2.0, &target, at.u2, at.v2),
+        ) else {
+            continue;
+        };
+        let Some((seed, _)) = march_project_with_iters(
+            s1.0, uv1.0, uv1.1, s2.0, uv2.0, uv2.1, &target, &b, tolerance,
+        ) else {
+            continue;
+        };
+        // On the branch half, past the zone.
+        if (seed.point - at.point).dot(&b) >= zone {
+            seeds.push(seed);
+        }
+    }
+    // Halves bending away from their tangents within the zone, where the
+    // tangent seed gave out, are read on a ring (`marching_crossing_ring`).
+    if seeds.len() < 2 * branches.len()
+        && let Some(first) = branches.first()
+    {
+        for seed in
+            super::marching_crossing_ring::ring_departures(s1.0, s2.0, &at, *first, out, tolerance)
+        {
+            if seeds
+                .iter()
+                .all(|s| s.point.distance_to(&seed.point) > zone)
+            {
+                seeds.push(seed);
+            }
+        }
+    }
+    seeds
+}

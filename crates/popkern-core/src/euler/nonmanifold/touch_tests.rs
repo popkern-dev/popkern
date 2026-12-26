@@ -1,5 +1,6 @@
 use super::super::NonManifoldCounts;
 use super::*;
+use crate::geometry::surface::SurfaceGeometry;
 use crate::geometry::transform::Transform3;
 use crate::tolerance::Tolerance;
 use crate::topology::BodyKind;
@@ -277,4 +278,82 @@ fn a_rod_spanning_a_turned_cube_glues_along_one_curve() {
         assert_eq!((done.points, done.curves), (2, 1), "turn {turn}");
         assert_valid(&body, &format!("turn {turn}"));
     }
+}
+
+/// A ball filling a ring torus's hole, glued at a construction's contact
+/// curves: the equator clipped to the ring's quarters, each a hair short of
+/// the ring's vertices and one of them with a stretch left out. The ring's
+/// own edges are the contact. Recorded failing state: the ball was cut along
+/// an arc the ring was not glued to, one face with a slit in it (corpus TS-K
+/// 14252).
+#[test]
+fn a_ball_in_a_rings_hole_is_cut_along_the_rings_edges() {
+    use crate::geometry::curve::{CurveGeometry, CurveOnEdge};
+    let mut body = BRep::torus(1.6, 0.6).expect("torus");
+    body.append_body(&placed(
+        BRep::sphere(1.0).expect("ball"),
+        Transform3::rotation_z(0.3),
+    ));
+    let quarter = std::f64::consts::FRAC_PI_2;
+    let run = |t_start: f64, t_end: f64| CurveOnEdge {
+        geometry: CurveGeometry::Circle {
+            center: crate::geometry::Point3::new(0.0, 0.0, 0.0),
+            normal: crate::geometry::Vec3::new(0.0, 0.0, 1.0),
+            radius: 1.0,
+        },
+        t_start,
+        t_end,
+    };
+    let short = 6e-9;
+    let given = [
+        run(short, quarter - short),
+        run(quarter + short, 1.4 * quarter),
+        run(1.5 * quarter, 2.0 * quarter - short),
+        run(2.0 * quarter + short, 3.0 * quarter - short),
+        run(3.0 * quarter + short, 4.0 * quarter - short),
+    ];
+    body.glue_touching_with(&[], &given).expect("glued");
+    assert_valid(&body, "ball in a ring");
+    let caps = body
+        .faces
+        .values()
+        .filter(|f| {
+            let surface = f.surface.as_ref().map(|s| &s.geometry);
+            matches!(surface, Some(SurfaceGeometry::Sphere { .. }))
+        })
+        .count();
+    assert_eq!(caps, 2, "the ball's halves");
+}
+
+/// A touch a hair over the tolerance from a ball's pole, a hair inside it
+/// off the seam, is the pole's. Recorded failing state: the seam was split
+/// 7e-9 from its end (corpus BL-I 9940).
+#[test]
+fn a_touch_beside_a_seams_end_is_at_the_end() {
+    let tol = Tolerance::default().linear_reach();
+    let mut body = BRep::sphere(1.0).expect("ball");
+    let pole = body
+        .vertices
+        .values()
+        .map(|v| v.position)
+        .max_by(|p, q| p.z.total_cmp(&q.z))
+        .expect("a pole");
+    // The seam leaves the pole in the plane y = 0.
+    let along = body
+        .edges
+        .values()
+        .filter_map(|e| e.curve.as_ref())
+        .map(|c| c.geometry.point_at(0.5 * (c.t_start + c.t_end)).x.signum())
+        .next()
+        .expect("a seam");
+    let step = crate::geometry::Vec3::new(along * 0.7 * tol, 0.8 * tol, 0.0);
+    assert!(step.length() > tol);
+    assert!(body.contact_place(pole + step, tol).distance_to(&pole) == 0.0);
+    // Farther along the seam than the tolerance it is the seam's.
+    let far = pole + step * 3.0;
+    assert!(body.contact_place(far, tol).distance_to(&far) == 0.0);
+    // Its mark splits nothing.
+    let edges = body.edges.len();
+    body.mark_contact_point(pole + step).expect("marked");
+    assert_eq!(body.edges.len(), edges);
 }

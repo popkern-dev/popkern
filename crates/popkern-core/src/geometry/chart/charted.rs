@@ -17,6 +17,9 @@ type LastInverse = ((f64, f64), Option<(f64, f64)>);
 /// A seed for the inverse: chart `(x, y)` and the face parameters there.
 type SeedEntry = ((f64, f64), (f64, f64));
 
+/// Samples on each ring of the inverse's seeds.
+const AROUND: usize = 32;
+
 /// `surface` seen through `chart`, over the local box `domain`.
 #[derive(Debug, Clone)]
 pub struct ChartedSurface<'a> {
@@ -61,6 +64,9 @@ impl<'a> ChartedSurface<'a> {
     /// triangles in 10 s).
     fn seed(&self, x: f64, y: f64) -> Option<(f64, f64)> {
         let table = self.seeds.get_or_init(|| self.seed_table());
+        if let Some(uv) = self.seed_inside_rings(table, (x, y)) {
+            return Some(uv);
+        }
         table
             .iter()
             .min_by(|a, b| {
@@ -68,6 +74,31 @@ impl<'a> ChartedSurface<'a> {
                 d(a.0).total_cmp(&d(b.0))
             })
             .map(|&(_, uv)| uv)
+    }
+
+    /// The seed for a place nearer the singular point than the innermost
+    /// ring: on the ring's meridian that points its way, as far out. The
+    /// nearest sample there is on any meridian, and Newton from it stepped
+    /// across the pole and out of the domain (PK-1428).
+    fn seed_inside_rings(&self, table: &[SeedEntry], (x, y): (f64, f64)) -> Option<(f64, f64)> {
+        let RegularChart::PoleProjection { row, .. } = &self.chart else {
+            return None;
+        };
+        let ring = table.get(..AROUND)?;
+        let out = x.phypot(y);
+        let reach = |q: (f64, f64)| q.0.phypot(q.1);
+        if out == 0.0 || ring.iter().any(|&(q, _)| reach(q) <= out) {
+            return None;
+        }
+        let along = |q: (f64, f64)| (q.0 * x + q.1 * y) / reach(q);
+        let &(q, (u, v)) = ring
+            .iter()
+            .max_by(|a, b| along(a.0).total_cmp(&along(b.0)))?;
+        let inward = |t: f64| row.at + (t - row.at) * (out / reach(q));
+        Some(match row.axis {
+            super::Axis::U => (inward(u), v),
+            super::Axis::V => (u, inward(v)),
+        })
     }
 
     /// Rings of samples about the singular row, at distances doubling from
@@ -108,7 +139,6 @@ impl<'a> ChartedSurface<'a> {
             .max(self.domain.0.1.abs())
             .max(self.domain.1.0.abs())
             .max(self.domain.1.1.abs());
-        const AROUND: usize = 32;
         let mut out = Vec::new();
         let mut step = span / 4096.0;
         while step <= span {
@@ -163,13 +193,14 @@ impl<'a> ChartedSurface<'a> {
         match &self.chart {
             RegularChart::PoleProjection { e1, e2, .. } => {
                 let n = e1.cross(e2);
-                let normal = self.surface.normal_at(u, v);
-                let nn = normal.dot(&n);
-                // A degenerate normal at the row itself: the graph is
-                // tangent to its plane there (h's gradient vanishes).
-                if !nn.is_finite() || nn.abs() < 1e-12 {
+                // No normal at the row itself: the graph is tangent to its
+                // plane there (h's gradient vanishes).
+                let read = super::unit_normal(self.surface, (u, v))
+                    .map(|normal| (normal, normal.dot(&n)))
+                    .filter(|(_, nn)| nn.abs() >= 1e-12);
+                let Some((normal, nn)) = read else {
                     return (*e1, *e2);
-                }
+                };
                 (
                     *e1 - n * (normal.dot(e1) / nn),
                     *e2 - n * (normal.dot(e2) / nn),

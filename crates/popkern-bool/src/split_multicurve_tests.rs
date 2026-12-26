@@ -53,6 +53,7 @@ fn curves_per_face_collects_multiple_indices() {
         curve_uv1: dummy_curve.clone(),
         curve_uv2: dummy_curve,
         is_closed: false,
+        account: popkern_core::geometry::curve_account::CurveAccount::given(false),
     };
 
     let face_a = popkern_core::topology::FaceHandle::default();
@@ -67,8 +68,6 @@ fn curves_per_face_collects_multiple_indices() {
             curve: cos.clone(),
             is_tangent: false,
             is_coincident: false,
-            start_boundary: Default::default(),
-            end_boundary: Default::default(),
         },
         crate::intersect::IntersectionRecord {
             residue_owner_a: None,
@@ -77,8 +76,6 @@ fn curves_per_face_collects_multiple_indices() {
             curve: cos,
             is_tangent: false,
             is_coincident: false,
-            start_boundary: Default::default(),
-            end_boundary: Default::default(),
         },
     ];
 
@@ -115,6 +112,7 @@ fn split_same_face_with_two_records_uses_first() {
         curve_uv1: trim_3d.clone(),
         curve_uv2: trim_3d.clone(),
         is_closed: false,
+        account: popkern_core::geometry::curve_account::CurveAccount::given(false),
     };
 
     // Create a second (dummy) record targeting the same face.
@@ -123,6 +121,7 @@ fn split_same_face_with_two_records_uses_first() {
         curve_uv1: trim_3d.clone(),
         curve_uv2: trim_3d,
         is_closed: false,
+        account: popkern_core::geometry::curve_account::CurveAccount::given(false),
     };
 
     let record1 = crate::intersect::IntersectionRecord {
@@ -132,8 +131,6 @@ fn split_same_face_with_two_records_uses_first() {
         curve,
         is_tangent: false,
         is_coincident: false,
-        start_boundary: Default::default(),
-        end_boundary: Default::default(),
     };
     let record2 = crate::intersect::IntersectionRecord {
         residue_owner_a: None,
@@ -142,8 +139,6 @@ fn split_same_face_with_two_records_uses_first() {
         curve: dummy_curve,
         is_tangent: false,
         is_coincident: false,
-        start_boundary: Default::default(),
-        end_boundary: Default::default(),
     };
 
     let faces_before = brep_a.faces.len();

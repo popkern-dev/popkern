@@ -14,8 +14,11 @@
 //! output repairs, a solid region whose outer shell encloses negative
 //! volume (the sign of the sampled volume, as the validator reads it) is
 //! moved into the smallest other solid whose outer shell holds a point of
-//! its void by the boolean's ray parity, and its emptied region is
-//! removed; one nothing holds stays for the validator to report. The
+//! its void by the boolean's ray parity, and its region becomes the
+//! hollow itself (`BRep::hollow_region_into`: left part of the outside,
+//! the hollow was read as open space and its volume added to the solid's);
+//! a solid standing in the hollow is moved into it. One nothing holds
+//! stays for the validator to report. The
 //! sampled winding and volume cannot decide it: they undercount sphere
 //! pieces bounded by short arcs (a void of 0.66 read 0.50, its host of
 //! 19.9 read 10.8, the host's winding 0.5 inside).
@@ -23,7 +26,7 @@
 use popkern_core::answer::Answer;
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::surface::SurfaceEval;
-use popkern_core::topology::{BRep, FaceHandle, RegionHandle, RegionKind, ShellHandle};
+use popkern_core::topology::{BRep, FaceHandle, RegionHandle, RegionKind};
 
 use crate::classify::point_in_solid_final;
 use crate::error::{BoolError, PointClassification};
@@ -31,7 +34,6 @@ use crate::error::{BoolError, PointClassification};
 /// One solid region read by its outer shell.
 struct SolidCell {
     region: RegionHandle,
-    shell: ShellHandle,
     faces: Vec<FaceHandle>,
     volume: f64,
 }
@@ -73,7 +75,7 @@ pub(crate) fn nest_inverted_solid_shells(brep: &mut BRep) -> Result<usize, BoolE
     let inside = |q: &Point3, faces: &[FaceHandle]| {
         point_in_solid_final(q, brep, &boxes_of(faces)).map(|c| c == PointClassification::Inside)
     };
-    let mut moves: Vec<(ShellHandle, RegionHandle, RegionHandle)> = Vec::new();
+    let mut moves: Vec<(&SolidCell, RegionHandle)> = Vec::new();
     for cell in cells.iter().filter(|c| c.volume < 0.0) {
         let Some(q) = void_point(brep, &cell.faces, &boxes_of(&cell.faces), &|q| {
             inside(q, &cell.faces) == Answer::Known(true)
@@ -93,14 +95,40 @@ pub(crate) fn nest_inverted_solid_shells(brep: &mut BRep) -> Result<usize, BoolE
             }
         }
         if let Some(h) = host {
-            moves.push((cell.shell, cell.region, h.region));
+            moves.push((cell, h.region));
         }
     }
-    for &(shell, from, to) in &moves {
-        brep.set_shell_region(shell, to);
-        brep.take_region(from);
+    // The hollow each solid standing in one lies in: the smallest holding
+    // a point of its boundary.
+    let mut floats: Vec<(RegionHandle, RegionHandle)> = Vec::new();
+    for body in cells.iter().filter(|c| c.volume > 0.0) {
+        let Some(&face) = body.faces.first() else {
+            continue;
+        };
+        let q = crate::classify::pick_sample_point(brep, face);
+        let mut held: Option<&SolidCell> = None;
+        for &(hollow, host) in &moves {
+            if host == body.region {
+                continue;
+            }
+            let holds = inside(&q, &hollow.faces)
+                .or_decline(|reason| BoolError::MembershipUndecided { point: q, reason })?;
+            if holds && held.is_none_or(|h| hollow.volume > h.volume) {
+                held = Some(hollow);
+            }
+        }
+        if let Some(hollow) = held {
+            floats.push((body.region, hollow.region));
+        }
     }
-    Ok(moves.len())
+    let mut nested = 0;
+    for (cell, host) in &moves {
+        nested += usize::from(brep.hollow_region_into(cell.region, *host));
+    }
+    for (body, hollow) in floats {
+        brep.float_region_in(body, hollow);
+    }
+    Ok(nested)
 }
 
 /// Every solid region with its outer shell's faces and the signed volume
@@ -123,7 +151,6 @@ fn solid_cells(brep: &BRep) -> Vec<SolidCell> {
             let volume = brep.enclosed_signed_volume(&sides)?;
             Some(SolidCell {
                 region,
-                shell,
                 faces: sides.iter().map(|s| s.0).collect(),
                 volume,
             })
@@ -165,3 +192,7 @@ fn void_point(
         })
     })
 }
+
+#[cfg(test)]
+#[path = "cavity_nesting_tests.rs"]
+mod tests;

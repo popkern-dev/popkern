@@ -16,8 +16,9 @@
 //! −117.9 for about +2983 and its general glue declined (PK-1145). The
 //! mesher charts the same runs the same way
 //! (`boundary_first_pole_crossing::ruled_pole_runs`).
-
-use std::f64::consts::TAU;
+//!
+//! The runs along one row add up to at most a period: they are the face's
+//! wedges at the pole, and those share one turn.
 
 use super::self_intersection_uv_containment::{RawLoopSample, UvPoint};
 
@@ -25,6 +26,9 @@ use super::self_intersection_uv_containment::{RawLoopSample, UvPoint};
 /// ends sit on one meridian (a seam pair over the pole, or a cusp): a
 /// slit or a whole period, decided by closure.
 const ZERO_GAP: f64 = 1e-6;
+/// A walk's rounding, as a fraction of the period; a row's width in the
+/// chart.
+const WALK_ROUNDING: f64 = 1e-6;
 /// Most zero-gap runs whose choices are enumerated.
 const MAX_FREE_RUNS: u32 = 6;
 
@@ -37,6 +41,7 @@ const MAX_FREE_RUNS: u32 = 6;
 pub(super) fn ruled_row_polygon(
     raw: &[RawLoopSample],
     on_row: &dyn Fn(f64) -> bool,
+    period: f64,
     ccw: bool,
 ) -> Option<Vec<UvPoint>> {
     let n = raw.len();
@@ -45,7 +50,7 @@ pub(super) fn ruled_row_polygon(
     }
     let row_pair = |i: usize, j: usize| {
         let (a, b) = (raw[i].uv, raw[j].uv);
-        on_row(a.v) && on_row(b.v) && (a.v - b.v).abs() <= 1e-6
+        on_row(a.v) && on_row(b.v) && (a.v - b.v).abs() <= WALK_ROUNDING
     };
     // Each step i (from sample i − 1 to i, the closing step n from the
     // last sample to the first): a pole run's sense, or None.
@@ -59,7 +64,7 @@ pub(super) fn ruled_row_polygon(
         // run, else before it.
         let off = (1..n)
             .map(|k| raw[(to + k) % n].uv.v)
-            .find(|&v| (v - row).abs() > 1e-6)?;
+            .find(|&v| (v - row).abs() > WALK_ROUNDING)?;
         let top = off < row;
         Some(if top == ccw { -1.0 } else { 1.0 })
     };
@@ -67,10 +72,11 @@ pub(super) fn ruled_row_polygon(
     if steps.iter().all(Option::is_none) {
         return None;
     }
-    let wrap = |d: f64| d - TAU * (d / TAU).round();
+    let wrap = |d: f64| d - period * (d / period).round();
     let free: Vec<usize> = (0..n)
         .filter(|&s| {
-            steps[s].is_some() && wrap(raw[(s + 1) % n].uv.u - raw[s].uv.u).abs() <= ZERO_GAP * TAU
+            steps[s].is_some()
+                && wrap(raw[(s + 1) % n].uv.u - raw[s].uv.u).abs() <= ZERO_GAP * period
         })
         .collect();
     if free.len() as u32 > MAX_FREE_RUNS {
@@ -79,28 +85,39 @@ pub(super) fn ruled_row_polygon(
     (0..1u32 << free.len()).find_map(|code| {
         let mut polygon = vec![raw[0].uv];
         let mut u = raw[0].uv.u;
+        let mut runs: Vec<(f64, f64)> = Vec::new();
         for (s, step_sense) in steps.iter().enumerate() {
             let next = raw[(s + 1) % n].uv;
             let short = wrap(next.u - raw[s].uv.u);
             let du = match step_sense {
                 None => short,
                 Some(sign) => match free.iter().position(|&f| f == s) {
-                    Some(bit) if code >> bit & 1 == 1 => sign * TAU,
+                    Some(bit) if code >> bit & 1 == 1 => sign * period,
                     Some(_) => 0.0,
                     None if short * sign > 0.0 => short,
-                    None => short + sign * TAU,
+                    None => short + sign * period,
                 },
             };
             u += du;
+            if step_sense.is_some() {
+                match runs
+                    .iter_mut()
+                    .find(|r| (r.0 - next.v).abs() <= WALK_ROUNDING)
+                {
+                    Some(run) => run.1 += du.abs(),
+                    None => runs.push((next.v, du.abs())),
+                }
+            }
             if s + 1 < n {
                 polygon.push(UvPoint { u, v: next.v });
             }
         }
         // Closed: the walk returns to its start's u, round a region (a
         // slit at every zero-gap run has none).
-        let closed = (u - raw[0].uv.u).abs() <= 1e-6 * TAU;
+        let closed = (u - raw[0].uv.u).abs() <= WALK_ROUNDING * period;
         let area = signed_area(&polygon);
-        (closed && area.abs() > 1e-12 && (area > 0.0) == ccw).then_some(polygon)
+        let one_turn = runs.iter().all(|r| r.1 <= period * (1.0 + WALK_ROUNDING));
+        (closed && one_turn && area.abs() > 1e-12 && (area > 0.0) == ccw).then_some(polygon)
     })
 }
 

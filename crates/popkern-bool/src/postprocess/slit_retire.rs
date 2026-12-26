@@ -6,6 +6,7 @@
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
+use super::chart_outline::bounds_whole_chart;
 use crate::serve_region::ServeRegion;
 
 /// Excise interwoven same-face slit PAIRS: an edge both of whose
@@ -306,12 +307,15 @@ pub(crate) fn retire_pure_slit_faces_in(brep: &mut BRep, region: &ServeRegion) -
                     }
                 }
                 if is_slit && any {
+                    // A whole ball or ring stands on its seams.
+                    if bounds_whole_chart(brep, fh, lh) {
+                        continue;
+                    }
                     if lh == face.outer_loop {
                         // A slit OUTER loop retires the whole face
                         // only when every other loop is also slit —
                         // otherwise leave it visible (louder bug).
-                        let all_slit = all_loops.len() == 1;
-                        if all_slit {
+                        if all_loops.len() == 1 {
                             target = Some((fh, all_loops.clone()));
                             break 'faces;
                         }
@@ -398,3 +402,7 @@ pub(crate) fn retire_pure_slit_faces_in(brep: &mut BRep, region: &ServeRegion) -
     }
     removed
 }
+
+#[cfg(test)]
+#[path = "slit_retire_tests.rs"]
+mod tests;

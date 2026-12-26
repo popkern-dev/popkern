@@ -56,15 +56,9 @@ pub enum EdgeTripleProvenance {
         /// Which boundary was used, encoded with the same order as [`BoundarySide`].
         boundary_index: u8,
     },
-    /// Solved by the marching solver.
-    Marching {
-        /// Achieved per-sample positional residual.
-        residual: f64,
-        /// Iterations consumed before convergence or abort.
-        iterations: u32,
-        /// True if the solver converged within tolerance.
-        converged: bool,
-    },
+    /// Solved for by the surface pair's intersection; its account says how
+    /// sure it is and how its ends stopped.
+    Solved(crate::geometry::curve_account::CurveAccount),
     /// Self-loop edge: surf_a == surf_b on a degenerate seam.
     DegenerateSeam {
         /// The fixed UV coordinate value of the seam (e.g. `u=0`

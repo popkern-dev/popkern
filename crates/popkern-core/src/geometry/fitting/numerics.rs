@@ -5,6 +5,9 @@
 
 use crate::error::CoreError;
 
+/// A knot span no longer than this is a repeated knot: its 0/0 is 0.
+const KNOT_SPAN_FLOOR: f64 = 1e-14;
+
 /// Compute the i-th B-spline basis function of given degree at parameter t.
 ///
 /// Uses the de Boor-Cox recursion formula. Zero denominators yield 0/0 = 0.
@@ -16,7 +19,7 @@ pub(crate) fn basis_function(i: usize, degree: usize, t: f64, knots: &[f64]) -> 
             return 1.0;
         }
         // Special case: t == knots[i+1] and this is the last valid span
-        if (t - knots[i + 1]).abs() < 1e-14 && knots[i] < knots[i + 1] {
+        if (t - knots[i + 1]).abs() < KNOT_SPAN_FLOOR && knots[i] < knots[i + 1] {
             // Check if there are no more non-degenerate spans after this
             let mut last_span = true;
             for j in (i + 1)..knots.len().saturating_sub(1) {
@@ -35,17 +38,43 @@ pub(crate) fn basis_function(i: usize, degree: usize, t: f64, knots: &[f64]) -> 
     let mut result = 0.0;
 
     let denom1 = knots[i + degree] - knots[i];
-    if denom1.abs() > 1e-14 {
+    if denom1.abs() > KNOT_SPAN_FLOOR {
         result += ((t - knots[i]) / denom1) * basis_function(i, degree - 1, t, knots);
     }
 
     let denom2 = knots[i + degree + 1] - knots[i + 1];
-    if denom2.abs() > 1e-14 {
+    if denom2.abs() > KNOT_SPAN_FLOOR {
         result +=
             ((knots[i + degree + 1] - t) / denom2) * basis_function(i + 1, degree - 1, t, knots);
     }
 
     result
+}
+
+/// Basis functions `lo ..= hi` of `degree` at `t`, each equal bit for bit
+/// to its own [`basis_function`]: the recursion's levels filled once, not
+/// walked down again for every function (three quarters of a long fit).
+pub(crate) fn basis_row(lo: usize, hi: usize, degree: usize, t: f64, knots: &[f64]) -> Vec<f64> {
+    let mut level: Vec<f64> = (lo..=hi + degree)
+        .map(|i| basis_function(i, 0, t, knots))
+        .collect();
+    for d in 1..=degree {
+        for r in 0..=(hi - lo) + degree - d {
+            let i = lo + r;
+            let mut value = 0.0;
+            let below = knots[i + d] - knots[i];
+            if below.abs() > KNOT_SPAN_FLOOR {
+                value += ((t - knots[i]) / below) * level[r];
+            }
+            let above = knots[i + d + 1] - knots[i + 1];
+            if above.abs() > KNOT_SPAN_FLOOR {
+                value += ((knots[i + d + 1] - t) / above) * level[r + 1];
+            }
+            level[r] = value;
+        }
+    }
+    level.truncate(hi - lo + 1);
+    level
 }
 
 /// Solve A*x = b for a symmetric positive-definite matrix A using Gaussian

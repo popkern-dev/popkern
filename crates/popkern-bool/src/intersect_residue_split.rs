@@ -358,6 +358,7 @@ fn restrict(curve: &CurveOnSurface, t_enter: f64, t_exit: f64) -> Option<CurveOn
         curve_uv1: clip(&curve.curve_uv1, t_enter, t_exit)?,
         curve_uv2: clip(&curve.curve_uv2, t_enter, t_exit)?,
         is_closed: false,
+        account: curve.account_between(t_enter, t_exit),
     })
 }
 

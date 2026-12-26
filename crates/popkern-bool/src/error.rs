@@ -66,8 +66,16 @@ pub enum BoolError {
     NoIntersection,
 
     /// Computing the face-face intersection curves failed.
-    #[error("intersection curve computation failed: {0}")]
-    IntersectionFailed(String),
+    #[error("no intersection curve of face_a={face_a:?} and face_b={face_b:?}: {reason}")]
+    IntersectionFailed {
+        /// Face of the first solid.
+        face_a: FaceHandle,
+        /// Face of the second solid (of the same one, where a body is
+        /// tested against itself).
+        face_b: FaceHandle,
+        /// What the solver answered.
+        reason: Box<CoreError>,
+    },
 
     /// Splitting a face along an intersection curve failed.
     #[error("face split failed on face {face:?}: {reason}")]
@@ -248,6 +256,31 @@ pub enum BoolError {
         point: Point3,
         /// Why nothing decided.
         reason: popkern_core::answer::UndecidedReason,
+    },
+    /// An intersection curve cut only one of the two faces it lies on:
+    /// the curves between the bodies are broken there (a branch lost, or
+    /// stopped short beside a pole or a tangency), so no reading of the
+    /// pieces says which to keep. The input model is unchanged.
+    #[error(
+        "{curves} intersection curve(s) cut only one of the two faces they lie on, first at {at:?}"
+    )]
+    HalfCutCurves {
+        /// How many curves.
+        curves: usize,
+        /// A point of the first.
+        at: Point3,
+    },
+    /// An intersection curve could not be followed any farther and stops
+    /// inside both its faces, on no other curve: the rest of it is unknown.
+    /// The input model is unchanged.
+    #[error("the curve between faces {faces:?} stops inside them at {at:?} ({why:?})")]
+    CurveGaveOut {
+        /// The faces of the first and second body.
+        faces: (FaceHandle, FaceHandle),
+        /// Why the solver stopped.
+        why: popkern_core::geometry::curve_account::CurveStop,
+        /// Where.
+        at: Point3,
     },
     /// Coincident copies in the result that cannot be glued into one
     /// entity (tangency design §6.1, R4.2): the construction failed to

@@ -1,0 +1,21 @@
+# Hand tests on a kind that stay (structural_kind_dispatch.rs), and why
+# each is harmless: `file count reason`. Booleans and intersection curves:
+# every stage converts the tests in the code it touches or lists them here,
+# and in the end nothing in popkern-bool or core's intersection code is
+# left out (docs/architecture/booleans-and-intersection-curves.md).
+crates/popkern-bool/src/intersect_edge_in_face.rs 1 A curve whose control polygon does not bound it is boxed by its samples, whatever its kind.
+crates/popkern-bool/src/ops/imprint.rs 2 The partition takes two solids; any other body goes to the next rung, which refuses what it cannot take.
+crates/popkern-core/src/geometry/edge_triple/analytic.rs 1 Two planes were answered before this and are not marched again.
+crates/popkern-core/src/geometry/intersection/circle_of_revolution.rs 1 A plane's chart is straight and reads the curve point by point; every other chart takes the fitted reading.
+crates/popkern-core/src/geometry/intersection/cylinder_cone.rs 1 One pair's own arm: `None` hands any other pair to the next, until the table of pairs calls each arm for its pair alone.
+crates/popkern-core/src/geometry/intersection/cylinder_sphere.rs 1 One pair's own arm: `None` hands any other pair to the next, until the table of pairs calls each arm for its pair alone.
+crates/popkern-core/src/geometry/intersection/iso_level_plane.rs 1 One pair's own arm: `None` hands any other pair to the next, until the table of pairs calls each arm for its pair alone.
+crates/popkern-core/src/geometry/intersection/mod.rs 1 Curve against curve: any two kinds without an arm meet as splines, which every curve can be written as.
+crates/popkern-core/src/geometry/intersection/plane_cone.rs 1 One pair's own arm: `None` hands any other pair to the next, until the table of pairs calls each arm for its pair alone.
+crates/popkern-core/src/geometry/intersection/plane_cylinder.rs 1 One pair's own arm: `None` hands any other pair to the next, until the table of pairs calls each arm for its pair alone.
+crates/popkern-core/src/geometry/intersection/plane_sphere.rs 1 One pair's own arm: `None` hands any other pair to the next, until the table of pairs calls each arm for its pair alone.
+crates/popkern-core/src/geometry/intersection/plane_torus.rs 1 One pair's own arm: `None` hands any other pair to the next, until the table of pairs calls each arm for its pair alone.
+crates/popkern-core/src/geometry/intersection/radial_level_curve.rs 2 One pair's own arm: `None` hands any other pair to the next, until the table of pairs calls each arm for its pair alone.
+crates/popkern-core/src/geometry/intersection/revolved_nurbs.rs 2 One pair's own arm: `None` hands any other pair to the next, until the table of pairs calls each arm for its pair alone.
+crates/popkern-core/src/geometry/intersection/sphere_cone.rs 1 One pair's own arm: `None` hands any other pair to the next, until the table of pairs calls each arm for its pair alone.
+crates/popkern-core/src/geometry/intersection/torus_coaxial.rs 3 One pair's own arm: `None` hands any other pair to the next, until the table of pairs calls each arm for its pair alone.

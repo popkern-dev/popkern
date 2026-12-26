@@ -7,6 +7,7 @@
 
 use crate::error::CoreError;
 use crate::geometry::curve::CurveGeometry;
+use crate::geometry::curve_account::{CurveAccount, CurveMethod};
 use crate::geometry::curve_on_surface::CurveOnSurface;
 use crate::geometry::intersection::surface_surface::SurfaceSurfaceIntersection;
 use crate::geometry::nurbs_curve::NurbsCurve;
@@ -163,9 +164,10 @@ pub(crate) fn try_plane_plane(
         curve_uv1,
         curve_uv2,
         is_closed: false,
+        account: CurveAccount::exact(CurveMethod::Conic, false),
     };
 
-    Ok(vec![SurfaceSurfaceIntersection::Curve(cos)])
+    Ok(vec![SurfaceSurfaceIntersection::Curve(Box::new(cos))])
 }
 
 // ---------------------------------------------------------------------------

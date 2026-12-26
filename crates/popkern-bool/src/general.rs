@@ -68,18 +68,22 @@ pub(crate) fn glue_result(
     pieces: BRep,
     contacts: &[crate::error::NonManifoldContact],
 ) -> Result<BRep, BoolError> {
-    // Glued already at construction's touches (`glue_at_touches`).
-    if pieces.body_kind() == popkern_core::topology::BodyKind::General {
-        return Ok(pieces);
-    }
     // Pieces construction found touching nowhere are as they are (W3e:
     // the contacts are the contact reading's, not a search's).
-    if contacts.is_empty() {
+    let general = pieces.body_kind() == BodyKind::General;
+    if contacts.is_empty() && !general {
         return Ok(pieces);
     }
     let mut body = pieces;
-    let cause = match body.glue_touching() {
-        Ok(_) => match body.validate_all().into_iter().next() {
+    // Glued already, or left one body by the pipeline: held to the same
+    // check either way (corpus ST-V 8872, a shell inside out served).
+    let glued = if general {
+        Ok(())
+    } else {
+        body.glue_touching().map(|_| ())
+    };
+    let cause = match glued {
+        Ok(()) => match body.validate_all().into_iter().next() {
             None => return Ok(body),
             Some(issue) => crate::decision::GeneralDeclineCause::GluedInvalid(issue),
         },

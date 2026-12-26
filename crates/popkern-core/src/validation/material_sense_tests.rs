@@ -123,3 +123,53 @@ fn the_enclosed_volume_of_boxes_is_their_volume() {
         assert!((v - want).abs() < 1e-9, "{v} != {want}");
     }
 }
+
+/// A trim lying across the cut of a closed NURBS chart holds the points
+/// either side of it: the chart closes with its knot span, not 2π (read
+/// as open, the points past the cut were outside, PK-1428).
+#[test]
+fn a_trim_across_a_closed_nurbs_chart_s_cut_holds_both_sides() {
+    use crate::geometry::pcurve::Pcurve;
+    use crate::geometry::{Point3, nurbs_surface::NurbsSurface};
+    use crate::validation::FaceUvContainment::{Interior, Outside};
+    let w = 0.5_f64.sqrt();
+    let ring = [
+        (1.0, 0.0),
+        (1.0, 1.0),
+        (0.0, 1.0),
+        (-1.0, 1.0),
+        (-1.0, 0.0),
+        (-1.0, -1.0),
+        (0.0, -1.0),
+        (1.0, -1.0),
+        (1.0, 0.0),
+    ];
+    let wall = crate::geometry::SurfaceGeometry::Nurbs(NurbsSurface {
+        degree_u: 2,
+        degree_v: 1,
+        knots_u: vec![
+            0.0, 0.0, 0.0, 0.25, 0.25, 0.5, 0.5, 0.75, 0.75, 1.0, 1.0, 1.0,
+        ],
+        knots_v: vec![0.0, 0.0, 1.0, 1.0],
+        control_points: ring
+            .iter()
+            .flat_map(|&(x, y)| [Point3::new(x, y, 0.0), Point3::new(x, y, 1.0)])
+            .collect(),
+        num_u: 9,
+        num_v: 2,
+        weights: (0..18).map(|k| [1.0, w][k / 2 % 2]).collect(),
+    });
+    let mut cube = BRep::unit_cube().unwrap();
+    let face = cube.faces.keys().next().unwrap();
+    let corners = [(-0.1, 0.4), (0.1, 0.4), (0.1, 0.6), (-0.1, 0.6)];
+    let mut he = cube.loops[cube.faces[face].outer_loop].half_edge;
+    for k in 0..4 {
+        cube.half_edges[he].pcurve =
+            Some(Pcurve::linear(corners[k], corners[(k + 1) % 4], 0.0, 1.0));
+        he = cube.half_edges[he].next;
+    }
+    let read = |u: f64, v: f64| cube.face_uv_trim_containment(face, &wall, u, v);
+    assert_eq!(read(0.05, 0.5), Some(Interior));
+    assert_eq!(read(0.95, 0.5), Some(Interior));
+    assert_eq!(read(0.85, 0.5), Some(Outside));
+}

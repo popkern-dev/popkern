@@ -53,3 +53,31 @@ fn a_straight_side_is_bowed_outward() {
         }
     }
 }
+
+/// A narrow notch in a wide face, its tip sampled nanometres apart: the
+/// conditioning keeps the points in order. Recorded failing state: each
+/// moved 1e-7 of the face's side, the ring crossing itself at the tip.
+#[test]
+fn a_notch_sampled_finely_at_its_tip_keeps_its_order() {
+    let depth = 2.0e-8_f64;
+    let arm: Vec<f64> = (0..28).map(|k| 1.0e-9 * 2.0_f64.powi(k)).collect();
+    let at = |s: f64, side: f64| (s, side * (depth * s).sqrt());
+    let mut uv = vec![(1.0, 2.0), (-2.0, 2.0), (-2.0, -2.0), (1.0, -2.0)];
+    uv.extend(arm.iter().rev().map(|&s| at(s, -1.0)));
+    uv.push((0.0, 0.0));
+    uv.extend(arm.iter().map(|&s| at(s, 1.0)));
+    let n = uv.len();
+    let mut rings = [BoundaryRing {
+        pos: vec![popkern_core::geometry::Point3::new(0.0, 0.0, 0.0); n],
+        sources: Vec::new(),
+        uv,
+    }];
+    condition_for_incircle(&mut rings);
+    let tip = 4 + arm.len();
+    let uv = &rings[0].uv;
+    for k in 0..arm.len() - 1 {
+        assert!(uv[tip + k + 1].0 > uv[tip + k].0, "upper arm at {k}");
+        assert!(uv[tip - k - 1].0 > uv[tip - k].0, "lower arm at {k}");
+        assert!(uv[tip + k + 1].1 > uv[tip - k - 1].1, "arms at {k}");
+    }
+}

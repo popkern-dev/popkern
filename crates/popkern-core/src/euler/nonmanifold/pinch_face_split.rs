@@ -191,7 +191,8 @@ impl BRep {
     /// the vertex's fan (a tangent crossing's common, both faces bow
     /// ties: the ball's parted and the frustum's unread left one face,
     /// and the vertex read as a contact, tier scene 11037). Where any
-    /// face's pieces at a vertex are undecided, no face there changes.
+    /// face's pieces at a vertex are undecided, no face there changes. A
+    /// shell the splits leave in pieces is parted into theirs.
     pub fn split_faces_at_pinches(&mut self) -> usize {
         let mut made = 0;
         let mut seen = popkern_math::hash::FastHashSet::default();
@@ -235,6 +236,9 @@ impl BRep {
                 }
             }
             made += parted;
+        }
+        if made > 0 {
+            self.part_disconnected_shells();
         }
         made
     }

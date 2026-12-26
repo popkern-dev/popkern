@@ -66,6 +66,8 @@ impl DecisionDetail for BoolDecision {
             Self::PinchFaceSplit { .. } => "PinchFaceSplit",
             Self::TangentPinchUnmet { .. } => "TangentPinchUnmet",
             Self::ContactCurveUnmarked { .. } => "ContactCurveUnmarked",
+            Self::CurveGaveOut { .. } => "CurveGaveOut",
+            Self::TraceInSharedArea { .. } => "TraceInSharedArea",
             Self::MissedContact { .. } => "MissedContact",
             Self::ContactSidesDecided { .. } => "ContactSidesDecided",
             Self::ContactSidesContradicted { .. } => "ContactSidesContradicted",
@@ -114,6 +116,7 @@ impl DecisionDetail for BoolDecision {
             | Self::ContactCurveUnmarked { .. }
             | Self::ContactSidesContradicted { .. }
             | Self::UndecidedContact { .. }
+            | Self::CurveGaveOut { .. }
             | Self::GeneralDeclined { .. }
             | Self::CoincidentGlueDeclined { .. } => Declined,
             Self::TouchingUnionAnswer { .. } => FellBack {
@@ -157,6 +160,7 @@ impl DecisionDetail for BoolDecision {
                 to: "per-fragment classification",
             },
             Self::MissedContact { .. }
+            | Self::TraceInSharedArea { .. }
             | Self::TouchesDisagree { .. }
             | Self::ComplexShadow(_)
             | Self::ResolutionShadow(_)
@@ -186,6 +190,18 @@ impl DecisionDetail for BoolDecision {
                 None => "TangentPinchUnmet 0".to_string(),
             },
             Self::ContactCurveUnmarked { error } => format!("ContactCurveUnmarked {error}"),
+            Self::CurveGaveOut { faces, why, at } => {
+                format!(
+                    "CurveGaveOut {why:?} faces {:?} {:?} at {at:?}",
+                    faces.0, faces.1
+                )
+            }
+            Self::TraceInSharedArea { faces, at } => {
+                format!(
+                    "TraceInSharedArea faces {:?} {:?} at {at:?}",
+                    faces.0, faces.1
+                )
+            }
             Self::MissedContact { search, contacts } => match contacts.first() {
                 Some(c) => format!(
                     "MissedContact {search} {} at {:?}",

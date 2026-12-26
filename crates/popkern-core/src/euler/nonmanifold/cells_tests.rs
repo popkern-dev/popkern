@@ -106,3 +106,19 @@ fn a_cavity_nests_inside_its_solid() {
     let errors = host.validate_all();
     assert!(errors.is_empty(), "{errors:?}");
 }
+
+/// A block floating in a ring's hole is a solid beside it: the ring's
+/// outside is the outside. Recorded failing state: it was read at the
+/// middle of the ring, inside the block, and became the block's cavity
+/// (corpus CT-E 5852, a cone's tip in a ring's hole).
+#[test]
+fn a_block_in_a_rings_hole_does_not_hold_the_ring() {
+    let mut body = BRep::torus(2.0, 0.5).expect("ring");
+    body.append_body(&cube_at(-0.5, -0.5, -0.5));
+    assert!(body.fill_enclosed_cells().expect("cells").is_empty());
+    for region in body.solid_regions() {
+        assert_eq!(body.region_shells(region).len(), 1);
+    }
+    let errors = body.validate_all();
+    assert!(errors.is_empty(), "{errors:?}");
+}

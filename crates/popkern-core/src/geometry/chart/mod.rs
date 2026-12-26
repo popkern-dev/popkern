@@ -13,8 +13,13 @@ pub mod authored;
 pub mod charted;
 pub mod descriptor;
 pub mod interpolate;
+pub(crate) mod jacobian;
+pub mod leaps;
 pub mod ops;
 pub mod periods;
+pub(crate) mod polar_ends;
+mod pole_foot;
+mod pole_normal;
 pub mod regular;
 pub mod singularity;
 mod sphere_axis;
@@ -25,6 +30,8 @@ pub use charted::ChartedSurface;
 pub use descriptor::{
     Axis, ChartDescriptor, ChartPeriod, Continuity, PeriodKind, SingularKind, SingularRow,
 };
+pub(crate) use pole_foot::settled_foot;
+pub use pole_normal::unit_normal;
 /// Named period arithmetic (`wrap_from`, `offset_mod`, `modulo`).
 pub use popkern_math::periodic;
 pub use regular::{ChartError, RegularChart, regular_chart};

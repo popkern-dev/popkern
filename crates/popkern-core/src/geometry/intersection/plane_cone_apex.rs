@@ -20,6 +20,7 @@
 use popkern_math::PortableMath;
 
 use crate::geometry::analytic_surfaces::orthonormal_basis;
+use crate::geometry::curve_account::{CurveAccount, CurveMethod};
 use crate::geometry::curve_on_surface::CurveOnSurface;
 use crate::geometry::intersection::surface_surface::SurfaceSurfaceIntersection;
 use crate::geometry::nurbs_curve::NurbsCurve;
@@ -74,12 +75,13 @@ pub(super) fn case_through_apex(
             } else {
                 (uv_plane, uv_cone)
             };
-            SurfaceSurfaceIntersection::Curve(CurveOnSurface {
+            SurfaceSurfaceIntersection::Curve(Box::new(CurveOnSurface {
                 curve_3d: line(apex, tip),
                 curve_uv1,
                 curve_uv2,
                 is_closed: false,
-            })
+                account: CurveAccount::exact(CurveMethod::Conic, false),
+            }))
         })
         .collect()
 }

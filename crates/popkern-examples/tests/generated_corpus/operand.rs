@@ -301,13 +301,8 @@ fn outward_mesh(brep: &BRep, chord: f64) -> popkern_mesh::TriMesh {
 
 fn assemble(kind: Kind, variant: u8) -> Operand {
     let tol = Tolerance::default();
-    let brep = build(kind, variant, tol);
-    let errors = brep.validate_all();
-    assert!(
-        errors.is_empty(),
-        "operand {kind:?}/{variant}: {:?}",
-        errors.first()
-    );
+    let brep =
+        super::operand_store::stored(&format!("{kind:?}{variant}"), || build(kind, variant, tol));
     // The size from a coarse tessellation: `body_bounding_box` reads
     // vertices only (PK-1258) and misses every curved face's extent.
     let rough = popkern_measure::body_bounding_box(&brep)

@@ -1,6 +1,8 @@
-use super::marching_newton::march_project;
 #[cfg(test)]
+use super::marching_helpers::wrap_parameter;
+use super::marching_newton::march_project;
 use super::*;
+use crate::geometry::Point3;
 use crate::geometry::Vec3;
 use crate::geometry::intersection::degeneracy::{
     DefaultDegeneracyHandler, RobustDegeneracyHandler,

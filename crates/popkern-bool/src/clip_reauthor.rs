@@ -70,6 +70,72 @@ pub(crate) fn reauthor_pinned_run(
     }
 }
 
+/// Sine of the turn at a knot past which it is a corner: a cubic through
+/// samples round a smaller one stays on the run.
+const CORNER: f64 = 1.0e-3;
+
+/// `curve` with its `end` (its last) moved to `to`, fitted again as
+/// [`reauthor_pinned_run`] does from there to its nearest corner; past the
+/// corner it stays as it is. A record's two passes meet in a corner at a
+/// tangent crossing, and the crossing is lost where a fit through samples
+/// rounds it: by 29 tolerances, 9 um from the end moved (PT-V 10111191).
+pub(crate) fn reauthor_moved_end(
+    curve: &NurbsCurve,
+    end: bool,
+    to: Point3,
+    to_space: &dyn Fn(&Point3) -> Point3,
+    budget: f64,
+) -> Option<NurbsCurve> {
+    let split = nearest_corner(curve, end).and_then(|t| curve.split_at(t).ok());
+    let (kept, moved) = match split {
+        Some((before, after)) if end => (Some(before), after),
+        Some((before, after)) => (Some(after), before),
+        None => (None, curve.clone()),
+    };
+    let fitted = reauthor_pinned_run(
+        moved.parameter_range(),
+        &|ts: &[f64]| ts.iter().map(|&t| moved.point_at(t)).collect(),
+        &|pts: &mut [Point3]| {
+            let slot = if end { pts.last_mut() } else { pts.first_mut() };
+            if let Some(p) = slot {
+                *p = to;
+            }
+        },
+        to_space,
+        budget,
+    )?;
+    match kept {
+        None => Some(fitted),
+        Some(kept) if kept.degree != fitted.degree => None,
+        Some(kept) if end => kept.concatenate_clamped(&fitted, budget).ok(),
+        Some(kept) => fitted.concatenate_clamped(&kept, budget).ok(),
+    }
+}
+
+/// The knot nearest the `end` (its last) of `curve` where it turns.
+fn nearest_corner(curve: &NurbsCurve, end: bool) -> Option<f64> {
+    let (a, b) = curve.parameter_range();
+    let beside = 1.0e-9 * (b - a);
+    let turns = |t: f64| {
+        let way = |t: f64| curve.derivative_at(t, 1).normalized();
+        match (way(t - beside), way(t + beside)) {
+            (Some(x), Some(y)) => x.cross(&y).length() > CORNER || x.dot(&y) < 0.0,
+            _ => false,
+        }
+    };
+    let mut corners = curve
+        .knots
+        .chunk_by(|x, y| x == y)
+        .filter(|run| run.len() >= curve.degree)
+        .map(|run| run[0])
+        .filter(|&t| t > a + 2.0 * beside && t < b - 2.0 * beside && turns(t));
+    if end {
+        corners.next_back()
+    } else {
+        corners.next()
+    }
+}
+
 #[cfg(test)]
 #[path = "clip_reauthor_tests.rs"]
 mod tests;

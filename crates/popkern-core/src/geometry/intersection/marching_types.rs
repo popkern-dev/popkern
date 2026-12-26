@@ -1,6 +1,7 @@
 //! Sample and branch-point records produced by the SSI march.
 
 use crate::geometry::Point3;
+use crate::geometry::curve_account::CurveStop;
 
 /// A detected branch point where the intersection curve splits.
 #[derive(Debug, Clone)]
@@ -38,8 +39,32 @@ pub(crate) enum MarchEnd {
     Closed,
     /// Reached a tangent crossing: a path to a node, never a closure.
     Node,
-    /// No step from its last sample solved.
-    Stalled,
-    /// Anything else: a window exit, a guard.
-    Open,
+    /// Never left the zone of a touch: a point, no curve.
+    Touch,
+    /// Went out of a window.
+    Left,
+    /// Could not go on.
+    Stopped(CurveStop),
+}
+
+/// A curve followed both ways from a seed.
+#[derive(Debug, Clone)]
+pub(crate) struct Marched {
+    /// The samples, in order along it.
+    pub samples: Vec<MarchSample>,
+    /// Whether it closes on itself.
+    pub is_closed: bool,
+    /// How its start and its end stopped.
+    pub ends: [MarchEnd; 2],
+}
+
+impl Marched {
+    /// A seed no curve runs through, or none asked for.
+    pub(crate) fn point(seed: MarchSample, end: MarchEnd) -> Self {
+        Self {
+            samples: vec![seed],
+            is_closed: false,
+            ends: [end; 2],
+        }
+    }
 }

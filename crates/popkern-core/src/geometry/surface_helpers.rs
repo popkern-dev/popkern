@@ -321,7 +321,7 @@ fn gauss_newton_over_starts(
         }
     }
 
-    best.map(|(u, v, _)| (u, v))
+    best.map(|(u, v, _)| crate::geometry::chart::settled_foot(surface, point, (u, v)))
 }
 
 /// Compute AABB by sampling the surface on a grid.

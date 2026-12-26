@@ -28,7 +28,7 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 use crate::clip_endpoint_far::{far_junction, project_onto_curve_dense, retrim_piece_to_junction};
-use crate::clip_reauthor::reauthor_pinned_run;
+use crate::clip_reauthor::reauthor_moved_end;
 use crate::clip_retrim_on_source::{drag_bends, retrim_on_source};
 
 /// Refines the selected endpoints (`ends`: start, end) of `piece` onto
@@ -86,6 +86,15 @@ pub(crate) fn refine_selected_endpoints_onto_boundaries(
             continue;
         }
         let p = endpoint(piece, end);
+        // On a vertex of either boundary already: an edge leaving it may lie
+        // within the tolerance of the other surface a long way (a ball's
+        // seam from a pole it crosses at), and its crossing was read up to
+        // 6e-6 along it (SR-V 13049, BB-V 15045).
+        if on_boundary_vertex(brep_a, face_a, &p, tolerance)
+            || on_boundary_vertex(brep_b, face_b, &p, tolerance)
+        {
+            continue;
+        }
         let touch = is_exact_touch_end(source, end, &p, (surf_a, surf_b), tolerance);
         // Outward unit tangent of the record at this endpoint: an
         // endpoint move ALONG it is a parameter re-trim of the same
@@ -114,12 +123,13 @@ pub(crate) fn refine_selected_endpoints_onto_boundaries(
         .into_iter()
         .flatten()
         .min_by(|x, y| x.distance_to(&p).total_cmp(&y.distance_to(&p)));
-        let on_seam = |r: &Point3| {
+        let on_seam = |r: &Point3, near: f64| {
             [(brep_a, face_a), (brep_b, face_b)]
                 .into_iter()
-                .any(|(b, f)| on_seam_interior(b, f, r, tolerance))
+                .any(|(b, f)| on_seam_interior(b, f, r, near))
         };
-        if touch && !refined.as_ref().is_some_and(on_seam) {
+        let near = 10.0 * tolerance.linear();
+        if touch && !refined.as_ref().is_some_and(|r| on_seam(r, near)) {
             continue;
         }
         // An endpoint already ON its exact junction (to tolerance) is
@@ -130,6 +140,19 @@ pub(crate) fn refine_selected_endpoints_onto_boundaries(
         // its own edge, collapsing the cap's imprint and stranding
         // the merge).
         if refined.is_some_and(|r| r.distance_to(&p) <= tolerance.linear()) {
+            continue;
+        }
+        // The record's own end, off a seam crossed near it: the face runs on
+        // past its seam, so the record does too, and the crossing splits it
+        // or the record it goes on as. Moved there, the stretch between was
+        // lost and the curve bent 8e-6 off its cone (a cut round an apex,
+        // its two records meeting 1.6e-6 past the seam; PK-1428).
+        let reach = tolerance.linear_reach();
+        if tolerance.within_linear(endpoint(source, end).distance_to(&p))
+            && refined.as_ref().is_some_and(|r| on_seam(r, reach))
+            && !touch
+            && !on_seam(&p, reach)
+        {
             continue;
         }
         if let Some(r) = refined
@@ -149,12 +172,11 @@ pub(crate) fn refine_selected_endpoints_onto_boundaries(
                     r.distance_to(&p)
                 );
             }
-            // A short move onto the source a drag would bend: a re-trim.
-            if r.distance_to(&p) <= 50.0 * tolerance.linear()
-                && let Some(t) = project_onto_curve_dense(&source.curve_3d, &r)
+            // Onto the source itself, a re-trim, unless a drag does as well.
+            if let Some(t) = project_onto_curve_dense(&source.curve_3d, &r)
                 && tolerance.within_linear(source.curve_3d.point_at(t).distance_to(&r))
                 && drag_bends(&piece.curve_3d, end, r, 0.5 * tolerance.linear())
-                && retrim_on_source(piece, source, (end, t, r), (surf_a, surf_b), tolerance)
+                && retrim_on_source(piece, source, (end, t, r), tolerance)
             {
                 continue;
             }
@@ -231,7 +253,7 @@ pub(crate) use crate::clip_boundary_edges::{
 };
 use crate::clip_boundary_edges::{
     endpoint_outward_tangent, is_exact_touch_end, is_open_source_end, junction_window,
-    on_seam_interior, spans_closed_source,
+    on_boundary_vertex, on_seam_interior, spans_closed_source,
 };
 
 #[allow(clippy::too_many_arguments)]
@@ -409,23 +431,9 @@ pub(crate) fn set_endpoint_3d_uv(
     if move_d > tolerance.linear() * 50.0 {
         let budget = 0.1 * tolerance.linear();
         let source = piece.clone();
-        let pin_at = |p: Point3| {
-            move |pts: &mut [Point3]| {
-                let slot = if end { pts.last_mut() } else { pts.first_mut() };
-                if let Some(q) = slot {
-                    *q = p;
-                }
-            }
-        };
         // Keep the piece's parameter domain: downstream bookkeeping
         // (window t ranges, node parameters, closure flags) reads it.
-        match reauthor_pinned_run(
-            source.curve_3d.parameter_range(),
-            &|ts: &[f64]| ts.iter().map(|&t| source.curve_3d.point_at(t)).collect(),
-            &pin_at(r),
-            &|p: &Point3| *p,
-            budget,
-        ) {
+        match reauthor_moved_end(&source.curve_3d, end, r, &|p: &Point3| *p, budget) {
             Some(fitted) => piece.curve_3d = fitted,
             None => set_cp(&mut piece.curve_3d, r),
         }
@@ -440,13 +448,8 @@ pub(crate) fn set_endpoint_3d_uv(
             };
             let (nu, nv) = unwrap_toward(surf, (nu, nv), (near.x, near.y));
             let pinned = Point3::new(nu, nv, 0.0);
-            match reauthor_pinned_run(
-                range,
-                &|ts: &[f64]| ts.iter().map(|&t| src_uv.point_at(t)).collect(),
-                &pin_at(pinned),
-                &|q: &Point3| surf.point_at(q.x, q.y),
-                budget,
-            ) {
+            let to_space = |q: &Point3| surf.point_at(q.x, q.y);
+            match reauthor_moved_end(src_uv, end, pinned, &to_space, budget) {
                 Some(fitted) => *uv_curve = fitted,
                 None => set_cp(uv_curve, pinned),
             }

@@ -19,8 +19,10 @@
 //! point, where endpoint node adoption finds the existing junction.
 
 use crate::geometry::intersection::marching::marching_newton::newton_boundary_crossing;
-use crate::geometry::intersection::marching::{BoundaryPin, MarchSample};
-use crate::geometry::surface::SurfaceGeometry;
+use crate::geometry::intersection::marching::{
+    BoundaryPin, MarchSample, march_periods, window_covers_period, wrap_parameter,
+};
+use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use crate::tolerance::Tolerance;
 
 /// Trim leading/trailing samples outside the caller's windows in a
@@ -39,12 +41,17 @@ pub(crate) fn trim_to_windows(
     v2_range: (f64, f64),
     tolerance: &Tolerance,
 ) -> Vec<MarchSample> {
-    // Chart-aware periodicity: a geometrically-closed NURBS chart's
-    // seam direction wraps in the march, so it is never trimmed here —
-    // the period-jump splitter cuts those records at the seam with the
-    // refined crossing instead.
-    let (periodic_u1, periodic_v1) = crate::geometry::chart::ChartDescriptor::closed_of(surface1);
-    let (periodic_u2, periodic_v2) = crate::geometry::chart::ChartDescriptor::closed_of(surface2);
+    // A chart closed round its window, a geometrically closed NURBS one
+    // too, wraps in the march, so it is never trimmed here: the period-jump
+    // splitter cuts those records at the seam with the refined crossing
+    // instead. A window of less than the period bounds the curve like any
+    // other: untrimmed, one ran 8e-8 past a strip's side.
+    let [(pu1, pv1), (pu2, pv2)] = march_periods(surface1, surface2);
+    let round = |window: (f64, f64), period: Option<f64>| {
+        period.is_some_and(|p| window_covers_period(window, p))
+    };
+    let (periodic_u1, periodic_v1) = (round(u1_range, pu1), round(v1_range, pv1));
+    let (periodic_u2, periodic_v2) = (round(u2_range, pu2), round(v2_range, pv2));
     let outside = |s: &MarchSample| {
         let out =
             |x: f64, range: (f64, f64), periodic: bool| !periodic && (x < range.0 || x > range.1);
@@ -53,6 +60,22 @@ pub(crate) fn trim_to_windows(
             || out(s.u2, u2_range, periodic_u2)
             || out(s.v2, v2_range, periodic_v2)
     };
+    // A curve running along a window's edge strays over it by rounding, and
+    // is on it: read as outside, its samples were trimmed as far as the next
+    // that happened to round inwards, 0.1 short of the face's corner (XK-V
+    // 13764, the wall of a block under a domed cap).
+    let samples: Vec<MarchSample> = samples
+        .iter()
+        .map(|s| {
+            on_window_edge(
+                s,
+                (surface1, [u1_range, v1_range]),
+                (surface2, [u2_range, v2_range]),
+                [periodic_u1, periodic_v1, periodic_u2, periodic_v2],
+                tolerance,
+            )
+        })
+        .collect();
     let Some(start) = samples.iter().position(|s| !outside(s)) else {
         return Vec::new();
     };
@@ -116,13 +139,65 @@ pub(crate) fn trim_to_windows(
     trimmed
 }
 
+/// `sample` with each bounded coordinate past its window by less than the
+/// tolerance, in space, on the window's bound.
+fn on_window_edge(
+    sample: &MarchSample,
+    (surface1, windows1): (&SurfaceGeometry, [(f64, f64); 2]),
+    (surface2, windows2): (&SurfaceGeometry, [(f64, f64); 2]),
+    periodic: [bool; 4],
+    tolerance: &Tolerance,
+) -> MarchSample {
+    let mut at = sample.clone();
+    let onto =
+        |surface: &SurfaceGeometry, uv: (f64, f64), windows: [(f64, f64); 2], free: [bool; 2]| {
+            let bound =
+                |x: f64, (lo, hi): (f64, f64), free: bool| if free { x } else { x.clamp(lo, hi) };
+            let on = (
+                bound(uv.0, windows[0], free[0]),
+                bound(uv.1, windows[1], free[1]),
+            );
+            let near = |u: f64, v: f64| {
+                tolerance.within_linear(surface.point_at(u, v).distance_to(&sample.point))
+            };
+            // Each coordinate by itself: past a corner one may ride its bound
+            // while the other has left.
+            (
+                if on.0 != uv.0 && near(on.0, uv.1) {
+                    on.0
+                } else {
+                    uv.0
+                },
+                if on.1 != uv.1 && near(uv.0, on.1) {
+                    on.1
+                } else {
+                    uv.1
+                },
+            )
+        };
+    (at.u1, at.v1) = onto(
+        surface1,
+        (at.u1, at.v1),
+        windows1,
+        [periodic[0], periodic[1]],
+    );
+    (at.u2, at.v2) = onto(
+        surface2,
+        (at.u2, at.v2),
+        windows2,
+        [periodic[2], periodic[3]],
+    );
+    at
+}
+
 /// Refine the exact intersection∩window-boundary point between a
-/// straddling (outside, inside) sample pair. Pins the first violated
-/// non-periodic chart coordinate at its violated bound (a corner exit
-/// violates two; refinement failure on the first falls back to the
-/// unrefined trim). Returns `None` when the solve declines, when the
-/// refined point wanders beyond the straddling gap (a different
-/// intersection branch), or when it duplicates the inside sample.
+/// straddling (outside, inside) sample pair. Each violated non-periodic
+/// chart coordinate is pinned at its bound in turn (a corner exit
+/// violates two), and of the crossings inside every other window the
+/// farthest along is the exit: the other bound was ridden, not crossed.
+/// Returns `None` when no solve converges within the straddling gap (a
+/// different intersection branch is worse than the unrefined trim), or
+/// when the crossing duplicates the inside sample.
 #[allow(clippy::too_many_arguments)]
 fn refine_window_crossing(
     outside_sample: &MarchSample,
@@ -142,43 +217,44 @@ fn refine_window_crossing(
         (outside_sample.u2, u2_range, periodic.2, false, true),
         (outside_sample.v2, v2_range, periodic.3, false, false),
     ];
-    let pin = coords
+    let pins = coords
         .iter()
-        .find_map(|&(x, range, is_periodic, on_surface_one, axis_u)| {
-            if is_periodic {
+        .filter_map(|&(x, range, is_periodic, on_surface_one, axis_u)| {
+            if is_periodic || (range.0..=range.1).contains(&x) {
                 return None;
             }
-            let value = if x < range.0 {
-                range.0
-            } else if x > range.1 {
-                range.1
-            } else {
-                return None;
-            };
             Some(BoundaryPin {
                 on_surface_one,
                 axis_u,
-                value,
+                value: x.clamp(range.0, range.1),
             })
-        })?;
-    let refined = newton_boundary_crossing(
-        surface1,
-        inside_sample.u1,
-        inside_sample.v1,
-        surface2,
-        inside_sample.u2,
-        inside_sample.v2,
-        pin,
-        tolerance,
-    )?;
-    // The refined crossing must stay within the straddling gap's
-    // neighbourhood — a solve that converged onto a DIFFERENT branch
-    // of the intersection is worse than the unrefined trim.
+        });
+    let windows = [u1_range, v1_range, u2_range, v2_range];
+    let free = [periodic.0, periodic.1, periodic.2, periodic.3];
     let gap = outside_sample.point.distance_to(&inside_sample.point);
-    let dist = refined.point.distance_to(&inside_sample.point);
-    if !dist.is_finite() || dist > gap * 4.0 + tolerance.linear() {
-        return None;
-    }
+    let refined = pins
+        .filter_map(|pin| {
+            let refined = crossing_at(
+                (outside_sample, inside_sample),
+                (surface1, surface2),
+                (windows, free),
+                pin,
+                tolerance,
+            )?;
+            let refined = on_window_edge(
+                &refined,
+                (surface1, [u1_range, v1_range]),
+                (surface2, [u2_range, v2_range]),
+                free,
+                tolerance,
+            );
+            let at = [refined.u1, refined.v1, refined.u2, refined.v2];
+            let inside = (0..4).all(|k| free[k] || (windows[k].0..=windows[k].1).contains(&at[k]));
+            let dist = refined.point.distance_to(&inside_sample.point);
+            (inside && dist <= gap * 4.0 + tolerance.linear()).then_some((dist, refined))
+        })
+        .max_by(|a, b| a.0.total_cmp(&b.0));
+    let (dist, refined) = refined?;
     // A duplicate of the inside sample would produce a zero chord in
     // the chord-length parameterization downstream.
     if dist < 1e-12 {
@@ -192,16 +268,58 @@ fn refine_window_crossing(
     // carried no seam jump, the period splitter never cut the record
     // at the seam, and the overhanging sliver stranded the assembly —
     // PK-443). Wrapping restores the jump the splitter keys on.
+    // By the chart's period: by a window's width, a crossing a hair before
+    // the start of a window under a period went to its far end.
     let mut refined = refined;
-    let wrap = |x: &mut f64, range: (f64, f64), is_periodic: bool| {
-        let span = range.1 - range.0;
-        if is_periodic && span > 0.0 && (*x < range.0 || *x > range.1) {
-            *x -= ((*x - range.0) / span).floor() * span;
-        }
-    };
-    wrap(&mut refined.u1, u1_range, periodic.0);
-    wrap(&mut refined.v1, v1_range, periodic.1);
-    wrap(&mut refined.u2, u2_range, periodic.2);
-    wrap(&mut refined.v2, v2_range, periodic.3);
+    let [(pu1, pv1), (pu2, pv2)] = march_periods(surface1, surface2);
+    refined.u1 = wrap_parameter(refined.u1, u1_range, pu1);
+    refined.v1 = wrap_parameter(refined.v1, v1_range, pv1);
+    refined.u2 = wrap_parameter(refined.u2, u2_range, pu2);
+    refined.v2 = wrap_parameter(refined.v2, v2_range, pv2);
     Some(refined)
 }
+
+/// Where the curve between `outside` and `inside` meets the bound `pin`,
+/// before it is known to be in the other windows.
+fn crossing_at(
+    (b, a): (&MarchSample, &MarchSample),
+    (surface1, surface2): (&SurfaceGeometry, &SurfaceGeometry),
+    (windows, free): ([(f64, f64); 4], [bool; 4]),
+    pin: BoundaryPin,
+    tolerance: &Tolerance,
+) -> Option<MarchSample> {
+    // The solve starts where the pinned coordinate meets its bound on the
+    // way between the two samples, a march step apart; a coordinate that
+    // jumps a period between them starts from the inside one's.
+    let of = |s: &MarchSample| match (pin.on_surface_one, pin.axis_u) {
+        (true, true) => s.u1,
+        (true, false) => s.v1,
+        (false, true) => s.u2,
+        (false, false) => s.v2,
+    };
+    let (from, to) = (of(a), of(b));
+    let part = ((pin.value - from) / (to - from)).clamp(0.0, 1.0);
+    let between = |inside: f64, outside: f64, k: usize| {
+        let range = windows[k];
+        let jumps = free[k] && (outside - inside).abs() > 0.5 * (range.1 - range.0);
+        if jumps {
+            inside
+        } else {
+            inside + (outside - inside) * part
+        }
+    };
+    newton_boundary_crossing(
+        surface1,
+        between(a.u1, b.u1, 0),
+        between(a.v1, b.v1, 1),
+        surface2,
+        between(a.u2, b.u2, 2),
+        between(a.v2, b.v2, 3),
+        pin,
+        tolerance,
+    )
+}
+
+#[cfg(test)]
+#[path = "surface_surface_trim_tests.rs"]
+mod tests;

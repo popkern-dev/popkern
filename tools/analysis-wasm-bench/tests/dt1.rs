@@ -119,9 +119,12 @@ const DT1_CELLS: usize = 4000;
 /// past a round section and two circles as half a chord (PK-1427), which
 /// moves last digits (the same cells, dofs and iterations; wasm
 /// reproduced it).
+/// block_dimple re-pinned 2026-12-26 with PK-1428's changes to how round
+/// faces are imported and meshed (the same cells, dofs and iterations; wasm
+/// reproduced it).
 const PINNED: [(&str, u64); 3] = [
     ("block_two_bores", 0x55c1_f4b9_a2f3_87f7),
-    ("block_dimple", 0x3eb3_0b92_644a_64d4),
+    ("block_dimple", 0xb3fc_dd2a_3fc7_f977),
     ("l_bracket", 0x59e9_33c0_1e48_9d4f),
 ];
 

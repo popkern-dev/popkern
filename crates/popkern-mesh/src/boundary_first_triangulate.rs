@@ -50,13 +50,9 @@ pub(super) fn triangulate_region(
         .collect();
     let mut tris = bowyer_watson(&bw_pts)?;
     boundary_first_edge_samples::delaunay_audit(face_handle, &bw_pts, &tris);
-    let segments: Vec<(usize, usize)> = ring_ranges
-        .iter()
-        .flat_map(|&(start, end)| {
-            (start..end).map(move |a| (a, start + (a + 1 - start) % (end - start)))
-        })
+    let segments: Vec<(usize, usize)> = enclosing_segments(ring_ranges, &alias)
+        .into_iter()
         .map(|(a, b)| (local[alias[a]], local[alias[b]]))
-        .filter(|(a, b)| a != b)
         .collect();
     let present: popkern_math::hash::FastHashSet<(usize, usize)> = tris
         .iter()
@@ -98,6 +94,42 @@ pub(super) fn triangulate_region(
         triangles.push(if signed > 0.0 { t } else { [t[0], t[2], t[1]] });
     }
     Some((triangles, alias))
+}
+
+/// The ring segments that bound something, by their points: none of no
+/// length, and none run out and back. Where points merge a ring can go out
+/// along a line and return on it (a sliver's rim round a cone's tip, its two
+/// sides nanometres apart); such a spur encloses nothing, and no triangle
+/// ever lies on it.
+pub(super) fn enclosing_segments(
+    ring_ranges: &[(usize, usize)],
+    alias: &[usize],
+) -> Vec<(usize, usize)> {
+    let of = |k: usize| alias.get(k).copied().unwrap_or(k);
+    let segments: Vec<(usize, usize)> = ring_ranges
+        .iter()
+        .flat_map(|&(start, end)| {
+            (start..end).map(move |a| (a, start + (a + 1 - start) % (end - start)))
+        })
+        .filter(|&(a, b)| of(a) != of(b))
+        .collect();
+    let mut runs: popkern_math::hash::FastHashMap<(usize, usize), i32> =
+        popkern_math::hash::FastHashMap::default();
+    let run = |&(a, b): &(usize, usize)| {
+        let (x, y) = (of(a), of(b));
+        if x < y { ((x, y), 1) } else { ((y, x), -1) }
+    };
+    for s in &segments {
+        let (key, way) = run(s);
+        *runs.entry(key).or_default() += way;
+    }
+    segments
+        .into_iter()
+        .filter(|s| {
+            let (key, way) = run(s);
+            runs.get(&key).is_some_and(|net| net * way > 0)
+        })
+        .collect()
 }
 
 /// For each point, the smallest index of the ring points it coincides
@@ -163,5 +195,26 @@ mod tests {
         for &a in &alias {
             assert_eq!(alias[a], a);
         }
+    }
+
+    /// A ring out along a line and back on it, its points merged where they
+    /// come near each other, bounds only what lies past the spur.
+    #[test]
+    fn a_spur_run_out_and_back_bounds_nothing() {
+        // 0-1-2-3-4-5: 4 is 2's twin and 5 is 1's, so 1-2-3-2-1 is a spur
+        // with a loop of nothing at its end.
+        let alias = [0, 1, 2, 3, 2, 1];
+        assert_eq!(super::enclosing_segments(&[(0, 6)], &alias), vec![]);
+        // With 5 its own point the triangle 0-1-5 is left.
+        let alias = [0, 1, 2, 3, 1, 5];
+        assert_eq!(
+            super::enclosing_segments(&[(0, 6)], &alias),
+            vec![(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 0)]
+        );
+        let alias = [0, 1, 2, 1, 4];
+        assert_eq!(
+            super::enclosing_segments(&[(0, 5)], &alias),
+            vec![(0, 1), (3, 4), (4, 0)]
+        );
     }
 }

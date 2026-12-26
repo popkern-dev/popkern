@@ -298,6 +298,7 @@ popkern-bool/src/classify_uv_loops.rs point_in_face_region_exact option_bool 1 d
 popkern-bool/src/classify_uv_loops.rs point_in_loop_exact option_bool 1 data None: an edge without a pcurve
 popkern-bool/src/classify_uv_loops.rs uv_point_in_loop option_bool 1 data None: an edge without a pcurve
 popkern-bool/src/classify_uv_sample.rs inner_loop_uv_contains option_bool 1 data None: a hole edge without a pcurve; the sample is not used
+popkern-bool/src/clip/chart_cell_between.rs beside number_default 1 harmless a chord without an arc has no sag
 popkern-bool/src/clip/chart_cell_dissolve.rs edge_dissolve_keeps_cell_resolvable bail 1 harmless a chart with one period has no cell to lose; an unresolved cell refuses
 popkern-bool/src/clip/chart_cell_lens.rs lens_parity number_default 1 harmless a chord without an arc has no sag
 popkern-bool/src/clip/chart_cell_ring.rs ring_closes bool_default 1 harmless an axis without a period does not wind
@@ -418,6 +419,7 @@ popkern-bool/src/parallel/ff_parallel_contacts.rs cylinders_cannot_touch bail 1 
 popkern-bool/src/parallel/ff_parallel_reach.rs box_clear_of_surface bail 1 harmless true only when proved; false solves the pair
 popkern-bool/src/partition/lamina_part.rs closed_pcurve_along option_bool 1 harmless None only without a pcurve; the caller reads the edge's convention
 popkern-bool/src/postprocess/cavity_nesting.rs nest_inverted_solid_shells known_only 1 harmless a point is taken only when surely in the void; the next is tried
+popkern-bool/src/postprocess/chart_outline.rs bounds_whole_chart bail 1 harmless a face with no boundary to read is no whole surface; it is retired as before and the shell check reports a loss
 popkern-bool/src/postprocess/collinear_vertex.rs is_straight bail 1 harmless a curveless edge is its chord
 popkern-bool/src/postprocess/exact_rims.rs rim_between_analytic_faces bail 1 harmless false: the rim keeps its curve
 popkern-bool/src/postprocess/face_simplify.rs rechart_doubly_periodic bail 1 data the loop the merge just returned names its face
@@ -442,6 +444,7 @@ popkern-bool/src/postprocess/shell_contact.rs gap_critical_contacts number_defau
 popkern-bool/src/postprocess/shell_contact_edge.rs edge_contact number_default 1 harmless not measured is infinitely far
 popkern-bool/src/postprocess/slit_retire.rs retire_pure_slit_faces_in bool_default 1 data a face just read
 popkern-bool/src/postprocess/slit_seam.rs dissolve_slit_seams_in bool_default 2 harmless not told a slit: it stays
+popkern-bool/src/postprocess/sliver_removal.rs closes_on_itself number_default 1 harmless No points enclose no area.
 popkern-bool/src/postprocess/sliver_removal.rs sliver_lies_on_face_surface bail 1 data a body with no surfaces is topology alone; an unplaced point keeps the sliver
 popkern-bool/src/postprocess/spur_edge.rs excise_one_self_twin_stub number_default 1 harmless a curveless stub is measured by its ends
 popkern-bool/src/postprocess/spur_edge.rs is_degenerate_self_twin bail 1 harmless a curveless self-twinned stub is the assembly's residue
@@ -482,6 +485,8 @@ popkern-core/src/euler/nonmanifold/pinch_corners.rs wedges_hold_no_fin option_bo
 popkern-core/src/euler/nonmanifold/touch.rs vertex_at_curve_end number_default 1 harmless An edge that cannot be measured is infinitely far, and is not split.
 popkern-core/src/euler/nonmanifold/touch_detect.rs edge_interior_holds bail 1 data An edge without a curve holds no contact in its interior; its ends are vertices, asked apart.
 popkern-core/src/euler/nonmanifold/touch_detect.rs face_holds bail 1 harmless No contact is added where the trim cannot be read; the glued body is validated after.
+popkern-core/src/euler/nonmanifold/touch_given.rs along_whole_edges bail 1 harmless A curve with no foot does not hold the point; the contact is glued along the curve given.
+popkern-core/src/euler/nonmanifold/touch_given.rs is_whole_edge bail 1 data An edge without a curve is not the run given.
 popkern-core/src/euler/nonmanifold/touch_points.rs edge_touch_points number_default 2 harmless A gap that cannot be measured is infinite, never a touch.
 popkern-core/src/euler/nonmanifold/vertex_loop.rs make_vertex_loop number_default 1 data A face without its own tolerance has none.
 popkern-core/src/euler/seam_whole_face.rs distance number_default 1 harmless Infinitely far where it cannot be measured: the seam is not laid.
@@ -491,6 +496,7 @@ popkern-core/src/geometry/certify/chord_triangle.rs piece_bound number_default 1
 popkern-core/src/geometry/certify/seam_branches.rs branch_range number_default 2 harmless A span with no knot on that side runs on past the pcurve's end: no bound.
 popkern-core/src/geometry/certify/seam_interval.rs interval_bounds bool_default 1 harmless A witness only lowers the reported sup; the certified bound beside it holds either way.
 popkern-core/src/geometry/certify/seam_projection.rs guess number_default 1 harmless A starting guess for Newton; the enclosure proves what it finds.
+popkern-core/src/geometry/chart/interpolate.rs interpolate number_default 1 harmless A cone always has its apex row; with none, no end is the nearer.
 popkern-core/src/geometry/chart/ops.rs corner_on_singular_row number_default 1 harmless A row without a resolution has none, the stricter test.
 popkern-core/src/geometry/chart/ops.rs shift_toward number_default 1 data An axis without a period has nothing to shift by.
 popkern-core/src/geometry/edge_triple/levin/qsqrtd.rs to_f64 number_default 3 harmless A number past f64 reads NaN, which every comparison refuses.
@@ -500,16 +506,16 @@ popkern-core/src/geometry/gregory/kp20_bi6_s0_solve.rs solve_kp20_s0_projection 
 popkern-core/src/geometry/gregory/kp20_bi9_sector_seam.rs fit_sector_seam number_default 1 harmless No singular values, no rank.
 popkern-core/src/geometry/gregory/kp20_paper_tau_measure.rs kp20_paper_tau_jet_delta bool_default 1 harmless The first candidate is the best so far.
 popkern-core/src/geometry/gregory/rectangular_binonic_dual_jet_to_nurbs.rs to_nurbs_exact bool_default 1 data A cell no corner owns is a plain cell.
-popkern-core/src/geometry/intersection/adaptive_step.rs sag_step_ceiling number_default 1 harmless No angle read: the step keeps its cap.
 popkern-core/src/geometry/intersection/coincident_analytic.rs are_surfaces_coincident_analytic known_only 1 harmless stored planes are always told; others are no pair to call one
 popkern-core/src/geometry/intersection/contact_classify.rs classify_contact_at number_default 1 harmless No bending read: the gap on the widest ring decides, or it is undecided.
 popkern-core/src/geometry/intersection/marching_crossing.rs approach nearer 1 harmless accepts a step only where it comes nearer
 popkern-core/src/geometry/intersection/marching_crossing.rs project_pair nearer 1 harmless accepts a projection only where it comes nearer
-popkern-core/src/geometry/intersection/marching_crossing.rs push bail 1 harmless No crossing found ahead: the march goes on.
 popkern-core/src/geometry/intersection/marching_crossing.rs rescue bail 1 harmless No crossing found: the march ends as it would have.
 popkern-core/src/geometry/intersection/marching_newton.rs newton_boundary_crossing known_only 1 harmless not known to have converged, the iteration goes on or gives nothing
-popkern-core/src/geometry/intersection/marching_newton.rs newton_project known_only 2 harmless not known to have converged, the iteration goes on or gives nothing
+popkern-core/src/geometry/intersection/marching_newton.rs newton_boundary_crossing number_default 1 harmless no iterate before it: not settled yet, the iteration goes on
+popkern-core/src/geometry/intersection/marching_newton.rs solved_in_charts known_only 2 harmless not known to have converged, the iteration goes on or gives nothing
 popkern-core/src/geometry/intersection/marching_rebranch.rs rebranch_out_of_window bail 1 harmless No preimage found: the sample stays, and the window check refuses it.
+popkern-core/src/geometry/intersection/marching_span.rs leaves number_default 1 harmless a chart with no speed at an end is read by the ends; the trim cuts a curve that left its window there
 popkern-core/src/geometry/intersection/newton.rs newton_refine known_only 1 harmless not known to have converged, the iteration goes on or gives nothing
 popkern-core/src/geometry/intersection/nurbs_nurbs.rs is_duplicate known_only 1 harmless a hit is dropped only as a sure copy of another
 popkern-core/src/geometry/intersection/overlap.rs build_overlap number_default 4 harmless A run has samples; the defaults stand for an empty one, never built.
@@ -564,6 +570,7 @@ popkern-core/src/topology/face_boundary_conform.rs domain number_default 2 harml
 popkern-core/src/topology/fin_direction.rs fin_along number_default 1 harmless a missing far vertex is left out of both sums alike
 popkern-core/src/topology/fin_direction.rs fin_image_along_curve nearer 1 harmless a closed edge is answered by its fin before this
 popkern-core/src/topology/fin_direction.rs fin_image_along_curve option_bool 1 harmless None says no direction, which every caller skips or declines on
+popkern-core/src/topology/loop_side_turn.rs loop_trims_run_on bail 1 harmless Trims that are not there do not say: the caller reads the face's sense or its boundary integral.
 popkern-core/src/topology/pcurve_end_snap.rs pcurve_end_snap_folds bail 1 harmless Not shown to fold: the ends are snapped, and the fin is measured where tolerances settle.
 popkern-core/src/topology/pcurve_end_snap.rs pcurve_end_snap_folds number_default 1 harmless Not shown to fold: the ends are snapped, and the fin is measured where tolerances settle.
 popkern-core/src/topology/pcurve_loop_chart_coherence.rs loop_winding_exceeds bail 1 harmless Not shown to wind: the loop stays as it is.
@@ -612,7 +619,6 @@ popkern-core/src/validation/self_intersection_trim_touch.rs off_either bail 1 ha
 popkern-core/src/validation/self_intersection_trim_touch.rs point_near_face_boundary bail 1 data A face that is gone has no boundary to be far from; links are checked apart.
 popkern-core/src/validation/vertex_loops.rs validate_vertex_loops_all number_default 2 data An entity without its own tolerance has none.
 popkern-core/src/validation/winding_honesty_among.rs opposite_sides_at option_bool 1 harmless None: the next witness is asked.
-popkern-core/src/validation/winding_seam_foot.rs seam_foot_witness option_bool 1 harmless None: the next witness is asked.
 popkern-core/src/validation/winding_singular_witness.rs singular_side_witness option_bool 1 harmless None: the next witness is asked.
 popkern-core/src/validation/windows_apart.rs faces_apart bail 1 harmless Not proved apart: the faces are searched.
 popkern-draft/src/surface/mod.rs wrong_sense option_bool 1 harmless None where the face moves nowhere past the tolerance: either rotation is the same face. The rotation follows the surface's own normal, and the drafted body is validated.
@@ -647,6 +653,7 @@ popkern-measure/src/body.rs body_volume bool_default 1 harmless Not all planar: 
 popkern-measure/src/body.rs tessellate_fine number_default 1 harmless No extent, the preset's chord.
 popkern-measure/src/body_quadrature_singular.rs face_vertices number_default 1 data A vertex without its own tolerance has none.
 popkern-measure/src/face.rs measuring_chord number_default 1 harmless No extent, the preset's chord.
+popkern-measure/src/face_green_nurbs.rs crossings number_default 1 harmless A chart that does not close has one turn, the zeroth.
 popkern-measure/src/face_helpers.rs outer_loop_matches_uv_rectangle bail 1 harmless Not shown to be a rectangle: the general integral runs.
 popkern-mesh/src/adaptive.rs chord_height nearer 1 harmless the shorter of two diagonals; a tie is symmetric
 popkern-mesh/src/angular_refine.rs refine number_default 2 harmless A face whose every normal vanishes has no sense to turn; no foot measured, the edge's own turn decides.

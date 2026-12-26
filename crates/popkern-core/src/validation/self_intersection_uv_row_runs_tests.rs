@@ -40,7 +40,7 @@ fn a_seam_loop_on_one_branch_is_the_whole_chart() {
         (0.0, FRAC_PI_2),
         (0.0, PI),
     ]);
-    let polygon = ruled_row_polygon(&samples, &on_row, false).expect("closes");
+    let polygon = ruled_row_polygon(&samples, &on_row, TAU, false).expect("closes");
     let width = polygon.iter().map(|p| p.u).fold(f64::MIN, f64::max)
         - polygon.iter().map(|p| p.u).fold(f64::MAX, f64::min);
     assert!((width - TAU).abs() < 1e-9, "{polygon:?}");
@@ -68,7 +68,7 @@ fn a_loop_visiting_a_pole_three_times_bounds_the_face_once() {
         (s + 3.0 * FRAC_PI_2, FRAC_PI_2),
         (s + 7.0 * FRAC_PI_4, PI),
     ]);
-    let polygon = ruled_row_polygon(&samples, &on_row, false).expect("closes");
+    let polygon = ruled_row_polygon(&samples, &on_row, TAU, false).expect("closes");
     let at = |du: f64, v: f64| inside(&polygon, s + du, v) || inside(&polygon, s + du - TAU, v);
     assert!(!at(FRAC_PI_2, 2.9), "inside the first tongue");
     assert!(!at(3.0 * FRAC_PI_2, 2.9), "inside the second tongue");
@@ -82,5 +82,36 @@ fn a_loop_visiting_a_pole_three_times_bounds_the_face_once() {
 #[test]
 fn a_loop_off_the_poles_is_not_ruled() {
     let samples = raw(&[(0.0, 1.0), (1.0, 1.0), (1.0, 2.0), (0.0, 2.0)]);
-    assert!(ruled_row_polygon(&samples, &on_row, true).is_none());
+    assert!(ruled_row_polygon(&samples, &on_row, TAU, true).is_none());
+}
+
+/// A closed NURBS ball (period 1) less two lobes meeting at its pole, one
+/// across the closure: the flag that goes more than once round the pole
+/// closes nothing, and the other's polygon leaves both lobes out.
+#[test]
+fn lobes_meeting_at_a_pole_are_left_out() {
+    let samples = raw(&[
+        (1.0, 0.0),
+        (1.0, 0.45),
+        (1.0, 0.888),
+        (0.0, 0.888),
+        (0.031, 0.941),
+        (0.036, 1.0),
+        (0.371, 1.0),
+        (0.355, 0.868),
+        (0.421, 0.787),
+        (0.504, 0.870),
+        (0.536, 1.0),
+        (0.871, 1.0),
+        (0.911, 0.918),
+        (1.0, 0.888),
+        (1.0, 0.45),
+        (1.0, 0.0),
+    ]);
+    let on_row = |v: f64| v.abs() < 1e-9 || (v - 1.0).abs() < 1e-9;
+    assert!(ruled_row_polygon(&samples, &on_row, 1.0, true).is_none());
+    let polygon = ruled_row_polygon(&samples, &on_row, 1.0, false).expect("closes");
+    let holds = |u: f64, v: f64| (-3..=3).any(|k| inside(&polygon, u + f64::from(k), v));
+    assert!(holds(0.42, 0.78) && holds(0.95, 0.8) && holds(0.2, 0.95));
+    assert!(!holds(0.42, 0.80) && !holds(0.95, 0.95) && !holds(0.01, 0.97));
 }

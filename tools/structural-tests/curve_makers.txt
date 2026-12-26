@@ -1,0 +1,40 @@
+# Every function that makes a `CurveOnSurface`, and how it accounts for the
+# curve (structural_curve_makers; popkern_core::geometry::curve_account).
+# `file function account count [reason]`, where `account` is
+#   exact    worked out from the surfaces;
+#   fitted   through points each solved for on its own;
+#   marched  through points followed along the surfaces;
+#   shared   an edge in a face, or the edge of an area two faces share;
+#   piece    part of a curve, its account cut with it;
+#   kept     the curve's own account, unchanged;
+#   given    no intersection made it: the reason is required.
+popkern-bool/src/clip.rs edge_triple_to_curve_on_surface exact 1
+popkern-bool/src/clip/clip_dispatch.rs clip_curve_to_faces_cached piece 1
+popkern-bool/src/clip/clip_line.rs clip_curve_to_single_face piece 1
+popkern-bool/src/clip/clip_residue_reach.rs dropped_side_residues piece 1
+popkern-bool/src/clip/clip_windows.rs clip_curve_uv_space_tuned piece 2
+popkern-bool/src/coincidence/overlap_boundary.rs make_line_curve_on_surface shared 1
+popkern-bool/src/intersect_band_lattice.rs split_records_at_band_lattice piece 1
+popkern-bool/src/intersect_edge_in_face.rs edge_record shared 1
+popkern-bool/src/intersect_residue_split.rs restrict piece 1
+popkern-bool/src/parallel/ff_parallel_anchor.rs anchored kept 1
+popkern-bool/src/split_open_chain.rs open_chain_pre_pass given 1 A chain of records joined into one line, to split a face along.
+popkern-core/src/geometry/edge_triple/analytic_helpers.rs rebuild_consistent_cos kept 1
+popkern-core/src/geometry/intersection/circle_of_revolution.rs circle_curve_on exact 1
+popkern-core/src/geometry/intersection/cone_cone_apex.rs ruling_piece exact 1
+popkern-core/src/geometry/intersection/cylinder_cone.rs intersect_impl exact 1
+popkern-core/src/geometry/intersection/cylinder_cylinder.rs try_parallel_axes exact 1
+popkern-core/src/geometry/intersection/iso_level_plane.rs try_iso_level_plane exact 1
+popkern-core/src/geometry/intersection/plane_cone.rs case_perpendicular exact 1
+popkern-core/src/geometry/intersection/plane_cone_apex.rs case_through_apex exact 1
+popkern-core/src/geometry/intersection/plane_cone_oblique.rs case_oblique exact 1
+popkern-core/src/geometry/intersection/plane_cylinder.rs case_oblique exact 1
+popkern-core/src/geometry/intersection/plane_cylinder.rs case_parallel exact 1
+popkern-core/src/geometry/intersection/plane_cylinder.rs case_perpendicular exact 1
+popkern-core/src/geometry/intersection/plane_plane.rs try_plane_plane exact 1
+popkern-core/src/geometry/intersection/plane_sphere.rs intersect_plane_sphere exact 1
+popkern-core/src/geometry/intersection/revolved_nurbs.rs try_revolved_nurbs exact 1
+popkern-core/src/geometry/intersection/sphere_cone.rs circle_at exact 1
+popkern-core/src/geometry/intersection/sphere_sphere.rs try_sphere_sphere exact 1
+popkern-core/src/geometry/intersection/surface_surface_fit_samples.rs fit_march_samples fitted 1
+popkern-core/src/geometry/intersection/surface_surface_through.rs curve_through marched 1

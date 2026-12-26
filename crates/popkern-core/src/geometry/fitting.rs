@@ -3,7 +3,7 @@
 pub(crate) mod numerics;
 pub mod sample_ladder;
 mod surface_interpolation;
-use numerics::{BandRow, basis_function, solve_banded_system};
+use numerics::{BandRow, basis_function, basis_row, solve_banded_system};
 pub use surface_interpolation::interpolate_surface_grid;
 
 use crate::error::CoreError;
@@ -84,9 +84,7 @@ pub fn interpolate_curve(
             let hi = (span + 1).min(n - 1);
             BandRow {
                 start: lo,
-                vals: (lo..=hi)
-                    .map(|j| basis_function(j, degree, t, &knots))
-                    .collect(),
+                vals: basis_row(lo, hi, degree, t, &knots),
             }
         })
         .collect();
@@ -259,9 +257,7 @@ pub fn fit_curve(
         // Interior column j holds basis index j+1.
         let col_lo = lo.saturating_sub(1).min(cols.saturating_sub(1));
         let col_hi = hi.saturating_sub(1).min(cols.saturating_sub(1));
-        let vals: Vec<f64> = (col_lo..=col_hi)
-            .map(|j| basis_function(j + 1, degree, t, &knots))
-            .collect();
+        let vals = basis_row(col_lo + 1, col_hi + 1, degree, t, &knots);
         band_start.push(col_lo);
         band_vals.push(vals);
         n0_vec.push(if lo == 0 {
@@ -474,6 +470,18 @@ mod tests {
             (val - 1.0).abs() < 1e-10,
             "basis at last knot should be 1.0"
         );
+    }
+
+    #[test]
+    fn a_basis_row_is_each_function_bit_for_bit() {
+        let knots = [0.0, 0.0, 0.0, 0.0, 0.2, 0.45, 0.45, 0.8, 1.0, 1.0, 1.0, 1.0];
+        for t in [0.0, 0.1, 0.2, 0.44, 0.45, 0.7, 0.99, 1.0] {
+            let row = basis_row(1, 7, 3, t, &knots);
+            for (i, value) in (1..=7).zip(row) {
+                let alone = basis_function(i, 3, t, &knots);
+                assert_eq!(value.to_bits(), alone.to_bits(), "{i} at {t}");
+            }
+        }
     }
 
     #[test]

@@ -65,13 +65,13 @@ pub(crate) fn rechart_inherited(
     ) else {
         return;
     };
-    if format!("{:?}", gone.2) == format!("{:?}", kept.2) {
-        return;
+    super::chart_outline::outline_as_outer(brep, kept.0);
+    if format!("{:?}", gone.2) != format!("{:?}", kept.2) {
+        for &h in &gone.1 {
+            brep.set_fin_pcurve(h, None);
+        }
+        let _ = brep.recompute_face_pcurves(kept.0);
     }
-    for &h in &gone.1 {
-        brep.set_fin_pcurve(h, None);
-    }
-    let _ = brep.recompute_face_pcurves(kept.0);
 }
 
 /// Whether two coincident surfaces share one chart, so faces on them

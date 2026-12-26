@@ -93,12 +93,35 @@ pub(crate) fn probe_relation(
     outer_aabbs: &[(FaceHandle, Aabb)],
     tolerance: &Tolerance,
 ) -> Result<ProbeTally, BoolError> {
-    let mut probes = ProbeStream::new(inner).take(PROBE_BUDGET).peekable();
-    if probes.peek().is_none() {
+    if ProbeStream::new(inner, every_face(inner)).next().is_none() {
         return Err(BoolError::DegenerateInput(
             "solid has no vertices".to_string(),
         ));
     }
+    Ok(probe_faces(
+        inner,
+        every_face(inner),
+        outer,
+        outer_aabbs,
+        tolerance,
+    ))
+}
+
+fn every_face(body: &BRep) -> Vec<FaceHandle> {
+    let mut faces: Vec<FaceHandle> = body.faces.keys().collect();
+    faces.sort();
+    faces
+}
+
+/// [`probe_relation`] from `faces` of `inner` (in order), and their corners.
+pub(crate) fn probe_faces(
+    inner: &BRep,
+    faces: Vec<FaceHandle>,
+    outer: &BRep,
+    outer_aabbs: &[(FaceHandle, Aabb)],
+    tolerance: &Tolerance,
+) -> ProbeTally {
+    let probes = ProbeStream::new(inner, faces).take(PROBE_BUDGET);
     let mut tally = ProbeTally::default();
     for p in probes {
         let p = &p;
@@ -126,7 +149,7 @@ pub(crate) fn probe_relation(
             break;
         }
     }
-    Ok(tally)
+    tally
 }
 
 /// Probe points of `body`, made as they are asked for: face-interior
@@ -148,9 +171,7 @@ struct ProbeStream<'a> {
 }
 
 impl<'a> ProbeStream<'a> {
-    fn new(body: &'a BRep) -> Self {
-        let mut faces: Vec<FaceHandle> = body.faces.keys().collect();
-        faces.sort();
+    fn new(body: &'a BRep, faces: Vec<FaceHandle>) -> Self {
         Self {
             body,
             interior: vec![None; faces.len()],
@@ -184,9 +205,22 @@ impl Iterator for ProbeStream<'_> {
         let faces = &self.faces;
         self.rest
             .get_or_insert_with(|| {
-                let mut vertices: Vec<_> = body.vertices.iter().collect();
-                vertices.sort_by_key(|(v, _)| *v);
-                let mut out: Vec<Point3> = vertices.iter().map(|(_, v)| v.position).collect();
+                let on = |h: &popkern_core::topology::HalfEdge| {
+                    let of = body.loops.get(h.loop_).map(|l| l.face);
+                    of.is_some_and(|f| faces.binary_search(&f).is_ok())
+                };
+                let mut vertices: Vec<_> = body
+                    .half_edges
+                    .values()
+                    .filter(|h| on(h))
+                    .map(|h| h.origin)
+                    .collect();
+                vertices.sort();
+                vertices.dedup();
+                let mut out: Vec<Point3> = vertices
+                    .iter()
+                    .filter_map(|&v| Some(body.vertices.get(v)?.position))
+                    .collect();
                 for &f in faces {
                     out.extend(body.face_outer_loop_sample_positions(f, 3));
                 }

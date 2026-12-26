@@ -27,7 +27,6 @@ fn runs_joined_by_a_slit_are_one_piece() {
 /// self-intersecting and the cap would not mesh. A run turning at the
 /// vertex along one edge leaves the face connected: no split.
 #[test]
-#[ignore = "known gap: PK-1428 a near-tolerance generated scene at 1 m and the 1e-8 resolution"]
 fn a_seam_ending_at_a_tangent_crossing_is_not_a_pinch() {
     passes(
         r#"{"cell":{"a":"F","b":"B","config":"V"},"seed":1,"index":13119,"variant_a":2,"variant_b":0,"b_scale":1.0,"place_b":[[-0.6777486095334149,0.6146810235750222,0.40351463608187316,-0.021109261726055317],[0.5133023339536562,0.78845270051146,-0.3389145216922932,0.020769027059275635],[-0.5264765296129094,-0.022573841342348668,-0.849889925492589,0.48718363606639836],[0.0,0.0,0.0,1.0]],"scene":[[0.9379591667244472,-0.11514556223424144,0.3270689545880821,0.06749380579383679],[0.06131448613228316,0.9834661645468957,0.17039611785998007,-1.4224340629529595],[-0.34128160710462346,-0.13977053584063628,0.9295111951788998,-1.5825364042057628],[0.0,0.0,0.0,1.0]],"scale":1.0,"offset":0.0,"rung":{"offset":0.0,"scale":1.0,"steer_a":"Free","steer_b":{"Seam":5e-7}},"aligned":true,"shift":0.0,"contact":[-0.4243005510246424,-0.8373393782901939,-0.861555593811516],"curve":[],"curve_closed":false,"third":null}"#,

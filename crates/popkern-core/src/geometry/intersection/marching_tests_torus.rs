@@ -2,6 +2,7 @@
 //! to keep both files under the 500-line structural cap.
 #[cfg(test)]
 use super::*;
+use crate::geometry::Point3;
 use crate::geometry::Vec3;
 use crate::geometry::intersection::degeneracy::DefaultDegeneracyHandler;
 use crate::geometry::surface::SurfaceEval;
@@ -151,7 +152,7 @@ fn torus_march_stays_on_circle() {
         (-4.0, 4.0),
         (-4.0, 4.0),
         &start,
-        (1.0, true),
+        1.0,
         &tol,
         &DefaultDegeneracyHandler,
     );
@@ -202,4 +203,74 @@ fn torus_march_stays_on_circle() {
         max_z_dev < 0.05,
         "march should stay at z=0, max z deviation={max_z_dev}"
     );
+}
+
+/// The rim of a lens a few tolerances deep is traced once round: a ring
+/// standing that deep in a plane meets it in an oval of half axes
+/// `√(2·depth·r)`, `r` its two radii of curvature there. Recorded failing state: a return counted only past
+/// sixteen of the start's reach, more than the rim is round, so the trace
+/// ran two laps, its middle lay on its start and a boolean took it for a
+/// point (the common served empty, YB-I 10099081).
+#[test]
+fn the_rim_of_a_shallow_lens_is_traced_once_round() {
+    let tol = Tolerance::default();
+    for radius in [2e-4, 3e-3, 1.0] {
+        for depths in [1.1, 2.0, 5.0, 40.0] {
+            let depth = depths * tol.linear();
+            let ring = SurfaceGeometry::Torus {
+                center: Point3::new(0.0, 0.0, 0.0),
+                axis: Vec3::new(0.0, 1.0, 0.0),
+                major_radius: radius,
+                minor_radius: radius,
+            };
+            // The torus's outer equator, twice as sharp round its tube.
+            let plane = SurfaceGeometry::Plane {
+                origin: Point3::new(0.0, 0.0, 2.0 * radius - depth),
+                normal: Vec3::new(0.0, 0.0, 1.0),
+                u_axis: Vec3::new(1.0, 0.0, 0.0),
+                v_axis: Vec3::new(0.0, 1.0, 0.0),
+            };
+            // Half axes: along the equator (radius 2r), and round the tube (r).
+            let long = (2.0 * depth * 2.0 * radius).sqrt();
+            let short = (2.0 * depth * radius).sqrt();
+            for along_equator in [true, false] {
+                let (x, y) = if along_equator {
+                    (long, 0.0)
+                } else {
+                    (0.0, short)
+                };
+                let at = Point3::new(x, y, 2.0 * radius - depth);
+                let (u1, v1) = ring.closest_point(&at).expect("near the torus");
+                let start = MarchSample {
+                    u1,
+                    v1,
+                    u2: x,
+                    v2: y,
+                    point: ring.point_at(u1, v1),
+                };
+                let wide = (-10.0 * radius, 10.0 * radius);
+                let (samples, closed) = march(
+                    &ring,
+                    (0.0, TAU),
+                    (0.0, TAU),
+                    &plane,
+                    wide,
+                    wide,
+                    &start,
+                    &tol,
+                    &DefaultDegeneracyHandler,
+                );
+                let length: f64 = samples
+                    .windows(2)
+                    .map(|w| w[0].point.distance_to(&w[1].point))
+                    .sum();
+                let round = TAU * (0.5 * (long * long + short * short)).sqrt();
+                let laps = length / round;
+                assert!(
+                    closed && (0.9..1.05).contains(&laps),
+                    "radius {radius}, {depths} deep: closed {closed}, {laps} laps"
+                );
+            }
+        }
+    }
 }

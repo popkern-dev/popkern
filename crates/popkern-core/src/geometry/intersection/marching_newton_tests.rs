@@ -1,5 +1,6 @@
 //! How close to the intersection curve a polished solve stands.
 
+use super::super::marching_settle::settled;
 use super::*;
 
 /// Two unit balls meeting at a shallow angle: a solve accepted where the
@@ -37,16 +38,60 @@ fn a_polished_solve_stands_on_the_curve_not_within_its_gap() {
             march_project_with_iters(&a, ua.0, ua.1, &b, ub.0, ub.1, &on, &dir, &tol).unwrap();
         let off = |p: Point3| (p.x - h).hypot(p.y.hypot(p.z) - r);
         accepted = accepted.max(off(s.point));
-        worst = worst.max(off(polished((&a, &b), &s, &dir, tol.linear())
-            .unwrap_or(s)
-            .point));
+        worst = worst.max(off(settled((&a, &b), s, &dir, tol.linear()).point));
     }
     // Accepted at the gate a solve may stand the gap over the sine off
     // the circle; the trust region's growing reach (FD3 S3) now carries
     // these seeds past the gate quadratically, so the accepted solves
     // stand near too. The polish is what holds every sample there.
     assert!(accepted.is_finite(), "accepted {accepted:.2e} off");
-    // Within the tolerance a sample is the tolerance's to say (`polished`
-    // leaves it); past it the polish stands it on the circle.
-    assert!(worst < 0.5 * tol.linear(), "{worst:.2e} off the circle");
+    assert!(worst < 1e-2 * tol.linear(), "{worst:.2e} off the circle");
+}
+
+/// Two balls crossing at a sine of 2e-4 in a small circle that passes
+/// 1.5e-3 from the first one's pole. A sample 3e-6 off it, the surfaces 6e-10
+/// apart there, settles on the circle: the first step turns the chart and
+/// parts them by more than that. Stopped at it, the sample stayed where it
+/// was.
+#[test]
+fn a_sample_beside_a_pole_settles_through_a_step_that_parts_them() {
+    use crate::geometry::uv_projection::project_point_to_uv;
+    let small = 0.01_f64;
+    let ball = |along: f64, radius: f64, axis: Vec3| {
+        let (x, z) = (small.sin(), small.cos());
+        SurfaceGeometry::Sphere {
+            center: Point3::new(x * along, 0.0, z * along),
+            radius,
+            axis,
+        }
+    };
+    let wide = 1.02_f64;
+    let apart = small.cos() - (wide * wide - small.sin().powi(2)).sqrt();
+    // The second's own poles are far off, so its chart hides no turn.
+    let first = ball(0.0, 1.0, Vec3::new(0.0, 0.0, 1.0));
+    let second = ball(apart, wide, Vec3::new(1.0, 0.0, 0.0));
+    // A place at `reach` from the circle's middle, as an angle round it.
+    let place = |reach: f64, turn: f64| {
+        let out = Vec3::new(small.cos(), 0.0, -small.sin()) * turn.cos()
+            + Vec3::new(0.0, 1.0, 0.0) * turn.sin();
+        let axis = Vec3::new(small.sin(), 0.0, small.cos());
+        Point3::new(0.0, 0.0, 0.0) + axis * reach.cos() + out * reach.sin()
+    };
+    let turn = std::f64::consts::PI + 0.15;
+    let along = (place(small, turn + 1e-4) - place(small, turn - 1e-4))
+        .normalized()
+        .expect("a way");
+    let start = place(small + 3e-6, turn);
+    let (u1, v1) = project_point_to_uv(&first, &start).expect("a foot");
+    let (u2, v2) = project_point_to_uv(&second, &start).expect("a foot");
+    let sample = MarchSample {
+        u1,
+        v1,
+        u2,
+        v2,
+        point: start,
+    };
+    let on = settled((&first, &second), sample, &along, 1e-8).point;
+    let off = (on.distance_to(&place(small, turn))).abs();
+    assert!(off < 1e-9, "{off:e} from the circle");
 }

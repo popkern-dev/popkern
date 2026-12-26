@@ -149,7 +149,7 @@ impl FeatureFailure {
     pub fn boolean(operation: &str, error: &BoolError) -> Self {
         let (bool_kind, stage) = match error {
             BoolError::NoIntersection => ("NoIntersection", None),
-            BoolError::IntersectionFailed(_) => ("IntersectionFailed", None),
+            BoolError::IntersectionFailed { .. } => ("IntersectionFailed", None),
             BoolError::SplitFailed { .. } => ("SplitFailed", None),
             BoolError::ClassificationFailed { .. } => ("ClassificationFailed", None),
             BoolError::MergeFailed { stage, .. } => ("MergeFailed", Some(stage.clone())),
@@ -170,6 +170,8 @@ impl FeatureFailure {
             BoolError::TooManyBodies { .. } => ("TooManyBodies", None),
             BoolError::RelationUndecided { .. } => ("RelationUndecided", None),
             BoolError::MembershipUndecided { .. } => ("MembershipUndecided", None),
+            BoolError::HalfCutCurves { .. } => ("HalfCutCurves", None),
+            BoolError::CurveGaveOut { .. } => ("CurveGaveOut", None),
             BoolError::UndecidedContact { .. } => ("UndecidedContact", None),
             BoolError::VertexIdentityDefect { .. } => ("VertexIdentityDefect", None),
         };

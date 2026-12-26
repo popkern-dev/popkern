@@ -405,6 +405,7 @@ fn clip_curve_uv_space_tuned(
                     curve_uv1: clipped_uv1,
                     curve_uv2: clipped_uv2,
                     is_closed: false,
+                    account: curve.account_between(t_enter, t_exit),
                 };
                 pin_junction_ends(&mut piece, t_enter, t_exit);
                 // Which ends abut a joint window — the shared cut
@@ -460,6 +461,7 @@ fn clip_curve_uv_space_tuned(
             curve_uv1: clipped_uv1,
             curve_uv2: clipped_uv2,
             is_closed: false,
+            account: curve.account_between(t_enter, t_exit),
         };
         // A boundary-coincident stretch may run across the closure: its
         // ends pin as any junction-bounded window's; other wrapped

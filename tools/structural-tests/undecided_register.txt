@@ -26,10 +26,13 @@ recorded_as: BoolError::RelationUndecided
 outcome: decline (the boolean returns the error)
 trigger: operands meeting in no intersection curve whose touches gave no
   reading, and whose probes off the other's boundary disagree or all lie
-  on it (operation_relation_probes.rs, operation_no_intersection.rs)
+  on it (operation_relation_probes.rs, operation_no_intersection.rs); or
+  operands with coincident faces, some face of which contradicts the
+  relation the touches or probes gave (operation_relation_faces.rs)
 permitted: none
 corpus_count: none in the w35 tier sample (1262 scenes of the s1 r30
-  tier, every switch retired)
+  tier, every switch retired); two equal rounded boxes slid along each
+  other (PK-1466), until the shared area's edge cuts the faces
 mechanism: winding number of a probe off both boundaries
   (BRep::winding_about) decides inside or apart without rays
 task: PK-1321

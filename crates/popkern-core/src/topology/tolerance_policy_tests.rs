@@ -165,3 +165,48 @@ fn an_unwrap_that_leaves_a_fin_straying_gives_way_to_the_projection() {
     let d = b.edge_inconsistency(edge);
     assert!(d < 1e-6, "the projection cures the fin: {d}");
 }
+
+/// Rebuilding a fin changes that fin alone. The projection it is made by
+/// works on the whole face and may draw the fins beside it on another turn
+/// of the chart, a seam's two sides then lying on one line (a ball less a
+/// rounded block read inside out: generated corpus SL-V 17032, PK-1428).
+#[test]
+fn rebuilding_a_fin_leaves_the_fins_beside_it() {
+    use crate::geometry::pcurve::Pcurve;
+    let bodies = [
+        BRep::sphere(1.0),
+        BRep::cylinder(1.0, 2.0),
+        BRep::cone(1.0, 2.0),
+        BRep::torus(2.0, 0.5),
+    ];
+    let mut moved = Vec::new();
+    for (k, body) in bodies.into_iter().enumerate() {
+        let body = body.unwrap();
+        for h in body.half_edges.keys() {
+            let mut b = body.clone();
+            let Some(p) = b.half_edges[h].pcurve.as_ref() else {
+                continue;
+            };
+            // Drawn with a bulge, so its image strays from the edge.
+            let mut bulged = p.to_nurbs().elevate_degree();
+            let n = bulged.control_points.len();
+            for q in &mut bulged.control_points[1..n - 1] {
+                q.x += 0.2;
+                q.y += 0.2;
+            }
+            let mut stray = Pcurve::from_nurbs(bulged);
+            (stray.t_start, stray.t_end) = (p.t_start, p.t_end);
+            b.set_fin_pcurve(h, Some(stray));
+            let before = b.clone();
+            let edge = b.half_edges[h].edge;
+            b.rebuild_straying_fins(edge, 1e-6);
+            moved.extend(
+                b.half_edges
+                    .iter()
+                    .filter(|(o, he)| *o != h && he.pcurve != before.half_edges[*o].pcurve)
+                    .map(|(o, _)| (k, h, o)),
+            );
+        }
+    }
+    assert!(moved.is_empty(), "{} fins moved: {moved:?}", moved.len());
+}

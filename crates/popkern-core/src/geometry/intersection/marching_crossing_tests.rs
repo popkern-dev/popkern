@@ -176,7 +176,7 @@ fn a_march_reaching_a_crossing_on_a_pole_ends_at_it() {
                     w2.0,
                     w2.1,
                     &start,
-                    (sign, false),
+                    sign,
                     &tol,
                     &RobustDegeneracyHandler,
                 );
@@ -215,4 +215,91 @@ fn a_trace_ending_in_a_crossing_loses_the_step_past_it() {
     let mut short = vec![at(0.0), at(1.0), at(1.9)];
     drop_overshoot(&mut short, &at(2.0));
     assert_eq!(short.len(), 3, "a step short of it stays");
+}
+
+/// A ball resting in a round wall, `depth` past touching: the surfaces
+/// meet in a loop too shallow to tell from a point.
+/// `axis` is the ball's: along x, the touch is at its pole.
+fn resting(depth: f64, axis: Vec3) -> (SurfaceGeometry, SurfaceGeometry) {
+    let ball = SurfaceGeometry::Sphere {
+        center: Point3::new(0.5 + depth, 0.0, 0.0),
+        radius: 1.0,
+        axis,
+    };
+    let wall = SurfaceGeometry::Cylinder {
+        origin: Point3::new(0.0, 0.0, -2.0),
+        axis: Vec3::new(0.0, 0.0, 1.0),
+        radius: 1.5,
+    };
+    (ball, wall)
+}
+
+/// How many samples a march beside the touch of `resting` takes,
+/// from `off` out along the wall.
+fn traced(depth: f64, off: f64, axis: Vec3) -> usize {
+    use crate::geometry::intersection::degeneracy::RobustDegeneracyHandler;
+    use crate::geometry::intersection::marching::{MarchSample, march};
+    use crate::geometry::surface::SurfaceEval;
+    use crate::geometry::uv_projection::project_point_to_uv;
+    let (ball, wall) = resting(depth, axis);
+    let beside = Point3::new(1.5, off, 0.3 * off);
+    let (u1, v1) = project_point_to_uv(&ball, &beside).unwrap();
+    let (u2, v2) = project_point_to_uv(&wall, &beside).unwrap();
+    let start = MarchSample {
+        u1,
+        v1,
+        u2,
+        v2,
+        point: ball.point_at(u1, v1),
+    };
+    let round = (-1.0, std::f64::consts::TAU - 1.0);
+    let (samples, _) = march(
+        &ball,
+        round,
+        // The analytic ball's own v runs from pole to pole.
+        ball.parameter_range().1,
+        &wall,
+        round,
+        (0.0, 4.0),
+        &start,
+        &Tolerance::default(),
+        &RobustDegeneracyHandler,
+    );
+    samples.len()
+}
+
+/// A loop no deeper than the tolerance is a touch: the march finds a point
+/// there, wherever it starts, and no curve. Recorded failing state: 30 to
+/// 63 samples round it, as many as the steps allowed where the loop was
+/// smaller than a step (225,000 in WT-I 1808); at the ball's pole, two or
+/// three samples served as a curve (BB-I 7271). A deeper one is traced.
+#[test]
+fn a_march_round_a_touch_finds_a_point() {
+    for axis in [Vec3::new(0.0, 0.0, 1.0), Vec3::new(1.0, 0.0, 0.0)] {
+        for off in [1e-5, 5e-5, 2e-4] {
+            for depth in [0.0, 2e-9, 5e-9, 9e-9] {
+                let samples = traced(depth, off, axis);
+                assert_eq!(samples, 1, "depth {depth:e} from {off:e}, {axis:?}");
+            }
+            let deep = traced(2e-8, off, axis);
+            assert!(
+                deep > 12,
+                "two tolerances deep from {off:e}, {axis:?}: {deep}"
+            );
+        }
+    }
+}
+
+/// A loop round a ball's pole is found from anywhere within or beside it,
+/// as one off the pole is. Recorded failing state: from half way out, and
+/// anywhere under 1e-7 deep, a point (PK-1428).
+#[test]
+fn a_loop_round_a_pole_is_traced_from_beside_it() {
+    for depth in [2e-8_f64, 1e-7, 1e-6, 1e-5, 1e-4, 1e-3] {
+        for part in [0.1, 0.5, 0.95, 1.2] {
+            let off = part * (6.0 * depth).sqrt();
+            let samples = traced(depth, off, Vec3::new(1.0, 0.0, 0.0));
+            assert!(samples > 12, "{depth:e} deep, {part} out: {samples}");
+        }
+    }
 }

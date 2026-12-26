@@ -48,6 +48,7 @@ pub mod complex_shadow;
 mod contact_curves;
 mod contact_undecided;
 pub mod csg;
+mod curve_gave_out;
 mod curve_projection;
 pub mod decision;
 mod diagnostics_contacts;
@@ -104,6 +105,7 @@ pub(crate) mod serve_region;
 pub(crate) mod serve_tolerances;
 
 pub mod multi_body;
+mod operand_record;
 pub(crate) mod operation;
 mod operation_postprocess_trace;
 pub mod ops;

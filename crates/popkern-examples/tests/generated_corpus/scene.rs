@@ -392,7 +392,9 @@ pub fn draw(cell: Cell, seed: u64, index: u64, rung: Rung) -> Result<Scene, Reje
                 }
                 // An ellipsoid whose x and y scales differ keeps its shape
                 // only under a half turn.
-                K::B if va == 1 => (turn_z(std::f64::consts::PI), None),
+                K::B if super::crossed_ovals::oval(va) != 1.0 => {
+                    (turn_z(std::f64::consts::PI), None)
+                }
                 _ => (turn_z(rng.range(0.1, std::f64::consts::TAU - 0.1)), None),
             }
         }

@@ -6,7 +6,9 @@
 //! must cancel — the face is a region, so its boundary is null in the
 //! chart's homology — unless the chart collapses a whole row to a
 //! point (a sphere pole, a cone apex), where one winding loop bounds a
-//! cap around the pole. A face whose loops leave a net winding has an
+//! cap around the pole; two turns bound nothing there either (a cone's
+//! wall cut in two served with its rim and its section both running one
+//! way, the wrong half kept and the cap facing in, PK-1468). A face whose loops leave a net winding has an
 //! edge that runs the long way round the period (measured: a direct-
 //! apex cap rim on a cube corner fillet ran three quarters round its
 //! r = 0.1 strip, behind the axis through the solid's material; the
@@ -123,9 +125,13 @@ impl BRep {
             if net == (0, 0) {
                 continue;
             }
-            let collapsed_u = net.0 != 0 && has_collapsed_row(surface, true);
-            let collapsed_v = net.1 != 0 && has_collapsed_row(surface, false);
-            if collapsed_u || collapsed_v {
+            // One turn about a collapsed row bounds a cap; two bound nothing.
+            let bounds = |turns: i64, along_u: bool| match turns {
+                0 => true,
+                1 | -1 => has_collapsed_row(surface, along_u),
+                _ => false,
+            };
+            if bounds(net.0, true) && bounds(net.1, false) {
                 continue;
             }
             errors.push(ValidationError::LoopPeriodWinding {

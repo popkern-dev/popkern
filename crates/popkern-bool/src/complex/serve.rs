@@ -6,7 +6,7 @@ use popkern_core::geometry::Point3;
 use popkern_core::geometry::curve::CurveEval;
 
 use super::model::CellComplex;
-use super::pipeline::{ComplexInput, classify_with_complex};
+use super::pipeline::{ComplexDecline, ComplexInput, classify_with_complex};
 use super::split_plan::{SplitPlan, split_plan};
 use crate::error::{
     BoolDiagnostics, BoolError, BoolOperation, ContactKind, NonManifoldContact, Stage,
@@ -24,7 +24,8 @@ popkern_core::ladder! {
         ComplexSplit => "cell complex, split into bodies",
         /// Per-fragment point classification, where the complex declines
         /// (never after its verdict, nor after a body of its that does
-        /// not stand).
+        /// not stand, nor on a cut with a curve in one face only: of 44
+        /// such cuts it served three, all wrong, PK-1428).
         Cellular => "cellular classifier",
     }
 }
@@ -50,7 +51,7 @@ impl SelectionRung {
 
 /// A point on an edge of the complex: its curve's midpoint, else the
 /// chord's.
-fn edge_point(c: &CellComplex, edge: usize) -> Point3 {
+pub(super) fn edge_point(c: &CellComplex, edge: usize) -> Point3 {
     let e = &c.edges[edge];
     match &e.curve {
         Some(cv) => cv.geometry.point_at(0.5 * (cv.t_start + cv.t_end)),
@@ -151,13 +152,22 @@ pub(crate) fn complex_selections(
             if popkern_core::trace::trace_enabled("complex") {
                 eprintln!("[complex] {message}");
             }
-            Err(failure(
-                BoolError::MergeFailed {
+            let error = match &decline {
+                // The cut itself is broken, whoever reads its pieces.
+                ComplexDecline::HalfRegisteredRecords { edges, at } => BoolError::HalfCutCurves {
+                    curves: edges.len(),
+                    at: *at,
+                },
+                ComplexDecline::Lift(_)
+                | ComplexDecline::Invalid(_)
+                | ComplexDecline::Radial(_)
+                | ComplexDecline::Region(_)
+                | ComplexDecline::SameDomainMismatch(_) => BoolError::MergeFailed {
                     stage: "Complex".to_string(),
                     reason: message.clone(),
                 },
-                message,
-            ))
+            };
+            Err(failure(error, message))
         }
     }
 }

@@ -39,7 +39,6 @@ mod trim_sampling;
 mod vertex_normal;
 mod vertex_snap;
 mod watertight;
-mod winding_side;
 
 pub use chordal_certificate::{
     ChordalCertificate, ChordalInconclusive, ChordalStatus, FaceChordal, chordal_certificate,

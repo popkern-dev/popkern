@@ -36,6 +36,7 @@ fn ring(rho: f64) -> CurveOnSurface {
         curve_uv1: c.clone(),
         curve_uv2: c,
         is_closed: true,
+        account: crate::geometry::curve_account::CurveAccount::given(true),
     }
 }
 

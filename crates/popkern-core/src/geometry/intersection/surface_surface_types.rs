@@ -2,13 +2,15 @@
 //! `surface_surface.rs` under the file-size ratchet).
 
 use crate::geometry::curve_on_surface::CurveOnSurface;
+use crate::geometry::surface::SurfaceGeometry;
+use crate::tolerance::Tolerance;
 use serde::{Deserialize, Serialize};
 
 /// A single intersection result between two surfaces.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum SurfaceSurfaceIntersection {
     /// The two surfaces intersect along a curve.
-    Curve(CurveOnSurface),
+    Curve(Box<CurveOnSurface>),
     /// The two surfaces are coincident over a rectangular parameter region.
     CoincidentRegion {
         /// Parameter range in u for surface 1.
@@ -27,4 +29,24 @@ pub enum SurfaceSurfaceIntersection {
 pub struct SurfaceSurfaceIntersectionResult {
     /// All intersections found between the two surfaces.
     pub intersections: Vec<SurfaceSurfaceIntersection>,
+}
+
+impl SurfaceSurfaceIntersectionResult {
+    /// The result with each curve's account completed against the pair
+    /// ([`CurveOnSurface::placed`]).
+    pub(crate) fn placed(
+        self,
+        surfaces: (&SurfaceGeometry, &SurfaceGeometry),
+        tolerance: &Tolerance,
+    ) -> Self {
+        let place = |i| match i {
+            SurfaceSurfaceIntersection::Curve(c) => {
+                SurfaceSurfaceIntersection::Curve(Box::new(c.placed(surfaces, tolerance)))
+            }
+            region @ SurfaceSurfaceIntersection::CoincidentRegion { .. } => region,
+        };
+        Self {
+            intersections: self.intersections.into_iter().map(place).collect(),
+        }
+    }
 }

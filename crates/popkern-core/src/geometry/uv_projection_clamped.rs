@@ -57,6 +57,10 @@ pub(super) fn nurbs_gauss_newton_single(
     const MAX_ITER: usize = 20;
     const STEP_TOL: f64 = 1e-12;
     const MAX_DIST: f64 = 1.0;
+    /// A pole, a seam, and each once more from the other's side.
+    const RESTARTS: usize = 4;
+    /// The part of the resolution two names of one place may differ by.
+    const SETTLED: f64 = 1.0 / 256.0;
 
     let ((u_lo, u_hi), (v_lo, v_hi)) = nurbs.parameter_range();
     // A periodic direction has no edge to clamp at: evaluation wraps,
@@ -67,34 +71,92 @@ pub(super) fn nurbs_gauss_newton_single(
     let (u_periodic, v_periodic) = (pu.is_some(), pv.is_some());
     let clamp_u = |u: f64| if u_periodic { u } else { u.clamp(u_lo, u_hi) };
     let clamp_v = |v: f64| if v_periodic { v } else { v.clamp(v_lo, v_hi) };
-    let mut u = clamp_u(u0);
-    let mut v = clamp_v(v0);
+    let descend = |u0: f64, v0: f64| {
+        let (mut u, mut v) = (clamp_u(u0), clamp_v(v0));
+        for _ in 0..MAX_ITER {
+            // Fused analytic point+partials (PK-281): one basis
+            // contraction per iteration.
+            let (s, su, sv) = nurbs.point_and_first_partials(u, v);
+            let diff = *point - s;
+            let rhs_u = diff.dot(&su);
+            let rhs_v = diff.dot(&sv);
+            let a00 = su.dot(&su);
+            let a01 = su.dot(&sv);
+            let a11 = sv.dot(&sv);
+            let det = a00 * a11 - a01 * a01;
+            if det.abs() < (f64::EPSILON * crate::tuned_scale().powi(4)) {
+                break;
+            }
+            let du = (a11 * rhs_u - a01 * rhs_v) / det;
+            let dv = (a00 * rhs_v - a01 * rhs_u) / det;
+            u = clamp_u(u + du);
+            v = clamp_v(v + dv);
+            if du * du + dv * dv < STEP_TOL {
+                break;
+            }
+        }
+        (u, v)
+    };
+    let gap = |(u, v): (f64, f64)| point.distance_to(&surface.point_at(u, v));
 
-    for _ in 0..MAX_ITER {
-        // Fused analytic point+partials (PK-281): one basis
-        // contraction per iteration.
-        let (s, su, sv) = nurbs.point_and_first_partials(u, v);
-        let diff = *point - s;
-        let rhs_u = diff.dot(&su);
-        let rhs_v = diff.dot(&sv);
-        let a00 = su.dot(&su);
-        let a01 = su.dot(&sv);
-        let a11 = sv.dot(&sv);
-        let det = a00 * a11 - a01 * a01;
-        if det.abs() < (f64::EPSILON * crate::tuned_scale().powi(4)) {
+    let mut at = descend(u0, v0);
+    let ((mut u, mut v), mut dist) = (at, gap(at));
+    for _ in 0..RESTARTS {
+        if gap(at) <= SETTLED * crate::resolution::linear() {
             break;
         }
-        let du = (a11 * rhs_u - a01 * rhs_v) / det;
-        let dv = (a00 * rhs_v - a01 * rhs_u) / det;
-        u = clamp_u(u + du);
-        v = clamp_v(v + dv);
-        if du * du + dv * dv < STEP_TOL {
+        // On past a pole or a seam it stopped at, over one to the other
+        // too: the place there may lie farther off than the one before. A
+        // step over a pole's row is clamped onto it and stays (CB-V 13784,
+        // a record's end 3.7e-4 from a ball's pole read as the pole).
+        let foot = crate::geometry::chart::settled_foot(surface, point, at);
+        at = if foot != at {
+            foot
+        } else if let Some((u1, v1)) = over_seam(nurbs, at) {
+            descend(u1, v1)
+        } else {
             break;
+        };
+        if gap(at) < dist {
+            (u, v, dist) = (at.0, at.1, gap(at));
         }
     }
+    // On a closed chart's seam the place has two names: the hint's side.
+    let named = |x: f64, (lo, hi): (f64, f64), hint: f64, at: &dyn Fn(f64) -> (f64, f64)| {
+        let rounding = 1e-9 * (hi - lo);
+        let other = if x - lo <= rounding {
+            hi
+        } else if hi - x <= rounding {
+            lo
+        } else {
+            return x;
+        };
+        let nearer = (other - hint).abs() < (x - hint).abs();
+        let same = || gap(at(other)) <= dist + SETTLED * crate::resolution::linear();
+        if nearer && same() { other } else { x }
+    };
+    u = named(u, (u_lo, u_hi), u0, &|x| (x, v));
+    v = named(v, (v_lo, v_hi), v0, &|x| (u, x));
 
-    let dist = point.distance_to(&surface.point_at(u, v));
     if dist <= MAX_DIST { Some((u, v)) } else { None }
+}
+
+/// The other name of a seam the descent stopped at: a clamped chart ends
+/// there, though the surface runs on. `None` on no seam.
+fn over_seam(nurbs: &NurbsSurface, (u, v): (f64, f64)) -> Option<(f64, f64)> {
+    let (us, vs) = nurbs.parameter_range();
+    let other = |x: f64, (lo, hi): (f64, f64)| match x {
+        _ if x == lo => Some(hi),
+        _ if x == hi => Some(lo),
+        _ => None,
+    };
+    let place = |(u, v): (f64, f64)| nurbs.point_and_first_partials(u, v).0;
+    let here = place((u, v));
+    let names = [other(u, us).map(|x| (x, v)), other(v, vs).map(|x| (u, x))];
+    names
+        .into_iter()
+        .flatten()
+        .find(|&at| place(at).distance_to(&here) <= crate::resolution::linear())
 }
 
 /// Multi-start Gauss-Newton projection of a 3D point onto a NURBS surface.
@@ -170,7 +232,9 @@ pub(super) fn nurbs_gauss_newton_project(
         }
     }
 
-    if best_dist <= MAX_DIST { best_uv } else { None }
+    best_uv
+        .filter(|_| best_dist <= MAX_DIST)
+        .map(|uv| crate::geometry::chart::settled_foot(surface, point, uv))
 }
 
 /// Projection onto a NURBS ring in periodic form (PK-892): the nearer
@@ -230,3 +294,7 @@ pub(super) fn onto_unit_chart_edge((u, v): (f64, f64)) -> (f64, f64) {
     };
     (snap(u), snap(v))
 }
+
+#[cfg(test)]
+#[path = "uv_projection_clamped_tests.rs"]
+mod tests;

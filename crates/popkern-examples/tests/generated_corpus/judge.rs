@@ -97,10 +97,11 @@ pub fn want(scene: &Scene, op: Op, va: f64, vb: f64) -> Want {
         // A coincident patch: a pure symmetry gives A back; a prism
         // (box, cylinder) shifted along its axis by a fraction f gives
         // the closed forms; other shifts the identities decide.
-        (Config::O, _) if scene.shift == 0.0 => match op {
-            Union | Common => Want::Body(Some(va)),
-            AminusB | BminusA => Want::Empty,
-        },
+        (Config::O, _) if scene.shift == 0.0 => super::crossed_ovals::want_crossed(scene, op, va)
+            .unwrap_or(match op {
+                Union | Common => Want::Body(Some(va)),
+                AminusB | BminusA => Want::Empty,
+            }),
         (Config::O, _)
             if matches!(
                 scene.cell.a,
@@ -165,14 +166,11 @@ pub fn run(
     } else {
         (placed.a.clone(), placed.b.clone())
     };
-    boolean_with_options(
-        bop,
-        x,
-        y,
-        &BoolOptions {
-            non_manifold: policy,
-        },
-    )
+    let options = BoolOptions {
+        non_manifold: policy,
+    };
+    let name = format!("boolean {op:?} {policy:?}");
+    super::cost::step(&name, || boolean_with_options(bop, x, y, &options))
 }
 
 /// The scene's verdict: every oracle failure (empty: passed).
@@ -296,7 +294,7 @@ fn judge_scene(scene: &Scene, occ: bool, full: bool) -> Verdict {
                     continue;
                 }
                 super::census::census_line(op, body);
-                let issues = body.validate_all();
+                let issues = super::cost::validate_all(body);
                 if let Some(first) = issues.first() {
                     fail(
                         &mut failures,
@@ -401,7 +399,7 @@ fn judge_scene(scene: &Scene, occ: bool, full: bool) -> Verdict {
                 }
             }
             (Ok(body), Want::NonManifold)
-                if body.validate_all().is_empty()
+                if super::cost::validate_all(body).is_empty()
                     && super::judge_contact::wedge_too_thin(&placed, scene) => {}
             (Ok(body), Want::NonManifold) => fail(
                 &mut failures,

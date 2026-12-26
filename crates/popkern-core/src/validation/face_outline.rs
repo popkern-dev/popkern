@@ -7,8 +7,6 @@
 //! point the sum is about, and a cell no chord crosses is answered whole
 //! ([`FaceOutline::crossing`]).
 
-use std::f64::consts::TAU;
-
 use crate::geometry::Point3;
 use crate::geometry::surface::SurfaceGeometry;
 use crate::geometry::uv_projection::project_point_to_uv;
@@ -16,7 +14,8 @@ use crate::topology::{BRep, FaceHandle};
 
 use super::material_sense::ChartWindow;
 use super::self_intersection_trim::{
-    OutlineRefine, TrimContainmentForSense, UvPointForSense, uv_loop_containment,
+    OutlineRefine, Periods, TrimContainmentForSense, UvPointForSense, chart_periods,
+    uv_loop_containment,
 };
 
 /// A chord is refined while the point is within this many of its
@@ -34,7 +33,7 @@ pub(super) type Chord = [(f64, f64); 2];
 pub(super) struct FaceOutline {
     outer: Vec<UvPointForSense>,
     holes: Vec<Vec<UvPointForSense>>,
-    periodic: (bool, bool),
+    periods: Periods,
     /// Every chord, at each period image reaching the window.
     pub(super) chords: Vec<Chord>,
 }
@@ -69,15 +68,15 @@ impl FaceOutline {
             .filter(|&&l| !body.is_mirror_loop(face, l))
             .filter_map(|&l| polygon(l))
             .collect();
-        let periodic = surface.is_periodic();
+        let periods = chart_periods(surface);
         let mut chords = Vec::new();
         for ring in std::iter::once(&outer).chain(&holes) {
-            push_chords(ring, periodic, window, &mut chords);
+            push_chords(ring, periods, window, &mut chords);
         }
         Some(Self {
             outer,
             holes,
-            periodic,
+            periods,
             chords,
         })
     }
@@ -85,13 +84,7 @@ impl FaceOutline {
     /// Whether the chart point (`u`, `v`) is inside the outline.
     pub(super) fn holds(&self, u: f64, v: f64) -> bool {
         let read = |ring: &[UvPointForSense]| {
-            uv_loop_containment(
-                UvPointForSense { u, v },
-                ring,
-                ON_CHORD,
-                self.periodic.0,
-                self.periodic.1,
-            )
+            uv_loop_containment(UvPointForSense { u, v }, ring, ON_CHORD, self.periods)
         };
         read(&self.outer) == TrimContainmentForSense::Interior
             && self
@@ -126,21 +119,22 @@ impl FaceOutline {
 /// `ring`'s chords at each period image whose box reaches `window`.
 fn push_chords(
     ring: &[UvPointForSense],
-    periodic: (bool, bool),
+    periods: Periods,
     ((u0, u1), (v0, v1)): ChartWindow,
     out: &mut Vec<Chord>,
 ) {
-    let images = |lo: f64, hi: f64, w0: f64, w1: f64, periodic: bool| {
-        if !periodic {
-            return 0..=0;
-        }
-        (((w0 - hi) / TAU).floor() as i64)..=(((w1 - lo) / TAU).ceil() as i64)
+    // How far each period image reaching the window lies.
+    let images = |lo: f64, hi: f64, w0: f64, w1: f64, period: Option<f64>| match period {
+        None => vec![0.0],
+        Some(p) => ((((w0 - hi) / p).floor() as i64)..=(((w1 - lo) / p).ceil() as i64))
+            .map(|k| k as f64 * p)
+            .collect(),
     };
     for (k, a) in ring.iter().enumerate() {
         let b = &ring[(k + 1) % ring.len()];
-        for i in images(a.u.min(b.u), a.u.max(b.u), u0, u1, periodic.0) {
-            for j in images(a.v.min(b.v), a.v.max(b.v), v0, v1, periodic.1) {
-                let (du, dv) = (i as f64 * TAU, j as f64 * TAU);
+        let along_v = images(a.v.min(b.v), a.v.max(b.v), v0, v1, periods.1);
+        for du in images(a.u.min(b.u), a.u.max(b.u), u0, u1, periods.0) {
+            for &dv in &along_v {
                 out.push([(a.u + du, a.v + dv), (b.u + du, b.v + dv)]);
             }
         }

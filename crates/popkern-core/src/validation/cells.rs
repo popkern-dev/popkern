@@ -317,8 +317,9 @@ impl BRep {
     }
 
     /// Check 6: the outside is a live void region with no outer shell;
-    /// every other region has a live outer shell of its own; every
-    /// shell's region is live.
+    /// every other region has a live outer shell of its own; no inner
+    /// shell of a solid fronts onto the outside; every shell's region is
+    /// live.
     pub fn validate_regions_all(&self) -> Vec<ValidationError> {
         let mut errors = Vec::new();
         let defect = |region, defect| ValidationError::RegionStructure { region, defect };
@@ -342,6 +343,26 @@ impl BRep {
                 errors.push(defect(region, RegionDefect::NoOuterShell));
             }
         }
+        let hollow: BTreeSet<_> = self
+            .faces
+            .values()
+            .filter(|f| self.shell_region(f.front) == Some(self.outside))
+            .filter_map(|f| {
+                let region = self.shell_region(f.back)?;
+                let data = self.regions.get(region)?;
+                let outer = self.region_outer_shell(region)?;
+                let inner = match data.kind {
+                    RegionKind::Solid => outer != f.back,
+                    RegionKind::Void => false,
+                };
+                inner.then_some(region)
+            })
+            .collect();
+        errors.extend(
+            hollow
+                .into_iter()
+                .map(|r| defect(r, RegionDefect::HollowInOutside)),
+        );
         let missing: BTreeSet<_> = self
             .shells
             .values()

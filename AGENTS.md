@@ -954,6 +954,15 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   into it. A surface-fit score is a distance question and uses
   `project_point_to_uv_multisheet`: the construction projector lands a
   turn away on a coiled thread wall.
+- **Loops over a pole, and rings without a seam (PK-1468..1470)** — trims
+  that reach a chart's singular row at one longitude and leave it at another
+  do not say which way round the loop goes; the face's flag does (a flagged
+  face lies left of its loop). `geometry::chart::leaps` is the one place that
+  decides it: whoever unwraps a loop's trims asks `BRep::loop_trims_run_on`
+  first, and STEP import stands such loops on their side
+  (`turn_loops_to_their_side`). A face bounded by rings alone gets its seam at
+  import (`BRep::seam_ring_face`), where each ring is cut once and nowhere
+  else touches the seam's line.
 - **Metres at one resolution (FD3, PK-1423)** — the kernel works in
   metres at a fixed linear resolution, `popkern_core::resolution::LINEAR`
   = 1e-8 m (Parasolid's model); everything reads it through

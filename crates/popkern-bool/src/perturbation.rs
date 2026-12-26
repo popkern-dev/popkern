@@ -144,7 +144,7 @@ fn is_perturbable_error(err: &BoolError) -> bool {
     matches!(
         err,
         BoolError::CoincidentFaces { .. }
-            | BoolError::IntersectionFailed(_)
+            | BoolError::IntersectionFailed { .. }
             | BoolError::ClassificationFailed { .. }
     )
 }
@@ -196,9 +196,13 @@ mod tests {
             face_a: FaceHandle::default(),
             face_b: FaceHandle::default(),
         }));
-        assert!(is_perturbable_error(&BoolError::IntersectionFailed(
-            "test".into()
-        )));
+        assert!(is_perturbable_error(&BoolError::IntersectionFailed {
+            face_a: FaceHandle::default(),
+            face_b: FaceHandle::default(),
+            reason: Box::new(popkern_core::error::CoreError::TooManyIntersectionCurves {
+                limit: 1
+            }),
+        }));
         assert!(!is_perturbable_error(&BoolError::NoIntersection));
     }
 }

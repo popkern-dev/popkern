@@ -95,6 +95,29 @@ pub enum BoolDecision {
         /// The imprint's decline.
         error: EulerError,
     },
+    /// A record stops inside both its faces, on no other record, because the
+    /// solver found no way on: a curve cut short.
+    CurveGaveOut {
+        /// The faces of the first and second body.
+        faces: (
+            popkern_core::topology::FaceHandle,
+            popkern_core::topology::FaceHandle,
+        ),
+        /// Why the solver stopped.
+        why: popkern_core::geometry::curve_account::CurveStop,
+        /// Where.
+        at: popkern_core::geometry::Point3,
+    },
+    /// A trace inside an area both faces cover, no curve of theirs, dropped.
+    TraceInSharedArea {
+        /// The faces of the first and second body.
+        faces: (
+            popkern_core::topology::FaceHandle,
+            popkern_core::topology::FaceHandle,
+        ),
+        /// Where it stopped.
+        at: popkern_core::geometry::Point3,
+    },
     /// A post-construction search found a touch construction missed.
     MissedContact {
         /// Which search found it.

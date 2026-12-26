@@ -169,4 +169,4 @@ pub(crate) fn cell_crossings(
 
 #[cfg(test)]
 #[path = "chart_cell_crossings_tests.rs"]
-mod tests;
+pub(super) mod tests;

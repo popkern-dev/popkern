@@ -18,6 +18,8 @@
 //! `CORPUS_SIZE_EXP=<k>` scales the scene alone by 2^k, the resolution
 //! fixed: the corpus at another physical size (k = -7 turns its unit
 //! scenes into the 8-80 mm parts scripts make, FD3 S8).
+//! `CORPUS_COST=<file>` writes each step's begin and end, the booleans
+//! apart from the judge's own work (`generated_corpus/cost.rs`).
 //! `CORPUS_DECISIONS=<file>` writes every decision the scene made
 //! (`popkern_core::decision`, one scope over its check and judge), one
 //! JSON object a line: `site`, `kind` (`from`, `to` for a fallback),
@@ -60,7 +62,9 @@ fn replay() {
     let scene = scene.scaled_by_power_of_two(exponent + size);
     let probe = exponent.max(scene.box_exponent());
     let scene = scene.read_at(exponent, probe);
-    popkern_core::resolution::with_scale(probe, || replay_scene(&scene));
+    // On a worker: from outside the pool every parallel step hands over to
+    // it and waits, a tenth of a one-thread scene's time.
+    popkern_core::resolution::with_scale(probe, || rayon::scope(|_| replay_scene(&scene)));
 }
 
 fn replay_scene(scene: &Scene) {
@@ -70,7 +74,10 @@ fn replay_scene(scene: &Scene) {
     let recording = popkern_core::decision::Recording::start();
     // A stored scene the generator drew before a fix may no longer meet
     // its independent check: its expectations are void, not the kernel's.
-    if let Err(reject) = generated_corpus::scene_check::check(&scene) {
+    let checked = generated_corpus::cost::step("judge placement", || {
+        generated_corpus::scene_check::check(&scene)
+    });
+    if let Err(reject) = checked {
         eprintln!("scene {reject:?}: the descriptor fails its independent check");
         if let Ok(path) = std::env::var("CORPUS_DECISIONS") {
             write_decisions(std::path::Path::new(&path), &recording.finish());

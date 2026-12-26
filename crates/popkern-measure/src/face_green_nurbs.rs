@@ -1,11 +1,14 @@
-//! Exact area and divergence term of a trimmed NURBS face (PK-1455).
+//! Exact area and divergence term of a trimmed free-form face: NURBS
+//! (PK-1455) and Gregory corner patches.
 //!
 //! By Green's theorem the integral of `f(u, v)` over a chart region is
 //! `−∮ G(u, v) du` along its trims, with `G(u, v)` the integral of `f`
 //! from the chart's low row up to `v`. The trims are integrated as they
 //! are, never chorded: a measuring mesh's quadrature ends on straight
 //! chords patched by slivers, and two balls' common read 1.3e-5 off
-//! between a chord and a fiftieth of it.
+//! between a chord and a fiftieth of it. A corner patch is one span each
+//! way: over a mesh, a box with curvature-continuous rounds spent seconds
+//! on eight of them, most of the generated corpus's measuring.
 //!
 //! `v` is taken as the direction the chart does not close along (the
 //! roles swap on a chart closed along `v`). Each loop is closed in the
@@ -16,9 +19,9 @@
 //! in `(0, whole]`, says for both. A chart closed both ways, a trim
 //! without a pcurve and a loop that does not close decline.
 
+use crate::body_quadrature::Integrand;
 use popkern_core::geometry::chart::ChartDescriptor;
 use popkern_core::geometry::chart::ops::aligned;
-use popkern_core::geometry::nurbs_surface::NurbsSurface;
 use popkern_core::geometry::pcurve::Pcurve;
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use popkern_core::geometry::{Point3, Vec3};
@@ -63,8 +66,12 @@ const KRONROD: [(f64, f64, f64); 4] = [
 /// The two rules' disagreement on a panel, relative to the face's scale,
 /// at which the panel stands (the 7-point value is far closer than that).
 const AGREEMENT: f64 = 1e-11;
+/// The same where the value only tells one chart region from another.
+const ROUGH_AGREEMENT: f64 = 1e-4;
 /// Halvings of a trim panel (a kink of the surface inside one).
 const DEPTH: u32 = 12;
+/// Halvings that place a knot's crossing: a double's digits.
+const HALVINGS: usize = 52;
 /// Most panels a span up is summed in, and the spans along it is probed at.
 const MOST_PANELS: u32 = 16;
 const PROBES: usize = 6;
@@ -77,7 +84,7 @@ const WHOLE_BAND: f64 = 1e-9;
 /// in resolutions: past it the loop is not the chart region's boundary.
 const CLOSED_WITHIN: f64 = 1e4;
 
-/// A NURBS chart read as `along × up`, `up` the direction it does not
+/// A free-form chart read as `along × up`, `up` the direction it does not
 /// close along.
 struct Chart<'a> {
     surface: &'a SurfaceGeometry,
@@ -93,11 +100,7 @@ struct Chart<'a> {
 }
 
 impl<'a> Chart<'a> {
-    fn new(
-        surface: &'a SurfaceGeometry,
-        nurbs: &NurbsSurface,
-        descriptor: &'a ChartDescriptor,
-    ) -> Option<Self> {
+    fn new(surface: &'a SurfaceGeometry, descriptor: &'a ChartDescriptor) -> Option<Self> {
         if descriptor.u.is_some() && descriptor.v.is_some() {
             return None;
         }
@@ -110,7 +113,16 @@ impl<'a> Chart<'a> {
             out.dedup();
             out
         };
-        let (ku, kv) = (spans(&nurbs.knots_u, u), spans(&nurbs.knots_v, v));
+        let (ku, kv) = match surface {
+            SurfaceGeometry::Nurbs(n) => (spans(&n.knots_u, u), spans(&n.knots_v, v)),
+            SurfaceGeometry::Gregory(_) => (spans(&[], u), spans(&[], v)),
+            SurfaceGeometry::Plane { .. }
+            | SurfaceGeometry::Cylinder { .. }
+            | SurfaceGeometry::Cone { .. }
+            | SurfaceGeometry::Sphere { .. }
+            | SurfaceGeometry::Torus { .. }
+            | SurfaceGeometry::PolyhedralSpline(_) => return None,
+        };
         let (along, along_knots, up_knots) = if swapped { (v, kv, ku) } else { (u, ku, kv) };
         Some(Self {
             surface,
@@ -271,9 +283,7 @@ impl<'a> Chart<'a> {
             let (p, d) = (pc.point_at(t), pc.tangent_at(t));
             ((p.x, p.y), (d.x, d.y))
         };
-        let sum = breaks.windows(2).fold([0.0; 2], |sum, w| {
-            add(sum, self.path(&at, (w[0], w[1]), allowance, DEPTH), 1.0)
-        });
+        let sum = self.run(&at, &breaks, allowance);
         if t1 < t0 { [-sum[0], -sum[1]] } else { sum }
     }
 
@@ -297,7 +307,82 @@ impl<'a> Chart<'a> {
             return None;
         }
         let at = |f: f64| ((from.0 + f * d.0, from.1 + f * d.1), d);
-        Some(self.path(&at, (0.0, 1.0), allowance, DEPTH))
+        Some(self.run(&at, &[0.0, 1.0], allowance))
+    }
+
+    /// [`Self::path`] over the panels between `breaks`, cut again where the
+    /// path crosses a knot of the surface. The density jumps at one (a
+    /// rational circle's arcs run at their own speeds), and a jump past a
+    /// panel's outermost point is seen by neither rule: a rod's rim read
+    /// 4.6e-6 short where the two agreed (corpus CR-V 16151).
+    fn run(
+        &self,
+        at: &dyn Fn(f64) -> ((f64, f64), (f64, f64)),
+        breaks: &[f64],
+        allowance: Pair,
+    ) -> Pair {
+        let mut sum = [0.0; 2];
+        for w in breaks.windows(2) {
+            let mut from = w[0];
+            for to in self.crossings(at, (w[0], w[1])).into_iter().chain([w[1]]) {
+                sum = add(sum, self.path(at, (from, to), allowance, DEPTH), 1.0);
+                from = to;
+            }
+        }
+        sum
+    }
+
+    /// Where the path crosses the surface's knots inside `(a, b)`, in order:
+    /// between the ends and the quarter points a coordinate changing sides.
+    fn crossings(
+        &self,
+        at: &dyn Fn(f64) -> ((f64, f64), (f64, f64)),
+        (a, b): (f64, f64),
+    ) -> Vec<f64> {
+        let stations: [f64; 5] = std::array::from_fn(|k| a + (b - a) * k as f64 / 4.0);
+        let read = |t: f64| self.read(at(t).0);
+        let places = stations.map(read);
+        let period = self.descriptor.u.or(self.descriptor.v).map(|c| c.period);
+        let mut out = Vec::new();
+        let mut cross = |knot: f64, of: fn((f64, f64)) -> f64| {
+            for k in 0..4 {
+                let (mut lo, mut hi) = (stations[k], stations[k + 1]);
+                let below = of(places[k]) < knot;
+                if below == (of(places[k + 1]) < knot) {
+                    continue;
+                }
+                for _ in 0..HALVINGS {
+                    let mid = 0.5 * (lo + hi);
+                    if (of(read(mid)) < knot) == below {
+                        lo = mid;
+                    } else {
+                        hi = mid;
+                    }
+                }
+                out.push(0.5 * (lo + hi));
+            }
+        };
+        for &knot in &self.up_knots {
+            cross(knot, |p| p.1);
+        }
+        let reach =
+            |pick: fn(f64, f64) -> f64, seed: f64| places.iter().map(|p| p.0).fold(seed, pick);
+        let (least, most) = (
+            reach(f64::min, f64::INFINITY),
+            reach(f64::max, f64::NEG_INFINITY),
+        );
+        for &knot in &self.along_knots {
+            let turns = period.map_or(0..=0, |p| {
+                ((least - knot) / p).ceil() as i64..=((most - knot) / p).floor() as i64
+            });
+            for turn in turns {
+                cross(knot + turn as f64 * period.unwrap_or(0.0), |p| p.0);
+            }
+        }
+        out.retain(|&t| t > a && t < b);
+        out.sort_by(f64::total_cmp);
+        out.dedup();
+        out
     }
 
     /// The surface point at `(along, up)`.
@@ -313,24 +398,35 @@ impl<'a> Chart<'a> {
     }
 }
 
-/// The area and divergence term of a trimmed NURBS face over its
+/// The area and divergence term of a trimmed free-form face over its
 /// pcurves, `None` for another surface or where the trims do not bound a
 /// region of the chart (see the module notes).
-pub(crate) fn trim_integrals(brep: &BRep, face: FaceHandle) -> Option<TrimIntegrals> {
+///
+/// `want` is what the caller reads to the full agreement. Asked for the
+/// volume term, the area of a chart without poles only tells the region
+/// from another, and stands at a rough agreement: the root in it takes
+/// several times the points the polynomial beside it does.
+pub(crate) fn trim_integrals(
+    brep: &BRep,
+    face: FaceHandle,
+    want: Integrand,
+) -> Option<TrimIntegrals> {
     let f = brep.faces.get(face)?;
     let sof = f.surface.as_ref()?;
-    let SurfaceGeometry::Nurbs(nurbs) = &sof.geometry else {
-        return None;
-    };
     let descriptor = ChartDescriptor::of(&sof.geometry, &Tolerance::default());
-    let mut chart = Chart::new(&sof.geometry, nurbs, &descriptor)?;
+    let mut chart = Chart::new(&sof.geometry, &descriptor)?;
     let extent = brep.face_extent_box(face)?;
     let size = extent.min.distance_to(&extent.max);
     let far = [extent.min, extent.max]
         .iter()
         .map(|p| Vec3::new(p.x, p.y, p.z).length())
         .fold(size, f64::max);
-    let allowance = [AGREEMENT * size * size * far / 3.0, AGREEMENT * size * size];
+    // On a chart with a pole the area counts whole surfaces, exactly.
+    let area = match want {
+        Integrand::Volume if descriptor.singular_rows.is_empty() => ROUGH_AGREEMENT,
+        Integrand::Volume | Integrand::Area => AGREEMENT,
+    };
+    let allowance = [AGREEMENT * size * size * far / 3.0, area * size * size];
     chart.resolve(allowance);
     let mut sum = [0.0; 2];
     for l in std::iter::once(f.outer_loop).chain(f.inner_loops.iter().copied()) {
@@ -379,3 +475,7 @@ pub(crate) fn trim_integrals(brep: &BRep, face: FaceHandle) -> Option<TrimIntegr
         area: out[1],
     })
 }
+
+#[cfg(test)]
+#[path = "face_green_nurbs_tests.rs"]
+mod tests;

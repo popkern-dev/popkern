@@ -7,6 +7,7 @@ use std::f64::consts::{PI, TAU};
 
 use super::radial_level_curve_trace::{bisect_radial, branch_angle};
 use super::{AxisymmetricFrame, StationDir, StationSample, wall_uv};
+use crate::geometry::curve_account::CurveEnd;
 use crate::geometry::fitting::fit_curve;
 use crate::geometry::intersection::marching::MarchSample;
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
@@ -321,4 +322,21 @@ pub(super) fn interpolate_pcurves(
         record.curve_uv1 = c1;
         record.curve_uv2 = c2;
     }
+}
+
+/// How the ends of the runs of one trace stopped: where another run starts
+/// or ends the trace goes on, elsewhere it left the window.
+pub(super) fn run_ends(runs: &[Vec<MarchSample>], linear: f64) -> Vec<[CurveEnd; 2]> {
+    let tips = |run: &Vec<MarchSample>| Some([run.first()?.point, run.last()?.point]);
+    let goes_on = |i: usize, k: usize| {
+        let at = tips(&runs[i])?[k];
+        let others = runs.iter().enumerate().filter(|(j, _)| *j != i);
+        let mut met = others.filter_map(|(_, r)| tips(r)).flatten();
+        met.find(|p| p.distance_to(&at) <= linear)
+    };
+    let end = |i: usize, k: usize| match goes_on(i, k) {
+        Some(_) => CurveEnd::Continued,
+        None => CurveEnd::SurfaceEdge,
+    };
+    (0..runs.len()).map(|i| [end(i, 0), end(i, 1)]).collect()
 }

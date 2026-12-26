@@ -69,6 +69,7 @@ fn split_a_side_failure_returns_diagnostics() {
         curve_uv1: degenerate_curve.clone(),
         curve_uv2: degenerate_curve,
         is_closed: false,
+        account: popkern_core::geometry::curve_account::CurveAccount::given(false),
     };
 
     let dummy_face_b = popkern_core::topology::FaceHandle::default();
@@ -79,8 +80,6 @@ fn split_a_side_failure_returns_diagnostics() {
         curve,
         is_tangent: false,
         is_coincident: false,
-        start_boundary: Default::default(),
-        end_boundary: Default::default(),
     };
 
     let result = split_along_curves(brep_a, brep_b, &[record], &tol());
@@ -201,6 +200,7 @@ fn non_planar_face_is_skipped_during_split() {
         curve_uv1: trim_3d.clone(),
         curve_uv2: trim_3d,
         is_closed: false,
+        account: popkern_core::geometry::curve_account::CurveAccount::given(false),
     };
 
     let faces_before = brep_a.faces.len();
@@ -211,8 +211,6 @@ fn non_planar_face_is_skipped_during_split() {
         curve,
         is_tangent: false,
         is_coincident: false,
-        start_boundary: Default::default(),
-        end_boundary: Default::default(),
     };
 
     let brep_b = BRep::new();
@@ -260,6 +258,7 @@ fn point_on_segment_degenerate_edge_does_not_panic() {
         curve_uv1: trim_3d.clone(),
         curve_uv2: trim_3d,
         is_closed: false,
+        account: popkern_core::geometry::curve_account::CurveAccount::given(false),
     };
     let record = IntersectionRecord {
         residue_owner_a: None,
@@ -268,8 +267,6 @@ fn point_on_segment_degenerate_edge_does_not_panic() {
         curve,
         is_tangent: false,
         is_coincident: false,
-        start_boundary: Default::default(),
-        end_boundary: Default::default(),
     };
 
     let brep_b = BRep::new();
@@ -317,6 +314,7 @@ fn split_a_face_failure_via_tight_tolerance_is_handled() {
         curve_uv1: trim_3d.clone(),
         curve_uv2: trim_3d,
         is_closed: false,
+        account: popkern_core::geometry::curve_account::CurveAccount::given(false),
     };
 
     let record = IntersectionRecord {
@@ -326,8 +324,6 @@ fn split_a_face_failure_via_tight_tolerance_is_handled() {
         curve,
         is_tangent: false,
         is_coincident: false,
-        start_boundary: Default::default(),
-        end_boundary: Default::default(),
     };
 
     let brep_b = BRep::new();
@@ -429,6 +425,7 @@ fn planar_faces_without_pcurves_still_split() {
         curve_uv1: trim_3d.clone(),
         curve_uv2: trim_3d,
         is_closed: false,
+        account: popkern_core::geometry::curve_account::CurveAccount::given(false),
     };
     let record = IntersectionRecord {
         residue_owner_a: None,
@@ -437,8 +434,6 @@ fn planar_faces_without_pcurves_still_split() {
         curve,
         is_tangent: false,
         is_coincident: false,
-        start_boundary: Default::default(),
-        end_boundary: Default::default(),
     };
 
     let a_before = brep_a.faces.len();

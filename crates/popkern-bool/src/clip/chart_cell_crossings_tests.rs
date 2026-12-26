@@ -8,7 +8,7 @@ use std::f64::consts::TAU;
 /// A torus face's cell bounded by one curved pcurve, a unit circle in
 /// the chart round (3, 3), chorded in 32 steps as `face_chart_cell`
 /// samples it: each chord sags up to 1 − cos(π/32) ≈ 4.8e-3 off it.
-fn circle_cell() -> ChartCell {
+pub(in super::super) fn circle_cell() -> ChartCell {
     let pcurve = Pcurve::elliptical((3.0, 3.0), 1.0, 1.0, 0.0, 0.0, TAU, 0.0, 1.0);
     let samples: Vec<(f64, f64)> = (0..=32)
         .map(|i| {
@@ -40,7 +40,7 @@ fn circle_cell() -> ChartCell {
     }
 }
 
-fn line(a: (f64, f64), b: (f64, f64)) -> NurbsCurve {
+pub(in super::super) fn line(a: (f64, f64), b: (f64, f64)) -> NurbsCurve {
     NurbsCurve {
         degree: 1,
         knots: vec![0.0, 0.0, 1.0, 1.0],
@@ -50,7 +50,7 @@ fn line(a: (f64, f64), b: (f64, f64)) -> NurbsCurve {
 }
 
 /// Distance of a window end from the boundary circle itself.
-fn off_circle(curve: &NurbsCurve, t: f64) -> f64 {
+pub(in super::super) fn off_circle(curve: &NurbsCurve, t: f64) -> f64 {
     use popkern_core::geometry::curve::CurveEval as _;
     let p = curve.point_at(t);
     ((p.x - 3.0).hypot(p.y - 3.0) - 1.0).abs()

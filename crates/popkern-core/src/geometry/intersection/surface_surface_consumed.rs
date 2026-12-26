@@ -1,55 +1,56 @@
 //! Seed-consumption test for the surface–surface marching driver:
-//! distance from a candidate seed to the polylines already traced.
+//! distance from a candidate seed to the curves already traced.
 
-use crate::geometry::Point3;
 use crate::geometry::intersection::marching::MarchSample;
+use crate::geometry::intersection::marching::marching_span::{CubicArc, heading};
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
+use crate::geometry::{Point3, Vec3};
 use crate::tolerance::Tolerance;
 
-/// A traced polyline registered for seed consumption.
+/// A trace registered for seed consumption, as the cubic arcs a march lays
+/// between its samples (`marching_span`): between samples steps apart the
+/// curve bulges far past the consumption radius off their chord.
 ///
-/// A CLOSED march claims the whole loop, including the end→start
-/// stretch the step loop never walked (closure fires when a step
-/// lands within the closure tolerance of the start, leaving a gap of
-/// up to that tolerance in arc). Consumption must claim the same
-/// set: the closing segment is tested with the measured gap as its
-/// radius — the same tolerance class the closure decision itself
-/// asserted — because an on-curve point inside the gap can bulge up
-/// to the gap's own sagitta off the closing chord (measured: a
-/// rotated-torus lens tip seed sat 1.1e-4 off a 6.3e-4 closing
-/// chord while the base radius was 1e-5, re-marched the identical
-/// 5.37-arc loop, and the duplicate records stranded the boolean
+/// A CLOSED march claims the whole loop, the arc from its last sample back
+/// to its first included: the closing arc is tested with that gap as its
+/// radius, the tolerance class the closure decision itself asserted (a
+/// rotated torus's lens tip seed 1.1e-4 off a 6.3e-4 closing chord
+/// re-marched the loop, and the duplicate records stranded the boolean's
 /// assembly, PK-484).
 pub(super) struct ConsumedTrace {
-    pub points: Vec<Point3>,
-    /// `Some(gap)` when the march reported closure; `gap` is the
-    /// end→start distance left unwalked.
-    pub closure_gap: Option<f64>,
-    /// Boxes of each run of [`CHUNK`] segments (PK-1302: every seed
-    /// scanned every segment of every trace, a third of a slow scene's
-    /// boolean); a point outside a box padded by the radius is farther
-    /// than it from all of the run's segments.
+    arcs: Vec<CubicArc>,
+    /// The closing arc of a closed march and its length, left unwalked.
+    closing: Option<(CubicArc, f64)>,
+    /// Boxes of each run of [`CHUNK`] arcs (PK-1302: every seed scanned
+    /// every segment of every trace, a third of a slow scene's boolean),
+    /// each grown by its arcs' bulge; a point outside a box padded by the
+    /// radius is farther than it from all of the run's arcs.
     chunks: Vec<(Point3, Point3)>,
 }
 
-/// Segments per box of a trace's chunk index.
+/// Arcs per box of a trace's chunk index.
 const CHUNK: usize = 16;
 
-/// The boxes of `points`' runs of [`CHUNK`] segments, run `k` holding
-/// points `k·CHUNK ..= (k+1)·CHUNK`.
-fn chunk_boxes(points: &[Point3]) -> Vec<(Point3, Point3)> {
-    if points.len() < 2 {
-        return Vec::new();
-    }
-    (0..points.len() - 1)
-        .step_by(CHUNK)
-        .map(|start| {
-            let run = &points[start..(start + CHUNK + 1).min(points.len())];
-            let mut lo = run[0];
-            let mut hi = run[0];
-            for q in run {
-                lo = Point3::new(lo.x.min(q.x), lo.y.min(q.y), lo.z.min(q.z));
-                hi = Point3::new(hi.x.max(q.x), hi.y.max(q.y), hi.z.max(q.z));
+/// The boxes of the runs of [`CHUNK`] arcs of `arcs`.
+fn chunk_boxes(arcs: &[CubicArc]) -> Vec<(Point3, Point3)> {
+    arcs.chunks(CHUNK)
+        .map(|run| {
+            let mut lo = run[0].ends.0;
+            let mut hi = lo;
+            for arc in run {
+                let pad = arc.bulge();
+                for q in [arc.ends.0, arc.ends.1] {
+                    lo = Point3::new(
+                        lo.x.min(q.x - pad),
+                        lo.y.min(q.y - pad),
+                        lo.z.min(q.z - pad),
+                    );
+                    hi = Point3::new(
+                        hi.x.max(q.x + pad),
+                        hi.y.max(q.y + pad),
+                        hi.z.max(q.z + pad),
+                    );
+                }
             }
             (lo, hi)
         })
@@ -67,93 +68,96 @@ fn outside_box(p: &Point3, (lo, hi): &(Point3, Point3), radius: f64) -> bool {
         || p.z > hi.z + radius
 }
 
+/// The straight arc from `a` to `b`.
+fn straight(a: Point3, b: Point3) -> CubicArc {
+    CubicArc {
+        ends: (a, b),
+        speeds: (b - a, b - a),
+    }
+}
+
 impl ConsumedTrace {
-    pub(super) fn open(points: Vec<Point3>) -> Self {
+    /// The trace through `samples` on the curve of `surfaces`, `closed`
+    /// where its march said so.
+    pub(super) fn through(
+        surfaces: (&SurfaceGeometry, &SurfaceGeometry),
+        samples: &[MarchSample],
+        closed: bool,
+    ) -> Self {
+        let along: Vec<Option<Vec3>> = samples
+            .iter()
+            .map(|s| heading(surfaces, s, 1.0).map(|h| h.along))
+            .collect();
+        let mut arcs: Vec<CubicArc> = (1..samples.len())
+            .map(|k| {
+                let mut arc = straight(samples[k - 1].point, samples[k].point);
+                let chord = arc.speeds.0;
+                let length = chord.length();
+                // The direction there, turned the way the trace runs; the
+                // chord's where the surfaces are tangent or a corner turns.
+                let speed = |d: Option<Vec3>| {
+                    let d = d?;
+                    let forward = d.dot(&chord);
+                    (forward.abs() > 0.8 * length).then(|| d * length.copysign(forward))
+                };
+                if let (Some(a), Some(b)) = (speed(along[k - 1]), speed(along[k])) {
+                    arc.speeds = (a, b);
+                }
+                arc
+            })
+            .collect();
+        let (first, last) = (samples.first(), samples.last());
+        let closing = first
+            .zip(last)
+            .filter(|_| closed)
+            .map(|(a, b)| (straight(b.point, a.point), a.point.distance_to(&b.point)));
+        if let ([one], true) = (samples, arcs.is_empty()) {
+            arcs.push(straight(one.point, one.point));
+        }
         Self {
-            chunks: chunk_boxes(&points),
-            points,
-            closure_gap: None,
+            chunks: chunk_boxes(&arcs),
+            arcs,
+            closing,
         }
     }
 
-    pub(super) fn closed(points: Vec<Point3>) -> Self {
-        let gap = match (points.first(), points.last()) {
-            (Some(a), Some(b)) => Some(a.distance_to(b)),
-            _ => None,
-        };
-        Self {
-            chunks: chunk_boxes(&points),
-            points,
-            closure_gap: gap,
-        }
-    }
-}
-
-fn point_near_segment(p: &Point3, a: &Point3, b: &Point3, radius: f64) -> bool {
-    let ab = *b - *a;
-    let len_sq = ab.dot(&ab);
-    let t = if len_sq > 0.0 {
-        ((*p - *a).dot(&ab) / len_sq).clamp(0.0, 1.0)
-    } else {
-        0.0
-    };
-    let closest = *a + ab * t;
-    let d = *p - closest;
-    d.dot(&d) < radius * radius
-}
-
-/// True when `p` lies within `radius` of any segment of any traced
-/// polyline. The point-to-segment metric (rather than point-to-sample)
-/// is what makes consumption honest for adaptively-stepped traces —
-/// sample spacing may exceed the consumption radius by orders of
-/// magnitude while the chord stays within tolerance of the curve.
-/// Closed traces additionally test their closing segment at the
-/// closure-gap radius (see [`ConsumedTrace`]).
-pub(super) fn point_near_polylines(p: &Point3, traces: &[ConsumedTrace], radius: f64) -> bool {
-    traces.iter().any(|trace| {
-        let line = &trace.points;
-        if line.len() == 1 {
-            return line[0].distance_to(p) < radius;
-        }
-        let near_run = |(k, b): (usize, &(Point3, Point3))| {
-            let run = &line[k * CHUNK..(k * CHUNK + CHUNK + 1).min(line.len())];
-            !outside_box(p, b, radius)
-                && run
-                    .windows(2)
-                    .any(|seg| point_near_segment(p, &seg[0], &seg[1], radius))
-        };
-        if trace.chunks.iter().enumerate().any(near_run) {
-            return true;
-        }
-        match (trace.closure_gap, line.first(), line.last()) {
-            (Some(gap), Some(first), Some(last)) => {
-                point_near_segment(p, last, first, radius.max(gap))
+    fn passes(&self, p: &Point3, radius: f64) -> bool {
+        let near = |arc: &CubicArc| arc.distance_to(p) < radius;
+        let runs = self.chunks.iter().zip(self.arcs.chunks(CHUNK));
+        for (bounds, run) in runs {
+            if !outside_box(p, bounds, radius) && run.iter().any(near) {
+                return true;
             }
-            _ => false,
         }
-    })
+        self.closing
+            .as_ref()
+            .is_some_and(|(arc, gap)| arc.distance_to(p) < radius.max(*gap))
+    }
 }
 
-/// Registers the trace `points` marched from `seed`, and the seed itself
-/// where the trace passes it by farther than `radius`: a seed marched is
-/// done with. The queue ends only by that. Where a march drops its own
-/// start (a step past the crossing it ends in), two crossings 1.3e-4 apart
-/// sent each other's departures back for ever (CB-V 8310).
+/// Whether `p` lies within `radius` of any trace: of the curve laid through
+/// it, not of its samples, which stand steps apart.
+pub(super) fn point_near_traces(p: &Point3, traces: &[ConsumedTrace], radius: f64) -> bool {
+    traces.iter().any(|trace| trace.passes(p, radius))
+}
+
+/// Registers `trace`, marched from `seed`, and the seed itself where the
+/// trace passes it by farther than `radius`: a seed marched is done with.
+/// The queue ends only by that. Where a march drops its own start (a step
+/// past the crossing it ends in), two crossings 1.3e-4 apart sent each
+/// other's departures back for ever (CB-V 8310).
 pub(super) fn consume_march(
     consumed: &mut Vec<ConsumedTrace>,
-    seed: &Point3,
-    (points, closed): (Vec<Point3>, bool),
+    seed: &MarchSample,
+    trace: ConsumedTrace,
+    surfaces: (&SurfaceGeometry, &SurfaceGeometry),
     radius: f64,
 ) {
-    let trace = if closed {
-        ConsumedTrace::closed(points)
-    } else {
-        ConsumedTrace::open(points)
-    };
-    let held = point_near_polylines(seed, std::slice::from_ref(&trace), radius);
+    let held = trace.passes(&seed.point, radius);
     consumed.push(trace);
     if !held {
-        consumed.push(ConsumedTrace::open(vec![*seed]));
+        let seed = std::slice::from_ref(seed);
+        consumed.push(ConsumedTrace::through(surfaces, seed, false));
     }
 }
 

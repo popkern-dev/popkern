@@ -148,22 +148,8 @@ pub(super) fn clip_and_classify(
                     // walk chews into mixed loops (measured: torus ×
                     // cylinder seam-tangent junction; the walk closed
                     // one 10-he loop over both fragments of the face).
-                    // A piece whose ends were placed on one junction
-                    // while its source runs apart between them is the
-                    // same residue however far it runs: its two
-                    // crossings were resolved as one place (a touch),
-                    // so it is the lens round that junction, never a
-                    // record. A source passing one point twice (a
-                    // double point's lobe) keeps its piece, and a closed
-                    // source (a rim touching an edge, cut there) its
-                    // loop. Measured:
-                    // two cones half a tolerance into each other beside
-                    // their rims, A's disc x B's cone dipping 2e-6
-                    // inside A's rim between crossings 1.4e-4 apart,
-                    // both ends at the rim's touch; the midpoint test
-                    // dropped it or kept it as the midpoint fell (5.6e-7
-                    // or 3.0e-6 from the ends) and kept, it closed a
-                    // loop the walk read as a self-contact.
+                    // So is a piece whose crossings were resolved as one
+                    // place (`round_a_touch`).
                     {
                         use popkern_core::geometry::curve::CurveEval as _;
                         let (c0, c1) = clipped.curve_3d.parameter_range();
@@ -175,14 +161,8 @@ pub(super) fn clip_and_classify(
                             .curve_3d
                             .point_at(c0)
                             .distance_to(&clipped.curve_3d.point_at(0.5 * (c0 + c1)));
-                        let source_span = curve
-                            .curve_3d
-                            .point_at(c0)
-                            .distance_to(&curve.curve_3d.point_at(c1));
-                        let (s0, s1) = curve.curve_3d.parameter_range();
-                        let on_source = s0 <= c0 && c1 <= s1;
                         let merged_ends =
-                            !curve.is_closed && on_source && source_span > tolerance.linear();
+                            !curve.is_closed && round_a_touch(&curve.curve_3d, (c0, c1), tolerance);
                         if chord_span < tolerance.linear()
                             && (mid_span < tolerance.linear() || merged_ends)
                         {
@@ -202,13 +182,7 @@ pub(super) fn clip_and_classify(
                     // wall, 0.65 OFF the cone, 4 half-claimed record
                     // sides). The gate sits far above the record-fit
                     // slop (~1e-4) and far below any bridge.
-                    let both_analytic = !matches!(
-                        inp.surf_a,
-                        popkern_core::geometry::surface::SurfaceGeometry::Nurbs(_)
-                    ) && !matches!(
-                        inp.surf_b,
-                        popkern_core::geometry::surface::SurfaceGeometry::Nurbs(_)
-                    );
+                    let both_analytic = !inp.surf_a.is_free_form() && !inp.surf_b.is_free_form();
                     {
                         use popkern_core::geometry::curve::CurveEval as _;
                         let (c0, c1) = clipped.curve_3d.parameter_range();
@@ -275,8 +249,6 @@ pub(super) fn clip_and_classify(
                         curve: clipped,
                         is_tangent,
                         is_coincident: false,
-                        start_boundary: Default::default(),
-                        end_boundary: Default::default(),
                     });
                 }
                 ff_parallel_residue::follow_sibling_ends(
@@ -316,6 +288,36 @@ pub(super) fn clip_and_classify(
     records
 }
 
+/// Whether the piece of `source` over `(c0, c1)`, whose ends were placed on
+/// one junction, is the lens round a touch there: its two crossings stood
+/// apart and it runs no farther than about the way between them. Two cones
+/// half a tolerance into each other beside their rims, one's disc x the
+/// other's cone dipping 2e-6 inside a rim between crossings 1.4e-4 apart,
+/// both ends at the rim's touch: kept, it closed a loop the walk read as a
+/// self-contact. A source passing one point twice (a double point's lobe)
+/// keeps its piece: a lobe 2.6 long, its two marches into a tangent crossing
+/// ending 3.4e-7 apart, was dropped as one, and a ball lost the lens it holds
+/// over a cone (corpus RB-V 4448, SB-V 16895).
+fn round_a_touch(
+    source: &popkern_core::geometry::nurbs_curve::NurbsCurve,
+    (c0, c1): (f64, f64),
+    tolerance: &Tolerance,
+) -> bool {
+    use popkern_core::geometry::curve::CurveEval as _;
+    const STATIONS: usize = 8;
+    let (s0, s1) = source.parameter_range();
+    if !(s0 <= c0 && c1 <= s1) {
+        return false;
+    }
+    let start = source.point_at(c0);
+    let between = start.distance_to(&source.point_at(c1));
+    let farthest = (1..STATIONS)
+        .map(|k| source.point_at(c0 + (c1 - c0) * k as f64 / STATIONS as f64))
+        .map(|p| p.distance_to(&start))
+        .fold(0.0, f64::max);
+    between > tolerance.linear() && farthest <= 2.0 * between
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -352,5 +354,25 @@ mod tests {
         let p = Point3::new(0.5, 0.5, 50.0);
         assert_eq!(project_point_to_uv_multisheet(&patch, &p), None);
         assert!((off_carrier(&patch, &uv, 0.5, &p) - 50.0).abs() < 1e-9);
+    }
+
+    /// A lens between crossings 1.4e-4 apart is a touch's; a lobe whose ends
+    /// miss each other by 3e-7 is a curve. Recorded failing state: the lobe
+    /// went with the lens (corpus RB-V 4448).
+    #[test]
+    fn a_lens_between_near_crossings_is_a_touch_and_a_lobe_is_not() {
+        use popkern_core::geometry::Point3;
+        use popkern_core::geometry::nurbs_curve::NurbsCurve;
+        let through = |p: [[f64; 2]; 4]| NurbsCurve {
+            degree: 3,
+            knots: vec![0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0],
+            control_points: p.iter().map(|q| Point3::new(q[0], q[1], 0.0)).collect(),
+            weights: vec![1.0; 4],
+        };
+        let tol = Tolerance::default();
+        let lens = through([[0.0, 0.0], [5e-5, 2e-6], [9e-5, 2e-6], [1.4e-4, 0.0]]);
+        assert!(round_a_touch(&lens, (0.0, 1.0), &tol));
+        let lobe = through([[0.0, 0.0], [1.0, 1.0], [1.0, -1.0], [3e-7, 0.0]]);
+        assert!(!round_a_touch(&lobe, (0.0, 1.0), &tol));
     }
 }

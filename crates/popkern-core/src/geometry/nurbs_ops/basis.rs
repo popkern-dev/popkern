@@ -16,12 +16,15 @@ use super::MAX_DE_BOOR_DEGREE;
 /// `rows.0` = degree-p values, `rows.1` = degree-(p−1) row,
 /// `rows.2` = degree-(p−2) row (all zero-filled beyond their length;
 /// lower rows are the trivial `[1.0]` row when the degree is small).
+#[inline(always)]
 fn triangle_rows<const N: usize>(
     degree: usize,
     knots: &[f64],
     span: usize,
     t: f64,
 ) -> ([f64; N], [f64; N], [f64; N]) {
+    // The knots the triangle reads, `span + 1 - degree ..= span + degree`.
+    let near = &knots[span + 1 - degree..=span + degree];
     debug_assert!(
         degree < N,
         "basis triangle: degree {degree} exceeds its {N} slots"
@@ -36,8 +39,8 @@ fn triangle_rows<const N: usize>(
     lower[0] = 1.0;
     lower2[0] = 1.0;
     for j in 1..=degree {
-        left[j] = t - knots[span + 1 - j];
-        right[j] = knots[span + j] - t;
+        left[j] = t - near[degree - j];
+        right[j] = near[degree + j - 1] - t;
         let mut saved = 0.0;
         for r in 0..j {
             let denom = right[r + 1] + left[j - r];
@@ -63,6 +66,7 @@ fn triangle_rows<const N: usize>(
 /// One derivative-recurrence step: given the degree-`(d−1)` row
 /// `low` (local index base `span - (d-1)`), produce the derivative
 /// contribution array for degree `d` (local index base `span - d`).
+#[inline(always)]
 fn derivative_step<const N: usize>(
     d: usize,
     knots: &[f64],
@@ -74,17 +78,18 @@ fn derivative_step<const N: usize>(
         return out;
     }
     let df = d as f64;
+    // Local index `r` is global `span - d + r`.
+    let near = &knots[span - d..=span + d + 1];
     for (r, slot) in out.iter_mut().enumerate().take(d + 1) {
-        let i = span - d + r;
         let mut val = 0.0;
         if r >= 1 {
-            let denom = knots[i + d] - knots[i];
+            let denom = near[r + d] - near[r];
             if denom.abs() > 1e-30 {
                 val += low[r - 1] / denom;
             }
         }
         if r < d {
-            let denom = knots[i + d + 1] - knots[i + 1];
+            let denom = near[r + d + 1] - near[r + 1];
             if denom.abs() > 1e-30 {
                 val -= low[r] / denom;
             }
@@ -97,6 +102,7 @@ fn derivative_step<const N: usize>(
 /// Basis function values and first derivatives at `t` on `span`.
 ///
 /// Returns `(values, first_derivs)` for local indices `0..=degree`.
+#[inline(always)]
 pub(crate) fn basis_funs_and_first_derivs<const N: usize>(
     degree: usize,
     knots: &[f64],
@@ -124,7 +130,14 @@ pub(crate) fn with_first_derivs<R>(
     f: impl FnOnce(&[f64], &[f64]) -> R,
 ) -> R {
     if degree < SMALL_BASIS_SLOTS {
-        let (n, d) = basis_funs_and_first_derivs::<SMALL_BASIS_SLOTS>(degree, knots, span, t);
+        // The degree a constant in each arm, its loops unrolled.
+        let (n, d): ([f64; SMALL_BASIS_SLOTS], _) = match degree {
+            1 => basis_funs_and_first_derivs(1, knots, span, t),
+            2 => basis_funs_and_first_derivs(2, knots, span, t),
+            3 => basis_funs_and_first_derivs(3, knots, span, t),
+            5 => basis_funs_and_first_derivs(5, knots, span, t),
+            _ => basis_funs_and_first_derivs(degree, knots, span, t),
+        };
         f(&n, &d)
     } else {
         let (n, d) = basis_funs_and_first_derivs::<MAX_DE_BOOR_DEGREE>(degree, knots, span, t);

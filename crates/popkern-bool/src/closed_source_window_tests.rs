@@ -17,6 +17,7 @@ fn circle_source(closed: bool) -> CurveOnSurface {
         curve_uv2: circle.clone(),
         curve_3d: circle,
         is_closed: closed,
+        account: popkern_core::geometry::curve_account::CurveAccount::given(closed),
     }
 }
 

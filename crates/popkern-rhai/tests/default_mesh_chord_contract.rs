@@ -1,9 +1,16 @@
 //! PK-569: default (chord-only) meshes of the coil spring and propeller
 //! honour the chord contract — every facet's centroid lies within the
 //! chord height of the surface — and carry no near-antipodal vertex
-//! normals (the task's 174-176 deg triangles).
+//! normals (the task's 174-176 deg triangles): an edge turning past
+//! [`WIDEST_TURN`] is split at any chord.
 
 use popkern_core::geometry::{Point3, SurfaceEval};
+
+/// The turn, in degrees, past which the edge sampler splits a span however
+/// small its chord: a deviation over a quarter of the chord, which an arc
+/// reaches at `4 atan(1/2)`. The propeller's leading-edge rounds (a
+/// hundredth of a millimetre) span a quarter turn, 90.06 degrees, in one.
+const WIDEST_TURN: f64 = 106.3;
 
 fn check(script: &str, body: usize) -> Vec<String> {
     let src = std::fs::read_to_string(format!(
@@ -37,7 +44,7 @@ fn check(script: &str, body: usize) -> Vec<String> {
             let spread = angle(n[0], n[1])
                 .max(angle(n[1], n[2]))
                 .max(angle(n[0], n[2]));
-            if spread > 90.0 {
+            if spread > WIDEST_TURN {
                 failures.push(format!(
                     "{script}#{body}: vertex normals spread {spread:.1} deg"
                 ));

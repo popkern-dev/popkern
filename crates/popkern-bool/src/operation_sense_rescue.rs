@@ -95,6 +95,7 @@ pub(crate) fn execute_boolean_touches(
     held: &[popkern_core::geometry::Point3],
 ) -> Result<(BRep, crate::contact_curves::Touches), BoolError> {
     crate::kind_gate::require_size_box(&[a, b])?;
+    crate::operand_record::record(op, a, b);
     let mut progress = progress;
     let mut declined: Option<BoolError> = None;
     let mut climb = Climb::new(&RouteRung::ALL);

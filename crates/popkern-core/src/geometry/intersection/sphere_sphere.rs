@@ -12,6 +12,7 @@
 //! every arm does: contacts are typed by contact discovery beside the
 //! curves. Coincident spheres fall through to the coincidence detector.
 
+use crate::geometry::curve_account::{CurveAccount, CurveMethod};
 use crate::geometry::curve_on_surface::CurveOnSurface;
 use crate::geometry::intersection::plane_sphere::{fit_sphere_uv_curve, nurbs_circle_3d};
 use crate::geometry::intersection::surface_surface::SurfaceSurfaceIntersection;
@@ -71,12 +72,15 @@ pub(crate) fn try_sphere_sphere(
     let curve_3d = nurbs_circle_3d(centre, e1, e2, met.half);
     let curve_uv1 = fit_sphere_uv_curve(&curve_3d, (*c1, *r1, *a1), tolerance);
     let curve_uv2 = fit_sphere_uv_curve(&curve_3d, (*c2, *r2, *a2), tolerance);
-    Some(vec![SurfaceSurfaceIntersection::Curve(CurveOnSurface {
-        curve_3d,
-        curve_uv1,
-        curve_uv2,
-        is_closed: true,
-    })])
+    Some(vec![SurfaceSurfaceIntersection::Curve(Box::new(
+        CurveOnSurface {
+            curve_3d,
+            curve_uv1,
+            curve_uv2,
+            is_closed: true,
+            account: CurveAccount::exact(CurveMethod::Conic, true),
+        },
+    ))])
 }
 
 /// An orthonormal pair perpendicular to unit `n`.

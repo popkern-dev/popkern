@@ -76,6 +76,8 @@ pub(crate) use clip_uv_crossings::find_uv_crossings;
 pub(crate) fn edge_triple_to_curve_on_surface(
     triple: &popkern_core::geometry::edge_triple::EdgeTriple,
 ) -> Option<CurveOnSurface> {
+    use popkern_core::geometry::curve_account::{CurveAccount, CurveMethod};
+    use popkern_core::geometry::edge_triple::EdgeTripleProvenance as Provenance;
     use popkern_core::geometry::pcurve::PcurveGeometry;
     let CurveGeometry::Nurbs(curve_3d) = &triple.curve_3d else {
         return None;
@@ -95,6 +97,15 @@ pub(crate) fn edge_triple_to_curve_on_surface(
         curve_uv1: curve_uv1.clone(),
         curve_uv2: curve_uv2.clone(),
         is_closed,
+        account: match triple.provenance {
+            Provenance::Solved(account) => account,
+            Provenance::AnalyticIntersection { .. } => {
+                CurveAccount::exact(CurveMethod::Conic, is_closed)
+            }
+            Provenance::GregoryBoundary { .. }
+            | Provenance::SurfaceBoundary { .. }
+            | Provenance::DegenerateSeam { .. } => CurveAccount::given(is_closed),
+        },
     })
 }
 
@@ -364,7 +375,11 @@ pub(crate) fn face_has_curved_boundary(
             let curved = match &curve.geometry {
                 popkern_core::geometry::curve::CurveGeometry::Line { .. } => false,
                 popkern_core::geometry::curve::CurveGeometry::Nurbs(c) => c.degree > 1,
-                _ => true,
+                popkern_core::geometry::curve::CurveGeometry::Circle { .. }
+                | popkern_core::geometry::curve::CurveGeometry::Arc { .. }
+                | popkern_core::geometry::curve::CurveGeometry::Ellipse { .. }
+                | popkern_core::geometry::curve::CurveGeometry::Parabola { .. }
+                | popkern_core::geometry::curve::CurveGeometry::Hyperbola { .. } => true,
             };
             if curved {
                 return true;

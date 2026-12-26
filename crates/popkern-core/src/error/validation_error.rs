@@ -21,6 +21,11 @@ pub enum RegionDefect {
     /// own.
     #[error("no live outer shell of its own")]
     NoOuterShell,
+    /// An inner shell of this solid region fronts onto the outside: what
+    /// lies across it is enclosed by the region's outer shell, a bounded
+    /// void (a cavity read as open space has its volume added).
+    #[error("a shell inside its outer one fronts onto the outside")]
+    HollowInOutside,
     /// A shell names this region but the region is not live.
     #[error("a shell names it but it is not live")]
     MissingRegion,
@@ -204,6 +209,16 @@ pub enum ValidationError {
         /// The shell's folded-normal volume (approximate; its sign is
         /// the finding).
         volume: f64,
+    },
+
+    /// A solid region's cavity shell lies outside the region's outer
+    /// shell.
+    #[error("solid region {region:?}: its cavity shell {shell:?} lies outside its outer shell")]
+    CavityOutside {
+        /// The solid region.
+        region: RegionHandle,
+        /// The cavity shell.
+        shell: ShellHandle,
     },
 
     /// A fin of an edge is missing from the ring walked from the

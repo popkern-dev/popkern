@@ -12,6 +12,8 @@ pub(crate) mod helpers;
 mod helpers_pcurve_coherence;
 #[path = "operation_no_intersection.rs"]
 pub(crate) mod no_intersection;
+#[path = "operation_relation_faces.rs"]
+mod relation_faces;
 #[path = "operation_relation_probes.rs"]
 pub(crate) mod relation_probes;
 
@@ -29,6 +31,8 @@ mod postprocess;
 mod postprocess_gate;
 #[path = "operation_serve.rs"]
 pub(crate) mod serve;
+#[path = "operation_shell_relations.rs"]
+mod shell_relations;
 #[path = "operation_shortcut_oracle.rs"]
 mod shortcut_oracle;
 #[path = "operation_tangent_pinch.rs"]
@@ -338,7 +342,13 @@ pub(super) fn execute_boolean_pipeline(
         return result.map(|body| (body, Default::default()));
     }
 
-    if intersection_result.records.is_empty() {
+    let as_wholes = intersection_result.records.is_empty()
+        && !shell_relations::lie_several_ways(
+            (a, &intersection_result.aabbs_a),
+            (b, &intersection_result.aabbs_b),
+            tolerance,
+        );
+    if as_wholes {
         if popkern_core::trace::trace_enabled("boolean") {
             eprintln!("  [exec] -> no-records containment path");
         }
@@ -352,15 +362,8 @@ pub(super) fn execute_boolean_pipeline(
             contacts: Vec::new(),
             pinches,
         };
-        let result = handle_no_intersection(
-            op,
-            a.clone(),
-            b.clone(),
-            &intersection_result.aabbs_a,
-            &intersection_result.aabbs_b,
-            &intersection_result.contacts,
-            tolerance,
-        );
+        let result =
+            handle_no_intersection(op, a.clone(), b.clone(), &intersection_result, tolerance);
         return result.map(|body| (body, touches));
     }
 

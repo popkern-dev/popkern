@@ -8,6 +8,11 @@ use crate::geometry::{Point3, Vec3};
 use crate::tolerance::Tolerance;
 
 use super::MarchSample;
+use super::marching_settle::SETTLED;
+use super::marching_space::solved_in_space;
+
+/// Newton steps a solve in the charts takes at most.
+const MOST_ITERATIONS: usize = 20;
 
 /// Project onto both surfaces using Newton 4×4.
 ///
@@ -28,13 +33,13 @@ pub(crate) fn march_project(
     march_dir: &Vec3,
     tolerance: &Tolerance,
 ) -> Option<MarchSample> {
-    newton_project(
+    march_project_with_iters(
         surface1, u1, v1, surface2, u2, v2, target, march_dir, tolerance,
     )
     .map(|(sample, _)| sample)
 }
 
-/// Shared Newton 4×4 core.
+/// [`march_project`], with the number of Newton iterations it took.
 ///
 /// Iterates run UNCLAMPED by design: convergence to interior solutions
 /// routinely swings through out-of-domain parameters, and projecting
@@ -42,8 +47,10 @@ pub(crate) fn march_project(
 /// (measured on the served pyramid4 strip×cap pair: clamping lost the
 /// seed BOTH operand orders previously found). Callers that need
 /// in-domain seeds must post-validate the converged sample instead.
+///
+/// Where that fails beside a pole it is solved in space (`marching_space`).
 #[allow(clippy::too_many_arguments)]
-fn newton_project(
+pub(crate) fn march_project_with_iters(
     surface1: &SurfaceGeometry,
     u1: f64,
     v1: f64,
@@ -54,7 +61,30 @@ fn newton_project(
     march_dir: &Vec3,
     tolerance: &Tolerance,
 ) -> Option<(MarchSample, usize)> {
-    let max_iter = 20;
+    solved_in_charts(
+        surface1, u1, v1, surface2, u2, v2, target, march_dir, tolerance,
+    )
+    .or_else(|| {
+        let from = ((u1, v1), (u2, v2));
+        let surfaces = (surface1, surface2);
+        let sample = solved_in_space(surfaces, from, target, march_dir, tolerance.linear())?;
+        Some((sample, MOST_ITERATIONS))
+    })
+}
+
+/// [`march_project_with_iters`] in the surfaces' own parameters.
+#[allow(clippy::too_many_arguments)]
+fn solved_in_charts(
+    surface1: &SurfaceGeometry,
+    u1: f64,
+    v1: f64,
+    surface2: &SurfaceGeometry,
+    u2: f64,
+    v2: f64,
+    target: &Point3,
+    march_dir: &Vec3,
+    tolerance: &Tolerance,
+) -> Option<(MarchSample, usize)> {
     let mut u1 = u1;
     let mut v1 = v1;
     let mut u2 = u2;
@@ -68,7 +98,7 @@ fn newton_project(
     let mut reach: f64 = 8.0;
     let mut capped_at: Option<f64> = None;
 
-    for iter in 0..max_iter {
+    for iter in 0..MOST_ITERATIONS {
         let p1 = surface1.point_at(u1, v1);
         let p2 = surface2.point_at(u2, v2);
 
@@ -155,51 +185,6 @@ fn newton_project(
     None
 }
 
-/// `sample`, converged to the linear tolerance, after one more Newton
-/// step, its plane across the trace (`along` its direction there), where
-/// that brings the surfaces closer together. The acceptance bounds the gap
-/// between the surfaces, not the distance from their curve: crossing at an
-/// angle of sine `s`, a point 1e-6 off one surface is 1e-6 / s from the
-/// curve along the other. Records so far off passed 3.3e-6 and 5.9e-6
-/// beside a ball's seam crossings, which were never paves, and the ball's
-/// face kept a seam joined to nothing (generated corpus SQ-X 13520,
-/// PK-1397). `None` where the step is singular (a tangency) or gains
-/// nothing, and where the sample stands within `linear` of the curve
-/// already: there it is the tolerance's to say, and moving every sample
-/// under it turned scenes deciding on less (RW-X3 18753, TL-X3 17041).
-pub(super) fn polished(
-    (surface1, surface2): (&SurfaceGeometry, &SurfaceGeometry),
-    sample: &MarchSample,
-    along: &Vec3,
-    linear: f64,
-) -> Option<MarchSample> {
-    let gap = |u1: f64, v1: f64, u2: f64, v2: f64| {
-        let p = surface1.point_at(u1, v1);
-        (p, p - surface2.point_at(u2, v2))
-    };
-    let (p, f) = gap(sample.u1, sample.v1, sample.u2, sample.v2);
-    let (s1u, s1v) = surface1.first_partials(sample.u1, sample.v1);
-    let (s2u, s2v) = surface2.first_partials(sample.u2, sample.v2);
-    let j = [
-        [s1u.x, s1v.x, -s2u.x, -s2v.x],
-        [s1u.y, s1v.y, -s2u.y, -s2v.y],
-        [s1u.z, s1v.z, -s2u.z, -s2v.z],
-        [along.dot(&s1u), along.dot(&s1v), 0.0, 0.0],
-    ];
-    let d = solve_4x4(j, [f.x, f.y, f.z, (p - sample.point).dot(along)])?;
-    let (u1, v1) = (sample.u1 - d[0], sample.v1 - d[1]);
-    let (u2, v2) = (sample.u2 - d[2], sample.v2 - d[3]);
-    let (point, after) = gap(u1, v1, u2, v2);
-    let off = point.distance_to(&sample.point) > linear;
-    (off && after.length() < f.length()).then_some(MarchSample {
-        u1,
-        v1,
-        u2,
-        v2,
-        point,
-    })
-}
-
 /// The advancing direction for a Newton seed whose chart normals are
 /// `n1` and `n2`: the cross product of the UNIT normals, the
 /// intersection's tangent scaled by the sine of their angle, where that
@@ -226,26 +211,6 @@ pub(crate) fn advancing_direction(n1: Vec3, n2: Vec3, min_sin: f64, fallbacks: &
         .iter()
         .find_map(|f| f.normalized())
         .unwrap_or(Vec3::new(1.0, 0.0, 0.0))
-}
-
-/// Like [`march_project`], but also returns the number of Newton iterations used.
-///
-/// Returns `None` if the solver fails to converge.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn march_project_with_iters(
-    surface1: &SurfaceGeometry,
-    u1: f64,
-    v1: f64,
-    surface2: &SurfaceGeometry,
-    u2: f64,
-    v2: f64,
-    target: &Point3,
-    march_dir: &Vec3,
-    tolerance: &Tolerance,
-) -> Option<(MarchSample, usize)> {
-    newton_project(
-        surface1, u1, v1, surface2, u2, v2, target, march_dir, tolerance,
-    )
 }
 
 /// Which chart coordinate a boundary-constrained refinement pins, and
@@ -294,18 +259,35 @@ pub(crate) fn newton_boundary_crossing(
         (false, true) => u2 = pin.value,
         (false, false) => v2 = pin.value,
     }
+    // The best iterate within the tolerance and its gap: the solve goes on
+    // from there until it settles, as [`settled`] does. Two surfaces nearly
+    // tangent stand within the tolerance of each other far along the pinned
+    // line from their crossing of it: 1.4e-3 off, a loop's seam cut was
+    // taken for its start and the loop stood open (FT-X 9390).
+    let mut held: Option<(MarchSample, f64)> = None;
     for _ in 0..max_iter {
         let p1 = surface1.point_at(u1, v1);
         let p2 = surface2.point_at(u2, v2);
         let f = p1 - p2;
         if closer_than(&p1, &p2, tolerance.linear()) == Answer::Known(true) {
-            return Some(MarchSample {
+            let gap = f.length();
+            if let Some((last, _)) = held.take_if(|(_, least)| gap >= *least) {
+                return Some(last);
+            }
+            let moved = held.map_or(f64::INFINITY, |(last, _)| last.point.distance_to(&p1));
+            let at = MarchSample {
                 u1,
                 v1,
                 u2,
                 v2,
                 point: p1,
-            });
+            };
+            if moved <= SETTLED * tolerance.linear() {
+                return Some(at);
+            }
+            held = Some((at, gap));
+        } else if let Some((last, _)) = held {
+            return Some(last);
         }
         let s1u = surface1.partial_u(u1, v1);
         let s1v = surface1.partial_v(u1, v1);
@@ -331,13 +313,15 @@ pub(crate) fn newton_boundary_crossing(
             pin_row,
         ];
         let rhs = [f.x, f.y, f.z, pin_residual];
-        let delta = solve_4x4(j, rhs)?;
+        let Some(delta) = solve_4x4(j, rhs) else {
+            break;
+        };
         u1 -= delta[0];
         v1 -= delta[1];
         u2 -= delta[2];
         v2 -= delta[3];
     }
-    None
+    held.map(|(at, _)| at)
 }
 
 /// Refine a surface×surface intersection point exactly onto a chart
@@ -432,7 +416,6 @@ pub fn project_point_to_surface_pair(
     if let Some(sample) = march_project(surface1, u1, v1, surface2, u2, v2, near, &dir, tolerance) {
         return Some((sample.point, (sample.u1, sample.v1), (sample.u2, sample.v2)));
     }
-    // (continued below)
     // GRAZING fallback: the constrained Newton conditions on n1×n2
     // and exhausts where the surfaces graze — exactly the pairs the
     // junction-anchored callers exist for. Alternating projection

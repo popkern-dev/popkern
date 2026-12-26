@@ -57,6 +57,20 @@ impl SpiricFrame {
         self.bumps.iter().map(|b| b.at(u)).sum()
     }
 
+    /// Whether the root `u` is a crossing spelled there: its window keeps
+    /// no other root.
+    pub(super) fn crosses_at(&self, u: f64) -> bool {
+        self.bumps.iter().any(|b| {
+            let d = u - b.u;
+            (d - TAU * (d / TAU).round()).abs() < b.width
+        })
+    }
+
+    /// How many crossings were spelled.
+    pub(super) fn crossings(&self) -> usize {
+        self.bumps.len()
+    }
+
     /// The largest level shift: the samples lie within half of it of
     /// both surfaces.
     pub(in crate::geometry::intersection) fn largest_shift(&self) -> f64 {

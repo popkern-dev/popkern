@@ -26,6 +26,7 @@
 
 use crate::geometry::Point3;
 use crate::geometry::curve::CurveEval;
+use crate::geometry::curve_account::{CurveAccount, CurveMethod};
 use crate::geometry::curve_on_surface::CurveOnSurface;
 use crate::geometry::intersection::circle_of_revolution::pcurve_on;
 use crate::geometry::intersection::revolved_nurbs::{domain, transpose};
@@ -47,13 +48,14 @@ pub(crate) fn try_iso_level_plane(
     w2: Window,
     tolerance: &Tolerance,
 ) -> Option<Vec<SurfaceSurfaceIntersection>> {
-    let (nurbs, wn, plane, wp, swapped) = match (surface1, surface2) {
-        (SurfaceGeometry::Nurbs(n), p @ SurfaceGeometry::Plane { .. }) => (n, w1, p, w2, false),
-        (p @ SurfaceGeometry::Plane { .. }, SurfaceGeometry::Nurbs(n)) => (n, w2, p, w1, true),
+    let (nurbs, wn, plane, (origin, normal), wp, swapped) = match (surface1, surface2) {
+        (SurfaceGeometry::Nurbs(n), p @ SurfaceGeometry::Plane { origin, normal, .. }) => {
+            (n, w1, p, (origin, normal), w2, false)
+        }
+        (p @ SurfaceGeometry::Plane { origin, normal, .. }, SurfaceGeometry::Nurbs(n)) => {
+            (n, w2, p, (origin, normal), w1, true)
+        }
         _ => return None,
-    };
-    let SurfaceGeometry::Plane { origin, normal, .. } = plane else {
-        return None;
     };
     let normal = normal.normalized()?;
     let height = |p: Point3| (p - *origin).dot(&normal);
@@ -104,12 +106,15 @@ pub(crate) fn try_iso_level_plane(
         } else {
             (on_nurbs, on_plane)
         };
-        out.push(SurfaceSurfaceIntersection::Curve(CurveOnSurface {
-            curve_3d,
-            curve_uv1,
-            curve_uv2,
-            is_closed,
-        }));
+        out.push(SurfaceSurfaceIntersection::Curve(Box::new(
+            CurveOnSurface {
+                curve_3d,
+                curve_uv1,
+                curve_uv2,
+                is_closed,
+                account: CurveAccount::exact(CurveMethod::IsoCurve, is_closed),
+            },
+        )));
     }
     Some(out)
 }

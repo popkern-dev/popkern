@@ -20,6 +20,7 @@ use std::f64::consts::TAU;
 use super::cylinder_cylinder_singular::singular_crossings;
 use crate::error::CoreError;
 use crate::geometry::analytic_surfaces::orthonormal_basis;
+use crate::geometry::curve_account::{CurveAccount, CurveMethod, branch_ends};
 use crate::geometry::curve_on_surface::CurveOnSurface;
 use crate::geometry::intersection::marching::MarchSample;
 use crate::geometry::intersection::surface_surface::{
@@ -209,7 +210,8 @@ pub(crate) fn try_cylinder_cylinder(
             if !v1_hit || !v2_hit {
                 continue;
             }
-            match fit_march_samples(&samples, !open_branches) {
+            let ends = branch_ends(!open_branches);
+            match fit_march_samples((surface1, surface2), &samples, (!open_branches, ends)) {
                 Ok(curve) => {
                     worst = worst.max(super::ruling_pierce::fit_deviation(
                         &curve,
@@ -217,10 +219,10 @@ pub(crate) fn try_cylinder_cylinder(
                         surface2,
                         samples.len(),
                     ));
-                    results.push(SurfaceSurfaceIntersection::Curve(curve));
+                    results.push(SurfaceSurfaceIntersection::Curve(Box::new(curve)));
                 }
                 Err(CoreError::PreconditionFailed(_)) => continue,
-                Err(_) => continue,
+                Err(_) => return None,
             }
         }
         if worst <= FIT_BUDGET * tolerance.linear() || density >= MAX_LOOP_SAMPLES {
@@ -320,12 +322,15 @@ fn try_parallel_axes(
             Point3::new(u2, v_of(a, o2, a2, len2), 0.0),
             Point3::new(u2, v_of(b, o2, a2, len2), 0.0),
         );
-        results.push(SurfaceSurfaceIntersection::Curve(CurveOnSurface {
-            curve_3d,
-            curve_uv1,
-            curve_uv2,
-            is_closed: false,
-        }));
+        results.push(SurfaceSurfaceIntersection::Curve(Box::new(
+            CurveOnSurface {
+                curve_3d,
+                curve_uv1,
+                curve_uv2,
+                is_closed: false,
+                account: CurveAccount::exact(CurveMethod::Conic, false),
+            },
+        )));
     }
     Some(results)
 }

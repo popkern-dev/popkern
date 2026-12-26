@@ -36,7 +36,7 @@ pub(super) fn policies(
     let mut served = None;
     match run(placed, op, NonManifoldPolicy::General, tol) {
         Ok(body) => {
-            let issues = body.validate_all();
+            let issues = super::cost::validate_all(&body);
             if let Some(first) = issues.first() {
                 fail(
                     failures,
@@ -75,17 +75,17 @@ pub(super) fn policies(
     } else {
         (placed.a.clone(), placed.b.clone())
     };
-    match boolean_bodies(
-        bop,
-        x,
-        y,
-        &BoolOptions {
-            non_manifold: NonManifoldPolicy::SplitToManifold,
-        },
-    ) {
+    let options = BoolOptions {
+        non_manifold: NonManifoldPolicy::SplitToManifold,
+    };
+    let split = || boolean_bodies(bop, x, y, &options);
+    match super::cost::step("boolean split", split) {
         Ok(bodies) => {
             let sum: f64 = bodies.iter().filter_map(|b| volume(b, &tol)).sum();
-            if bodies.iter().any(|b| !b.validate_all().is_empty()) {
+            if bodies
+                .iter()
+                .any(|b| !super::cost::validate_all(b).is_empty())
+            {
                 fail(
                     failures,
                     "policy-split",
@@ -117,6 +117,10 @@ pub(super) fn policies(
 }
 
 pub(super) fn mesh_volume(body: &BRep) -> Option<(f64, f64)> {
+    super::cost::step("judge mesh", || measured_mesh(body))
+}
+
+fn measured_mesh(body: &BRep) -> Option<(f64, f64)> {
     // The size from a coarse tessellation (`body_bounding_box` reads
     // vertices only, PK-1258).
     // The vertex box has the right order of magnitude for a coarse chord.

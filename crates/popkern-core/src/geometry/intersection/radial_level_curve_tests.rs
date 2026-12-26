@@ -97,7 +97,7 @@ pub(super) fn curves(
     result
         .into_iter()
         .map(|i| match i {
-            SurfaceSurfaceIntersection::Curve(c) => c,
+            SurfaceSurfaceIntersection::Curve(c) => *c,
             other => panic!("expected curve record, got {other:?}"),
         })
         .collect()

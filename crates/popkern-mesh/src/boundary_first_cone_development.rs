@@ -198,9 +198,11 @@ pub(super) fn development_for<'a>(
         return None;
     }
     let near = NEAR_APEX * reach;
-    // A sample on the apex has no azimuth: the apex row in space, a
-    // millionth of the reach.
-    let on_apex = 1.0e-6 * reach;
+    // A sample on the apex has no azimuth. On it is within the resolution,
+    // whatever the face's size: a millionth of the reach was 2.5e-6 on a
+    // cone two metres long, and a cut turning round the apex 2.2e-6 from
+    // it was read as the apex itself, its turn lost.
+    let on_apex = popkern_core::resolution::linear();
     // The azimuth a run of near-apex segments turns in the face chart,
     // summed (the chart may spread one position's samples along the row
     // in small steps), each step its nearest representative. A segment

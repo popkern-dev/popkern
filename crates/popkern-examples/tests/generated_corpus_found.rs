@@ -15,10 +15,14 @@ use generated_corpus::judge::judge;
 use generated_corpus::scene::Scene;
 use popkern_bool::NonManifoldPolicy;
 
+#[path = "generated_corpus_found/ball_poles.rs"]
+mod ball_poles;
 #[path = "generated_corpus_found/boundary_junctions.rs"]
 mod boundary_junctions;
 #[path = "generated_corpus_found/cone_apex_sweep.rs"]
 mod cone_apex_sweep;
+#[path = "generated_corpus_found/curve_ends.rs"]
+mod curve_ends;
 #[path = "generated_corpus_found/edge_face_witnesses.rs"]
 mod edge_face_witnesses;
 #[path = "generated_corpus_found/glue_declines.rs"]
@@ -33,6 +37,8 @@ mod pinch_faces;
 mod pole_faces;
 #[path = "generated_corpus_found/sampled_sense.rs"]
 mod sampled_sense;
+#[path = "generated_corpus_found/served_wrong.rs"]
+mod served_wrong;
 #[path = "generated_corpus_found/shallow_lenses.rs"]
 mod shallow_lenses;
 #[path = "generated_corpus_found/tangent_curves.rs"]

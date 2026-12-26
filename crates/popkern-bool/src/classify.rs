@@ -389,6 +389,20 @@ pub(crate) fn pick_sample_point(brep: &BRep, face_handle: FaceHandle) -> Point3 
         return pt;
     }
 
+    // A whole closed surface on its own seams: the middle of its chart.
+    // Its vertices are its poles, and their centroid the ball's centre,
+    // off the surface (corpus SL-X3 665: a ball's void found no point
+    // inside itself and was left a solid of its own).
+    if let Some(on_face) = &face.surface
+        && crate::clip::face_covers_full_chart(brep, face_handle)
+    {
+        let ((u0, u1), (v0, v1)) = on_face.geometry.parameter_range();
+        let (u, v) = (0.5 * (u0 + u1), 0.5 * (v0 + v1));
+        if u.is_finite() && v.is_finite() {
+            return on_face.geometry.point_at(u, v);
+        }
+    }
+
     // For faces with inner loops, use the midpoint of an outer-loop edge.
     // The centroid can fall inside a hole, giving wrong classification.
     if !face.inner_loops.is_empty() {

@@ -2,7 +2,7 @@
 //! for the file-size limit).
 
 use super::ParamWindow;
-use super::{Gap, NEWTON_STEPS, full_periods};
+use super::{Gap, NEWTON_STEPS, evaluated_normal, full_periods};
 use crate::geometry::Point3;
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use popkern_math::PortableMath;
@@ -15,7 +15,7 @@ const WARM_FOOT_SLACK: f64 = 1e-3;
 /// differences of step `h` (parameter units), kept inside `w`; the point
 /// reached is polished with the gradient's fourth-order stencil.
 pub(super) fn newton_critical(
-    s1: &SurfaceGeometry,
+    s1: &dyn SurfaceEval,
     gap: &Gap<'_>,
     seed: (f64, f64),
     h: f64,
@@ -96,7 +96,7 @@ fn edge_foot_stationary(
 
 /// One Newton walk's surroundings.
 struct Walk<'a> {
-    s1: &'a SurfaceGeometry,
+    s1: &'a dyn SurfaceEval,
     gap: &'a Gap<'a>,
     w: ParamWindow,
 }
@@ -160,7 +160,7 @@ impl Walk<'_> {
         if !(inside(foot.0, u0, u1, pu) && inside(foot.1, v0, v1, pv)) {
             return None;
         }
-        let n = s2.normal_at(foot.0, foot.1).normalized()?;
+        let n = evaluated_normal(s2, foot)?;
         let (su, sv) = self.s1.first_partials(u, v);
         Some((n.dot(&su), n.dot(&sv)))
     }

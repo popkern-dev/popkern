@@ -249,46 +249,6 @@ impl BRep {
                 // endpoints from principal-range clamping, which is
                 // what re-broke the first fix (the meridian branch
                 // u = −π/2 clamped to 0).
-                let mut u_snapped = false;
-                if let Some(&(_, first_u, _)) = quarter_samples.first() {
-                    let at_singular_row =
-                        pcurve_recompute_ends::end_at_singular_row(&surface, &quarter_samples);
-                    // The free azimuth at a pole is the curve's limit:
-                    // the direction it arrives from (leaves toward),
-                    // read a hair inside the edge. A quarter sample's
-                    // azimuth is not it when the curve swings round
-                    // the pole (measured: a dome rim through the pole
-                    // snapped its arriving end π off — 0.41 out of r
-                    // 10; PK-646).
-                    // Analytic poles only (sphere, cone apex), whose
-                    // azimuth is well conditioned a hair from the pole;
-                    // a NURBS chart's collapsed row is not (measured:
-                    // the pyramid3 apex cap's projections there lost
-                    // the cap's G1 rim, 0.975 vs a 5e-2 gate).
-                    let analytic_singular_row = matches!(
-                        surface,
-                        crate::geometry::surface::SurfaceGeometry::Sphere { .. }
-                            | crate::geometry::surface::SurfaceGeometry::Cone { .. }
-                    );
-                    let limit_u = |fraction: f64, reference: f64| -> f64 {
-                        let t = t_lo + (t_hi - t_lo) * fraction;
-                        match analytic_singular_row {
-                            true => {
-                                project_point_to_uv(&surface, &curve_on_edge.geometry.point_at(t))
-                                    .map_or(reference, |(u, _)| align(u, reference, period_u))
-                            }
-                            false => reference,
-                        }
-                    };
-                    if at_singular_row(u_s, v_s) {
-                        u_s = limit_u(1.0e-7, first_u);
-                        u_snapped = true;
-                    }
-                    if at_singular_row(u_e, v_e) {
-                        u_e = limit_u(1.0 - 1.0e-7, chain.0);
-                        u_snapped = true;
-                    }
-                }
                 // A degree-1 pcurve is uniform-speed in UV: exact only when
                 // the PARAMETERIZATION maps uniformly onto the line (a
                 // midpoint test passed cube_extreme's skewed cap seam,
@@ -308,6 +268,15 @@ impl BRep {
                         gate,
                     )
                 };
+                let polar = crate::geometry::chart::polar_ends::polar_azimuths(
+                    (&surface, curve_on_edge),
+                    (t_lo, t_hi),
+                    &quarter_samples,
+                    [(u_s, v_s), (u_e, v_e)],
+                    &line_holds,
+                );
+                let u_snapped = polar.is_some();
+                (u_s, u_e) = polar.unwrap_or((u_s, u_e));
                 let uv_linear = all_projected
                     && quarter_samples.iter().all(|&(fraction, u, v)| {
                         let expected_u = u_s + (u_e - u_s) * fraction;

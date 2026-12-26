@@ -53,6 +53,7 @@ fn cos_circle(center_3d: Point3, center_uv: Point3, radius: f64) -> CurveOnSurfa
         curve_uv1: nurbs_circle(center_uv, radius),
         curve_uv2: nurbs_circle(center_uv, radius),
         is_closed: true,
+        account: popkern_core::geometry::curve_account::CurveAccount::given(true),
     }
 }
 
@@ -93,6 +94,7 @@ fn clip_uv_space_circle_outside_face_returns_none() {
         curve_uv1: nurbs_circle(Point3::new(5.0, 5.0, 0.0), 0.1),
         curve_uv2: nurbs_circle(Point3::new(5.0, 5.0, 0.0), 0.1),
         is_closed: false, // not closed, so 0 crossings => None
+        account: popkern_core::geometry::curve_account::CurveAccount::given(false),
     };
 
     let result = super::clip_curve_to_faces(&cube_a, face_a, &cube_b, face_b, &curve, None);
@@ -115,6 +117,7 @@ fn clip_uv_space_non_closed_outside_returns_none() {
         curve_uv1: nurbs_circle(Point3::new(10.0, 10.0, 0.0), 0.1),
         curve_uv2: nurbs_circle(Point3::new(10.0, 10.0, 0.0), 0.1),
         is_closed: false,
+        account: popkern_core::geometry::curve_account::CurveAccount::given(false),
     };
 
     let result = super::clip_curve_to_faces(&cube_a, face_a, &cube_b, face_b, &curve, None);

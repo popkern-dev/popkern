@@ -42,6 +42,20 @@ impl H4 {
 }
 
 impl NurbsSurface {
+    /// The weighted control points of row `i_u` a span along `v` reads.
+    #[inline(always)]
+    fn row_window(&self, i_u: usize, span_v: usize) -> impl Iterator<Item = H4> {
+        let first = i_u * self.num_v + span_v - self.degree_v;
+        let window = first..=first + self.degree_v;
+        let points = &self.control_points[window.clone()];
+        points.iter().zip(&self.weights[window]).map(|(p, &w)| H4 {
+            x: w * p.x,
+            y: w * p.y,
+            z: w * p.z,
+            w,
+        })
+    }
+
     /// Point and both first partial derivatives in one fused analytic
     /// evaluation.
     ///
@@ -65,18 +79,9 @@ impl NurbsSurface {
                     // Row sums over v first: Σ_jv N_jv·Pw and Σ_jv N′_jv·Pw.
                     let mut row = H4::ZERO;
                     let mut row_dv = H4::ZERO;
-                    for j_v in 0..=self.degree_v {
-                        let i_v = span_v - self.degree_v + j_v;
-                        let cp = self.cp(i_u, i_v);
-                        let wt = self.wt(i_u, i_v);
-                        let hw = H4 {
-                            x: wt * cp.x,
-                            y: wt * cp.y,
-                            z: wt * cp.z,
-                            w: wt,
-                        };
-                        row.add_scaled(&hw, nv[j_v]);
-                        row_dv.add_scaled(&hw, dv[j_v]);
+                    for ((hw, n), d) in self.row_window(i_u, span_v).zip(nv).zip(dv) {
+                        row.add_scaled(&hw, *n);
+                        row_dv.add_scaled(&hw, *d);
                     }
                     a.add_scaled(&row, nu[j_u]);
                     a_u.add_scaled(&row, du[j_u]);
@@ -136,19 +141,11 @@ impl NurbsSurface {
                         let mut row = H4::ZERO;
                         let mut row_dv = H4::ZERO;
                         let mut row_dvv = H4::ZERO;
-                        for j_v in 0..=self.degree_v {
-                            let i_v = span_v - self.degree_v + j_v;
-                            let cp = self.cp(i_u, i_v);
-                            let wt = self.wt(i_u, i_v);
-                            let hw = H4 {
-                                x: wt * cp.x,
-                                y: wt * cp.y,
-                                z: wt * cp.z,
-                                w: wt,
-                            };
-                            row.add_scaled(&hw, nv[j_v]);
-                            row_dv.add_scaled(&hw, dv[j_v]);
-                            row_dvv.add_scaled(&hw, dvv[j_v]);
+                        let window = self.row_window(i_u, span_v);
+                        for (((hw, n), d), dd) in window.zip(nv).zip(dv).zip(dvv) {
+                            row.add_scaled(&hw, *n);
+                            row_dv.add_scaled(&hw, *d);
+                            row_dvv.add_scaled(&hw, *dd);
                         }
                         a.add_scaled(&row, nu[j_u]);
                         a_u.add_scaled(&row, du[j_u]);

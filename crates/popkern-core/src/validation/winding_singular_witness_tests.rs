@@ -82,37 +82,144 @@ fn the_pole_side_witness_flags_the_pre_pk881_cone() {
     assert!(!cone.validate_winding_honesty_all().is_empty());
 }
 
-/// The left step decides only where the boundary runs across v: walking
-/// a ball's meridian (toward its pole) the left step is sideways in u and
-/// gives no verdict; walking a latitude it points along v, and the two
-/// directions disagree. Without the gate the meridian gave a verdict from
-/// noise, and a corner ball's octant cut by a ball (its farthest station
-/// on a meridian beside the corner) read dishonest (SL-X 673, PK-1307).
+use super::{Stop, closes_as};
+
+/// A clamped ball's piece round its lower pole that runs up past its
+/// boundary's farthest point: the slit up `x = 1`, over a hump, down
+/// `x = 0`, and the row at 0 between.
+fn humped() -> Vec<Stop> {
+    vec![
+        Stop::At(1.0, 0.1),
+        Stop::At(1.0, 0.3),
+        Stop::At(0.9, 0.9),
+        Stop::At(0.6, 0.95),
+        Stop::At(0.55, 0.2),
+        Stop::At(0.3, 0.2),
+        Stop::At(0.0, 0.3),
+        Stop::At(0.0, 0.1),
+        Stop::Row {
+            at: 0.0,
+            back: true,
+        },
+    ]
+}
+
+/// One flag closes the loop, whichever way it runs and however its chart
+/// is drawn.
 #[test]
-fn the_left_step_decides_only_across_v() {
-    use crate::geometry::CurveGeometry;
-    use crate::geometry::surface::SurfaceEval;
+fn a_loop_through_one_row_closes_for_one_flag() {
+    let run = humped();
+    let mut back = run.clone();
+    back[..8].reverse();
+    for periods in [(Some(1.0), None), (None, None)] {
+        assert!(closes_as(&run, periods, None, true) && !closes_as(&run, periods, None, false));
+        assert!(closes_as(&back, periods, None, false) && !closes_as(&back, periods, None, true));
+    }
+}
+
+/// A lune from pole to pole closes for either flag: it, or the rest.
+#[test]
+fn a_loop_through_both_rows_decides_nothing() {
+    let lune = [
+        Stop::At(0.3, 0.5),
+        Stop::Row {
+            at: 1.0,
+            back: false,
+        },
+        Stop::At(0.0, 0.5),
+        Stop::Row {
+            at: 0.0,
+            back: false,
+        },
+    ];
+    let periods = (Some(1.0), None);
+    assert!(closes_as(&lune, periods, None, true) && closes_as(&lune, periods, None, false));
+}
+
+/// A ball less two lobes meeting at its pole: the slit up `x = 1`, round
+/// one lobe, down `x = 2`. Either flag closes it, the wrong one going more
+/// than once round the pole, and is refused for that (BB-V 15059).
+#[test]
+fn the_wedges_at_a_pole_share_one_turn() {
+    let row = |at: f64, back: bool| Stop::Row { at, back };
+    let less_lobes = [
+        Stop::At(1.0, 0.1),
+        Stop::At(1.0, 0.88),
+        Stop::At(1.03, 0.94),
+        row(1.0, false),
+        Stop::At(0.36, 0.87),
+        Stop::At(0.42, 0.79),
+        Stop::At(0.50, 0.87),
+        row(1.0, false),
+        Stop::At(0.89, 0.96),
+        Stop::At(1.0, 0.88),
+        Stop::At(1.0, 0.1),
+        row(0.0, true),
+    ];
+    let periods = (Some(1.0), None);
+    assert!(closes_as(&less_lobes, periods, None, false));
+    assert!(!closes_as(&less_lobes, periods, None, true));
+}
+
+/// The side of the chart's cut a trim runs along says where its face is.
+#[test]
+fn a_trim_along_the_cut_has_its_face_on_the_charts_side() {
+    use super::{Sample, cut_bears_out};
+    use crate::geometry::chart::{Axis, ChartDescriptor};
     let ball = SurfaceGeometry::Sphere {
         center: Point3::new(0.0, 0.0, 0.0),
         radius: 1.0,
         axis: crate::geometry::Vec3::new(0.0, 0.0, 1.0),
     };
-    let body = BRep::new();
-    let chord = |a: Point3, b: Point3| CurveGeometry::Line {
-        origin: a,
-        direction: b - a,
+    let chart = ChartDescriptor::of(&ball, &crate::tolerance::Tolerance::default());
+    let tau = std::f64::consts::TAU;
+    let run = |u: f64, up: bool| -> Vec<Sample> {
+        let v = if up { [0.5, 1.0] } else { [1.0, 0.5] };
+        v.map(|v| Sample {
+            uv: (u, v),
+            edge: Default::default(),
+            fin: Default::default(),
+            row: None,
+        })
+        .into()
     };
-    let meridian = chord(ball.point_at(1.0, 0.60), ball.point_at(1.0, 0.59));
-    assert_eq!(
-        body.left_step(&ball, true, &meridian, (0.5, 1e-4), 0.0),
-        None
-    );
-    let latitude = chord(ball.point_at(1.00, 0.6), ball.point_at(1.01, 0.6));
-    let ahead = body.left_step(&ball, true, &latitude, (0.5, 1e-4), 0.0);
-    let back = body.left_step(&ball, true, &latitude, (0.5, -1e-4), 0.0);
-    let (Some((gap, a)), Some((_, b))) = (ahead, back) else {
-        panic!("a latitude decides: {ahead:?} {back:?}");
+    let read = |samples: &[Sample]| {
+        [true, false].map(|left| cut_bears_out(samples, Axis::V, &chart, left))
     };
-    assert!((gap - 0.6).abs() < 1e-3, "gap {gap}");
-    assert_ne!(a, b, "the two directions disagree");
+    assert_eq!(read(&run(tau, true)), [true, false]);
+    assert_eq!(read(&run(tau, false)), [false, true]);
+    assert_eq!(read(&run(0.0, true)), [false, true]);
+    assert_eq!(read(&run(0.0, false)), [true, false]);
+    assert_eq!(read(&run(1.0, true)), [false, false]);
+}
+
+/// A loop round a lens, a slit from it to each pole of its ball, bounds the
+/// ball less the lens, on the side its winding says. Recorded failing
+/// state: both flags closed, the wrong one on the ball and the lens again,
+/// and a neighbour's vote served the lens for the ball (corpus ST-V 8872).
+#[test]
+fn a_lens_with_a_slit_to_each_pole_has_one_outside() {
+    use super::{Stop, closes_as};
+    use std::f64::consts::{PI, TAU};
+    let at = |points: &[(f64, f64)]| -> Vec<Stop> {
+        points.iter().map(|&(u, v)| Stop::At(u, v)).collect()
+    };
+    let lens = [(0.6, 1.0), (0.6, 1.8), (0.2, 1.6)];
+    let mut turned = lens;
+    turned.reverse();
+    for (round, lens_left) in [(lens, true), (turned, false)] {
+        let mut stops = at(&[(0.0, 2.0), (0.0, 1.0)]);
+        stops.extend(at(&round));
+        stops.extend(at(&[(0.0, 1.0), (0.0, 0.5)]));
+        stops.push(Stop::Row {
+            at: 0.0,
+            back: true,
+        });
+        stops.extend(at(&[(0.0, 0.5), (0.0, 1.0), (0.0, 2.0)]));
+        stops.push(Stop::Row { at: PI, back: true });
+        let closes = |whole, left| closes_as(&stops, (Some(TAU), None), whole, left);
+        let whole = Some(TAU * PI);
+        assert!(closes(whole, !lens_left) && !closes(whole, lens_left));
+        assert!(closes(None, lens_left), "told apart by the area alone");
+    }
 }

@@ -60,7 +60,6 @@ fn a_record_starting_inside_a_face_keeps_its_first_piece() {
 /// CR-V 7684: a record dips out of a cone over its rim and back, and the
 /// stretch outside was registered as if it cut the cone.
 #[test]
-#[ignore = "known gap: PK-1428 a near-tolerance generated scene at 1 m and the 1e-8 resolution"]
 fn a_record_leaving_a_face_over_its_rim_is_cut_there() {
     passes(
         r#"{"cell":{"a":"C","b":"R","config":"V"},"seed":1,"index":4050,"variant_a":1,"variant_b":0,"b_scale":1.0,"place_b":[[0.9108723750104735,0.050375184427867786,-0.4096020718168283,-0.3663813727388031],[-0.3630086699050119,-0.37431845329105917,-0.8532938538976965,-0.36894632776709346],[-0.19630644924855128,0.9259309025621985,-0.32266970986409393,-1.6702898290402692],[0.0,0.0,0.0,1.0]],"scene":[[-0.3672709203314942,-0.9228691208172192,0.11586482175755602,2.070559664395147],[0.912561783142014,-0.3816196380622792,-0.14696068791987457,2.978486087199652],[0.1798417721985774,0.051759421241625116,0.9823328861873692,0.9793801624324914],[0.0,0.0,0.0,1.0]],"scale":1.0,"offset":-2.0,"rung":{"offset":-2.0,"scale":1.0,"steer_a":"Free","steer_b":"Free"},"aligned":true,"shift":0.0,"contact":[2.2236856167951515,2.10344393095052,-0.25911787468131875],"curve":[],"curve_closed":false,"third":null}"#,

@@ -20,6 +20,14 @@ pub(crate) struct Homogeneous {
 }
 
 impl Homogeneous {
+    /// Nothing, of no weight.
+    pub const ZERO: Self = Self {
+        wx: 0.0,
+        wy: 0.0,
+        wz: 0.0,
+        w: 0.0,
+    };
+
     pub fn from_point_weight(p: &Point3, w: f64) -> Self {
         Self {
             wx: w * p.x,
@@ -138,36 +146,6 @@ pub(crate) fn de_boor_1d(
     })
 }
 
-/// 1D de Boor evaluation over a pre-gathered local control window.
-///
-/// `local` holds exactly the `degree + 1` control points with global
-/// indices `span - degree ..= span` (the only ones a de Boor
-/// evaluation at a parameter inside `span` ever reads). The recursion
-/// is arithmetic-identical to [`de_boor_1d`] — same alphas from the
-/// same knots in the same order — so results are bit-equal; the only
-/// difference is that the caller supplies the span instead of paying
-/// a `find_span` per call, and never materialises control points
-/// outside the window. This is what makes tensor-product surface
-/// evaluation O((p+1)·(q+1)) instead of O(num_u · num_v).
-pub(crate) fn de_boor_1d_local(
-    degree: usize,
-    knots: &[f64],
-    span: usize,
-    local: &[Homogeneous],
-    t: f64,
-) -> Homogeneous {
-    debug_assert!(
-        degree < MAX_DE_BOOR_DEGREE,
-        "de_boor_1d_local: degree {degree} exceeds MAX_DE_BOOR_DEGREE {MAX_DE_BOOR_DEGREE}"
-    );
-    debug_assert_eq!(
-        local.len(),
-        degree + 1,
-        "de_boor_1d_local: window must hold exactly degree + 1 points"
-    );
-    de_boor_scratch(degree, knots, span - degree, t, |j| local[j])
-}
-
 /// 1D de Boor evaluation directly from Cartesian control points
 /// plus weights.
 ///
@@ -202,7 +180,50 @@ pub(crate) fn de_boor_1d_points(
 /// Scratch slots for the common low-degree evaluation: zero-filling the
 /// full [`MAX_DE_BOOR_DEGREE`] buffer (1 KiB) on every evaluation was a
 /// measurable share of curve evaluation on degree-1..5 curves.
-const SMALL_DE_BOOR_SLOTS: usize = 8;
+pub(crate) const SMALL_DE_BOOR_SLOTS: usize = 8;
+
+/// The ratios a de Boor recursion of one degree, span and parameter
+/// blends by: worked out once, they serve every row of a surface's window
+/// (a division each, repeated for every row they took longer than the
+/// blends). `N` slots, `degree < N`.
+pub(crate) struct DeBoorRatios<const N: usize> {
+    degree: usize,
+    /// `[r][j]`: how far `t` lies along the knots point `j` spans at level
+    /// `r`.
+    ratios: [[f64; N]; N],
+}
+
+impl<const N: usize> DeBoorRatios<N> {
+    /// For `t` in `span`, whose window is points `span - degree ..= span`.
+    #[inline(always)]
+    pub(crate) fn new(degree: usize, knots: &[f64], span: usize, t: f64) -> Self {
+        debug_assert!(degree < N, "de Boor: degree {degree} exceeds {N} slots");
+        let near = &knots[span - degree..=span + degree];
+        let mut ratios = [[0.0; N]; N];
+        for r in 1..=degree {
+            for j in r..=degree {
+                let denom = near[j + degree - r + 1] - near[j];
+                ratios[r][j] = if denom.abs() < 1e-30 {
+                    0.0
+                } else {
+                    (t - near[j]) / denom
+                };
+            }
+        }
+        Self { degree, ratios }
+    }
+
+    /// The curve point of the window's points `d`, spending them.
+    #[inline(always)]
+    pub(crate) fn blend(&self, d: &mut [Homogeneous; N]) -> Homogeneous {
+        for r in 1..=self.degree {
+            for j in (r..=self.degree).rev() {
+                d[j] = Homogeneous::lerp(&d[j - 1], &d[j], self.ratios[r][j]);
+            }
+        }
+        d[self.degree]
+    }
+}
 
 /// The de Boor recursion over the `degree + 1` window points `point(j)`
 /// (global index `base + j`), in a stack scratch sized for `degree`.
@@ -230,28 +251,11 @@ fn de_boor_window<const N: usize>(
     t: f64,
     point: impl Fn(usize) -> Homogeneous,
 ) -> Homogeneous {
-    let mut d = [Homogeneous {
-        wx: 0.0,
-        wy: 0.0,
-        wz: 0.0,
-        w: 0.0,
-    }; N];
+    let mut d = [Homogeneous::ZERO; N];
     for (j, slot) in d.iter_mut().take(degree + 1).enumerate() {
         *slot = point(j);
     }
-    for r in 1..=degree {
-        for j in (r..=degree).rev() {
-            let idx = base + j;
-            let denom = knots[idx + degree - r + 1] - knots[idx];
-            let alpha = if denom.abs() < 1e-30 {
-                0.0
-            } else {
-                (t - knots[idx]) / denom
-            };
-            d[j] = Homogeneous::lerp(&d[j - 1], &d[j], alpha);
-        }
-    }
-    d[degree]
+    DeBoorRatios::<N>::new(degree, knots, base + degree, t).blend(&mut d)
 }
 
 #[cfg(test)]

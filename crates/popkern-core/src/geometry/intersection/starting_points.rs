@@ -3,7 +3,7 @@
 use crate::geometry::Vec3;
 use crate::geometry::intersection::marching::{MarchSample, march_project};
 use crate::geometry::intersection::surface_subdivision::{
-    SurfacePatch, decompose_to_patches, refine_patch,
+    PatchTree, SurfacePatch, decompose_to_patches,
 };
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use crate::tolerance::Tolerance;
@@ -63,27 +63,23 @@ pub(crate) fn find_starting_points(
             }
         }
     };
-    let mut patches1 = decompose_to_patches(&nurbs1, u1_range, v1_range);
-    let mut patches2 = decompose_to_patches(&nurbs2, u2_range, v2_range);
-    rebox(&mut patches1, surface1);
-    rebox(&mut patches2, surface2);
+    let rebox1 = |ps: &mut [SurfacePatch]| rebox(ps, surface1);
+    let rebox2 = |ps: &mut [SurfacePatch]| rebox(ps, surface2);
+    let mut tree1 = PatchTree::new(decompose_to_patches(&nurbs1, u1_range, v1_range), &rebox1);
+    let mut tree2 = PatchTree::new(decompose_to_patches(&nurbs2, u2_range, v2_range), &rebox2);
 
     // Step 3 & 4: AABB culling with adaptive refinement.
     // We process a queue of (patch1, patch2, depth) pairs.
-    let mut candidate_pairs: Vec<(SurfacePatch, SurfacePatch)> = Vec::new();
-
-    let initial_pairs: Vec<(SurfacePatch, SurfacePatch, u32)> = patches1
-        .iter()
-        .flat_map(|p1| {
-            patches2.iter().filter_map(move |p2| {
-                if p1.bbox.overlaps(&p2.bbox, tolerance.linear()) {
-                    Some((p1.clone(), p2.clone(), 0u32))
-                } else {
-                    None
-                }
-            })
-        })
-        .collect();
+    let mut candidate_pairs: Vec<(usize, usize)> = Vec::new();
+    let (roots1, roots2) = (0..tree1.patches.len(), 0..tree2.patches.len());
+    let mut initial_pairs: Vec<(usize, usize, u32)> = Vec::new();
+    for i in roots1.clone() {
+        for j in roots2.clone() {
+            if tree1.meets(i, &tree2, j, tolerance) {
+                initial_pairs.push((i, j, 0));
+            }
+        }
+    }
 
     if seed_trace_enabled() {
         let hull = |ps: &[SurfacePatch]| -> (f64, f64) {
@@ -95,12 +91,12 @@ pub(crate) fn find_starting_points(
             }
             (lo, hi)
         };
-        let (a0, a1) = hull(&patches1);
-        let (b0, b1) = hull(&patches2);
+        let (a0, a1) = hull(&tree1.patches);
+        let (b0, b1) = hull(&tree2.patches);
         eprintln!(
             "  [seed] patches {}x{} initial overlapping pairs {} | x-hulls a[{a0:.3},{a1:.3}] b[{b0:.3},{b1:.3}]",
-            patches1.len(),
-            patches2.len(),
+            roots1.len(),
+            roots2.len(),
             initial_pairs.len()
         );
     }
@@ -114,27 +110,27 @@ pub(crate) fn find_starting_points(
     // diagnosed in stage 2b.55. The new values keep enough
     // candidate density to find every CAD intersection branch
     // while putting slow calls in the ~50 ms regime.
-    while let Some((patch1, patch2, depth)) = queue.pop() {
+    while let Some((i, j, depth)) = queue.pop() {
         // Defense-in-depth: cap total candidates to prevent OOM.
         if candidate_pairs.len() >= MAX_CANDIDATE_PAIRS {
             break;
         }
-        let diag = patch1.bbox.diagonal().max(patch2.bbox.diagonal());
+        let diag = tree1.patches[i]
+            .bbox
+            .diagonal()
+            .max(tree2.patches[j].bbox.diagonal());
         if depth < 4 && diag > 1000.0 * tolerance.linear() {
             // Refine both patches and re-cull sub-pairs.
-            let mut sub1 = refine_patch(&patch1);
-            let mut sub2 = refine_patch(&patch2);
-            rebox(&mut sub1, surface1);
-            rebox(&mut sub2, surface2);
-            for sp1 in &sub1 {
-                for sp2 in &sub2 {
-                    if sp1.bbox.overlaps(&sp2.bbox, tolerance.linear()) {
-                        queue.push((sp1.clone(), sp2.clone(), depth + 1));
+            let (sub1, sub2) = (tree1.quarters(i), tree2.quarters(j));
+            for a in sub1 {
+                for b in sub2.clone() {
+                    if tree1.meets(a, &tree2, b, tolerance) {
+                        queue.push((a, b, depth + 1));
                     }
                 }
             }
         } else {
-            candidate_pairs.push((patch1, patch2));
+            candidate_pairs.push((i, j));
         }
     }
 
@@ -152,7 +148,8 @@ pub(crate) fn find_starting_points(
     if seed_trace_enabled() {
         eprintln!("  [seed] candidates {}", candidate_pairs.len());
     }
-    for (patch1, patch2) in &candidate_pairs {
+    for &(i, j) in &candidate_pairs {
+        let (patch1, patch2) = (&tree1.patches[i], &tree2.patches[j]);
         // Use the midpoint of each patch as the initial guess.
         let u1_mid = (patch1.u_range.0 + patch1.u_range.1) / 2.0;
         let v1_mid = (patch1.v_range.0 + patch1.v_range.1) / 2.0;

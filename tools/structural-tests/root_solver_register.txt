@@ -8,7 +8,7 @@ popkern-core/src/geometry/edge_triple/analytic_trig_plane_cone_hyperbola.rs 1 a 
 popkern-blend/src/offset/self_intersect.rs 1 principal curvatures
 popkern-core/src/geometry/gregory/kp20_bi9_fair.rs 2 principal curvatures; an area from the first fundamental form
 popkern-core/src/geometry/gregory/kp20_paper_cap_fairest.rs 1 principal curvatures
-popkern-core/src/geometry/intersection/adaptive_step.rs 2 principal curvatures; the length of a difference of two vectors
+popkern-core/src/geometry/intersection/adaptive_step.rs 1 the length of a difference of two vectors
 popkern-core/src/healing/curvature/fundamental_forms.rs 2 principal curvatures; an area from the first fundamental form
 popkern-measure/src/face.rs 1 principal curvatures
 popkern-measure/src/surface_curvature.rs 1 principal curvatures

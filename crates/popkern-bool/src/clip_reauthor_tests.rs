@@ -53,3 +53,39 @@ fn a_piece_seventeen_samples_reproduce_keeps_seventeen() {
     .expect("fits");
     assert_eq!(fitted.control_points.len(), 17);
 }
+
+/// Two straight runs meeting at a right angle beside the end moved: the
+/// corner stays. Recorded failing state: the whole curve fitted again
+/// through its samples, the corner rounded off.
+#[test]
+fn a_moved_end_leaves_the_corner_beside_it() {
+    let line = |a: Point3, b: Point3, t: (f64, f64)| {
+        let at = |s: f64| a + (b - a) * s;
+        let points: Vec<Point3> = (0..4).map(|k| at(f64::from(k) / 3.0)).collect();
+        NurbsCurve {
+            degree: 3,
+            knots: vec![t.0, t.0, t.0, t.0, t.1, t.1, t.1, t.1],
+            control_points: points,
+            weights: vec![1.0; 4],
+        }
+    };
+    let corner = Point3::new(1.0, 0.0, 0.0);
+    let long = line(Point3::new(0.0, 0.0, 0.0), corner, (0.0, 0.99));
+    let short = line(corner, Point3::new(1.0, 0.013, 0.0), (0.99, 1.0));
+    let bent = long.concatenate_clamped(&short, 1e-12).expect("one curve");
+    let mut back = bent.clone();
+    back.control_points.reverse();
+    back.knots = bent.knots.iter().rev().map(|k| 1.0 - k).collect();
+    let same = |p: &Point3| *p;
+    for (curve, end) in [(bent, true), (back, false)] {
+        let to = Point3::new(1.001, 0.0132, 0.0);
+        let moved = reauthor_moved_end(&curve, end, to, &same, 1e-7).expect("fits");
+        assert_eq!(moved.parameter_range(), curve.parameter_range());
+        let (a, b) = moved.parameter_range();
+        let at_end = moved.point_at(if end { b } else { a });
+        assert!(at_end.distance_to(&to) < 1e-12);
+        let foot = moved.closest_point(&corner).expect("a foot");
+        let off = moved.point_at(foot).distance_to(&corner);
+        assert!(off < 1e-9, "the corner is {off:e} off");
+    }
+}

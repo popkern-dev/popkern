@@ -4,9 +4,11 @@
 
 use crate::error::CoreError;
 use crate::geometry::Point3;
+use crate::geometry::curve_account::{CurveAccount, CurveEnd};
 use crate::geometry::curve_on_surface::CurveOnSurface;
 use crate::geometry::fitting::fit_curve;
 use crate::geometry::intersection::marching::MarchSample;
+use crate::geometry::surface::SurfaceGeometry;
 
 /// Fit NURBS curves (3D + UV1 + UV2) to a sequence of march samples.
 ///
@@ -18,8 +20,9 @@ use crate::geometry::intersection::marching::MarchSample;
 /// their sub-tolerance fitted-curve gates (measured: the spiric
 /// dispatch pin declined to marching and emitted fragment chains).
 pub(crate) fn fit_march_samples(
+    surfaces: (&SurfaceGeometry, &SurfaceGeometry),
     samples: &[MarchSample],
-    is_closed: bool,
+    (is_closed, ends): (bool, [CurveEnd; 2]),
 ) -> Result<CurveOnSurface, CoreError> {
     if samples.len() < 2 {
         return Err(CoreError::PreconditionFailed(
@@ -68,7 +71,9 @@ pub(crate) fn fit_march_samples(
     // (13x worse, relative to the band, than the same part authored
     // at millimetre magnitudes).
     let pts_3d: Vec<Point3> = samples.iter().map(|s| s.point).collect();
-    let target = 1.0e-7 * total_length;
+    // Nor past the resolution: on a curve of metres that share is many
+    // tolerances (a circle of 1 m strayed 9e-8, its samples on it).
+    let target = (1.0e-7 * total_length).min(0.125 * crate::resolution::linear());
     let mut n_cp = (m / 5).clamp(degree + 1, m);
     let curve_3d = loop {
         use crate::geometry::curve::CurveEval as _;
@@ -113,7 +118,9 @@ pub(crate) fn fit_march_samples(
         curve_uv1,
         curve_uv2,
         is_closed,
-    })
+        account: CurveAccount::fitted(ends),
+    }
+    .measured(surfaces))
 }
 
 /// The samples less any coincident with the one before it (within
@@ -125,7 +132,7 @@ pub(crate) fn fit_march_samples(
 /// 5e-6 from the apex; PK-1292). Of a coincident pair the later is kept,
 /// but at the run's start the earlier (a seam-split segment ends on its
 /// pinned crossing, carrying that branch's chart coordinates, at both).
-fn distinct_samples(samples: &[MarchSample]) -> Vec<MarchSample> {
+pub(crate) fn distinct_samples(samples: &[MarchSample]) -> Vec<MarchSample> {
     let length: f64 = samples
         .windows(2)
         .map(|w| w[0].point.distance_to(&w[1].point))

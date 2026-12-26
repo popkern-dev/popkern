@@ -16,6 +16,26 @@ use popkern_core::topology::{BRep, FaceHandle};
 
 use crate::clip::face_vertex_positions;
 
+/// A plane's origin and axes, `None` for another surface: this file overlaps
+/// flat faces only.
+fn plane_frame(surface: &SurfaceGeometry) -> Option<(Point3, Vec3, Vec3)> {
+    match surface {
+        SurfaceGeometry::Plane {
+            origin,
+            u_axis,
+            v_axis,
+            ..
+        } => Some((*origin, *u_axis, *v_axis)),
+        SurfaceGeometry::Cylinder { .. }
+        | SurfaceGeometry::Cone { .. }
+        | SurfaceGeometry::Sphere { .. }
+        | SurfaceGeometry::Torus { .. }
+        | SurfaceGeometry::Nurbs(_)
+        | SurfaceGeometry::Gregory(_)
+        | SurfaceGeometry::PolyhedralSpline(_) => None,
+    }
+}
+
 /// Compute the overlap boundary curves between two coplanar faces.
 ///
 /// Returns intersection curves along the boundary of the overlap region.
@@ -40,19 +60,10 @@ pub fn compute_overlap_boundary(
     };
 
     // Only handle planar-planar for now
-    let (origin, u_axis, v_axis) = match surf_a {
-        SurfaceGeometry::Plane {
-            origin,
-            u_axis,
-            v_axis,
-            ..
-        } => (*origin, *u_axis, *v_axis),
-        _ => return Vec::new(),
-    };
-
-    if !matches!(surf_b, SurfaceGeometry::Plane { .. }) {
+    let (Some((origin, u_axis, v_axis)), Some(_)) = (plane_frame(surf_a), plane_frame(surf_b))
+    else {
         return Vec::new();
-    }
+    };
 
     // Project both face boundaries into the shared UV space
     let poly_a = project_face_to_uv(a, face_a, &origin, &u_axis, &v_axis);
@@ -200,6 +211,11 @@ fn make_line_curve_on_surface(
         curve_uv1: pcurve_a,
         curve_uv2: pcurve_b,
         is_closed: false,
+        account: popkern_core::geometry::curve_account::CurveAccount::shared(
+            popkern_core::geometry::curve_account::CurveMethod::OverlapBoundary,
+            surf_a,
+            surf_b,
+        ),
     })
 }
 

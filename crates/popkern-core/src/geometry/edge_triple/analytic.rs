@@ -189,7 +189,7 @@ fn dispatch_marching_inner(
         .intersections
         .iter()
         .filter_map(|i| match i {
-            SurfaceSurfaceIntersection::Curve(c) => Some(c),
+            SurfaceSurfaceIntersection::Curve(c) => Some(c.as_ref()),
             _ => None,
         })
         .collect();
@@ -202,18 +202,10 @@ fn dispatch_marching_inner(
     let chosen = curves[picked];
     let chosen_repaired = rebuild_consistent_cos(chosen, surf_a, surf_b, tol);
 
-    // `intersect_surfaces` doesn't expose its solver's residual /
-    // iteration count, so we tag with placeholder values. The
-    // returned triple's `quality.max_positional_residual` (set in
-    // `finalize_quality`) is the truthful tolerance metric.
     cos_to_triple(
         &chosen_repaired,
         anchors,
-        EdgeTripleProvenance::Marching {
-            residual: 0.0,
-            iterations: 0,
-            converged: true,
-        },
+        EdgeTripleProvenance::Solved(chosen_repaired.account),
         surf_a,
         surf_b,
         tol,
@@ -269,7 +261,7 @@ fn dispatch_analytic_inner(
         .intersections
         .iter()
         .filter_map(|i| match i {
-            SurfaceSurfaceIntersection::Curve(c) => Some(c),
+            SurfaceSurfaceIntersection::Curve(c) => Some(c.as_ref()),
             _ => None,
         })
         .collect();
@@ -480,11 +472,7 @@ pub(super) fn cos_to_triple_unanchored(
         t_end,
         topology,
         parameter_map: ParameterMap::SharedKnots,
-        provenance: EdgeTripleProvenance::Marching {
-            residual: 0.0,
-            iterations: 0,
-            converged: true,
-        },
+        provenance: EdgeTripleProvenance::Solved(cos.account),
         quality: EdgeTripleQuality::default(),
     }
 }

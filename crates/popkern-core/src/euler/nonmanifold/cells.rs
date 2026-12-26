@@ -108,15 +108,7 @@ impl BRep {
             .iter()
             .filter(|(h, s)| s.region == outside && !open.contains(h))
             .filter_map(|(shell, _)| {
-                let sides: Vec<(FaceHandle, f64)> = self
-                    .faces
-                    .iter()
-                    .filter_map(|(h, f)| match (f.back == shell, f.front == shell) {
-                        (true, false) => Some((h, 1.0)),
-                        (false, true) => Some((h, -1.0)),
-                        _ => None,
-                    })
-                    .collect();
+                let sides = self.shell_sides(shell);
                 let volume = self.enclosed_signed_volume(&sides)?;
                 let has_back = sides.iter().any(|s| s.1 > 0.0);
                 Some(Piece {
@@ -149,13 +141,15 @@ impl BRep {
         // them, never the cell on the far side of their own faces (a
         // cavity's material side and the void inside it share faces).
         for piece in pieces.iter().filter(|p| p.volume < 0.0) {
-            // The middle of two cavities touching along an edge is on the
-            // edge; a point of one of their faces is clear of it.
-            let inside = piece.sides.iter().map(|s| s.0);
-            let points: Vec<Point3> = self
-                .piece_point(piece)
-                .into_iter()
-                .chain(inside.filter_map(|f| self.face_interior_sample(f)))
+            // Points of the piece itself, faces' insides before their
+            // edges, which a neighbour may share: its middle is no point of
+            // it (a ring's is in its hole, where a cone's tip stood that
+            // touched it, and the ring's outside became the cone's
+            // material: corpus CT-E 5852).
+            let faces = || piece.sides.iter().map(|s| s.0);
+            let points: Vec<Point3> = faces()
+                .filter_map(|f| self.face_interior_sample(f))
+                .chain(faces().flat_map(|f| self.face_boundary_sample_points(f, 2)))
                 .collect();
             let own: std::collections::BTreeSet<FaceHandle> =
                 piece.sides.iter().map(|s| s.0).collect();
@@ -193,15 +187,7 @@ impl BRep {
             .filter(|&(r, _)| r != self.outside)
             .filter_map(|(region, data)| {
                 let shell = data.shell;
-                let sides: Vec<(FaceHandle, f64)> = self
-                    .faces
-                    .iter()
-                    .filter_map(|(h, f)| match (f.back == shell, f.front == shell) {
-                        (true, false) => Some((h, 1.0)),
-                        (false, true) => Some((h, -1.0)),
-                        _ => None,
-                    })
-                    .collect();
+                let sides = self.shell_sides(shell);
                 let volume = self.enclosed_signed_volume(&sides)?;
                 Some(HostCell {
                     region,
@@ -243,23 +229,5 @@ impl BRep {
             return wires;
         }
         data.acorn.and_then(at).into_iter().collect()
-    }
-
-    /// A point inside the volume `piece` bounds: the mean of its faces'
-    /// boundary samples (a closed surface's samples average to a point
-    /// it encloses when the surface is not far from convex).
-    fn piece_point(&self, piece: &Piece) -> Option<Point3> {
-        let pts: Vec<Point3> = piece
-            .sides
-            .iter()
-            .flat_map(|&(f, _)| self.face_boundary_sample_points(f, 2))
-            .collect();
-        if pts.is_empty() {
-            return None;
-        }
-        let n = pts.len() as f64;
-        Some(pts.iter().fold(Point3::new(0.0, 0.0, 0.0), |a, p| {
-            Point3::new(a.x + p.x / n, a.y + p.y / n, a.z + p.z / n)
-        }))
     }
 }

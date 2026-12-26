@@ -244,6 +244,34 @@ fn interpolation_runs_through_the_pole_and_across_the_cut() {
     assert!(p.distance_to(&s.point_at(0.0, 1.5)) < 1e-12, "{uv:?}");
 }
 
+/// Two points about a cone's apex meet over their chord, not on a generator
+/// between theirs. Recorded failing state: half the far point's distance off
+/// the chord, and a mesh refined there spent its whole budget folding (corpus
+/// PC-K 5160).
+#[test]
+fn interpolation_beside_an_apex_stays_over_the_chord() {
+    use super::ops::interpolate;
+    let s = SurfaceGeometry::Cone {
+        apex: Point3::new(0.3, -0.2, 0.1),
+        axis: Vec3::new(0.0, 0.6, 0.8),
+        half_angle: 0.46,
+    };
+    let d = ChartDescriptor::of(&s, &Tolerance::default());
+    let at = |uv: (f64, f64)| (uv, s.point_at(uv.0, uv.1));
+    let near = at((0.4, 1e-4));
+    for turn in [2.9, 3.0, -2.8] {
+        let far = at((0.4 + turn, 0.6));
+        let (uv, p) = interpolate(&d, &s, near, far, 0.5).expect("a chart");
+        let middle = near.1 + (far.1 - near.1) * 0.5;
+        assert!(p.distance_to(&middle) < 1e-3, "{turn}: {uv:?}");
+        assert!((uv.0 - far.0.0).abs() < 1e-3, "{turn}: {uv:?}");
+    }
+    // Well away from it the face chart's midpoint stands.
+    let (a, b) = (at((0.4, 0.5)), at((0.7, 0.6)));
+    let (uv, _) = interpolate(&d, &s, a, b, 0.5).expect("face chart");
+    assert!((uv.0 - 0.55).abs() < 1e-15 && (uv.1 - 0.55).abs() < 1e-15);
+}
+
 /// A sphere's cap rows sit where the normal has turned 45°: colatitude
 /// π/4 about the north pole and 3π/4 about the south.
 #[test]

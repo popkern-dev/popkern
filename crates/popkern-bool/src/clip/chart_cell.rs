@@ -234,6 +234,8 @@ pub(crate) fn cell_windows(
         .map(|i| t0 + (t1 - t0) * (i as f64) / (n as f64))
         .collect();
     let nudges = chart_cell_riding::riding_nudges(cell, curve_uv, &ts);
+    let (ts, nudges) = chart_cell_between::with_hidden_crossings(cell, curve_uv, &ts, &nudges);
+    let n = ts.len() - 1;
     let at = |t: f64, nudge: Option<(f64, f64)>| {
         let q = curve_uv.point_at(t);
         let (du, dv) = nudge.unwrap_or((0.0, 0.0));
@@ -350,6 +352,8 @@ pub(crate) fn cell_clip(
 mod chart_cell_crossings;
 pub(crate) use chart_cell_crossings::cell_crossings;
 
+#[path = "chart_cell_between.rs"]
+mod chart_cell_between;
 #[path = "chart_cell_lens.rs"]
 mod chart_cell_lens;
 #[path = "chart_cell_riding.rs"]

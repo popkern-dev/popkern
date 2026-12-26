@@ -21,11 +21,10 @@
 //! already splits its records.
 
 use popkern_core::geometry::curve::CurveEval;
-use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::topology::{BRep, FaceHandle};
 
 use crate::clip::clip_curve_to_crossings;
-use crate::intersect::{EndpointBoundaryType, IntersectionRecord};
+use crate::intersect::IntersectionRecord;
 
 /// Samples per record when looking for lattice crossings.
 const CROSSING_SAMPLES: usize = 64;
@@ -44,7 +43,7 @@ struct PartialSeam {
 fn partial_seam(brep: &BRep, face: FaceHandle) -> Option<PartialSeam> {
     let f = brep.faces.get(face)?;
     let surface = &f.surface.as_ref()?.geometry;
-    if matches!(surface, SurfaceGeometry::Nurbs(_)) {
+    if surface.is_free_form() {
         return None;
     }
     let period = popkern_core::geometry::chart::ChartDescriptor::evaluation_periods_of(surface).0?;
@@ -165,22 +164,16 @@ pub(crate) fn split_records_at_band_lattice(
         cuts.push(t1);
         let pieces: Option<Vec<IntersectionRecord>> = cuts
             .windows(2)
-            .enumerate()
-            .map(|(i, w)| {
+            .map(|w| {
                 let curve = popkern_core::geometry::curve_on_surface::CurveOnSurface {
                     curve_3d: clip_curve_to_crossings(&record.curve.curve_3d, w[0], w[1])?,
                     curve_uv1: clip_curve_to_crossings(&record.curve.curve_uv1, w[0], w[1])?,
                     curve_uv2: clip_curve_to_crossings(&record.curve.curve_uv2, w[0], w[1])?,
                     is_closed: false,
+                    account: record.curve.account_between(w[0], w[1]),
                 };
                 let mut piece = record.clone();
                 piece.curve = curve;
-                if i > 0 {
-                    piece.start_boundary = EndpointBoundaryType::Interior;
-                }
-                if i + 2 < cuts.len() {
-                    piece.end_boundary = EndpointBoundaryType::Interior;
-                }
                 Some(piece)
             })
             .collect();

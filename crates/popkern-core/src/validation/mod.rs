@@ -19,6 +19,7 @@ pub use material_sense::MaterialSense;
 mod face_trim_query;
 mod face_uv_window;
 pub use face_trim_query::{FacePointContainment, FaceUvContainment};
+mod enclosed_sense;
 mod region;
 mod region_sense;
 mod ring_order;
@@ -49,7 +50,6 @@ mod pcurve_presence;
 mod winding_honesty;
 mod winding_honesty_among;
 mod winding_number;
-mod winding_seam_foot;
 mod winding_singular_witness;
 
 pub use canonical_forward::{CanonicalForwardState, CanonicalForwardVerdict};

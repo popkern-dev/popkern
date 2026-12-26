@@ -28,6 +28,7 @@ pub mod import;
 pub mod import_general;
 pub(crate) mod import_missing_seam;
 pub(crate) mod import_precision;
+pub(crate) mod import_ring_seam;
 pub(crate) mod import_singular_split;
 pub(crate) mod import_uncertainty;
 pub(crate) mod import_whole_surface;

@@ -27,6 +27,20 @@ pub struct LineSegmentParams {
 }
 
 impl CurveGeometry {
+    /// Whether the curve is stored as a straight line: two points of it say
+    /// all of it.
+    pub fn is_line(&self) -> bool {
+        match self {
+            CurveGeometry::Line { .. } => true,
+            CurveGeometry::Circle { .. }
+            | CurveGeometry::Arc { .. }
+            | CurveGeometry::Ellipse { .. }
+            | CurveGeometry::Parabola { .. }
+            | CurveGeometry::Hyperbola { .. }
+            | CurveGeometry::Nurbs(_) => false,
+        }
+    }
+
     /// The declared angular span `(start_angle, end_angle)` of an Arc
     /// or Ellipse; `None` for curves without one.
     pub fn angular_span(&self) -> Option<(f64, f64)> {
@@ -41,7 +55,11 @@ impl CurveGeometry {
                 end_angle,
                 ..
             } => Some((*start_angle, *end_angle)),
-            _ => None,
+            CurveGeometry::Line { .. }
+            | CurveGeometry::Circle { .. }
+            | CurveGeometry::Parabola { .. }
+            | CurveGeometry::Hyperbola { .. }
+            | CurveGeometry::Nurbs(_) => None,
         }
     }
 
@@ -53,18 +71,22 @@ impl CurveGeometry {
     pub fn spanning(&self, window: (f64, f64)) -> CurveGeometry {
         let (lo, hi) = (window.0.min(window.1), window.0.max(window.1));
         let mut out = self.clone();
-        if let CurveGeometry::Arc {
-            start_angle,
-            end_angle,
-            ..
-        }
-        | CurveGeometry::Ellipse {
-            start_angle,
-            end_angle,
-            ..
-        } = &mut out
-        {
-            (*start_angle, *end_angle) = (lo, hi);
+        match &mut out {
+            CurveGeometry::Arc {
+                start_angle,
+                end_angle,
+                ..
+            }
+            | CurveGeometry::Ellipse {
+                start_angle,
+                end_angle,
+                ..
+            } => (*start_angle, *end_angle) = (lo, hi),
+            CurveGeometry::Line { .. }
+            | CurveGeometry::Circle { .. }
+            | CurveGeometry::Parabola { .. }
+            | CurveGeometry::Hyperbola { .. }
+            | CurveGeometry::Nurbs(_) => {}
         }
         out
     }

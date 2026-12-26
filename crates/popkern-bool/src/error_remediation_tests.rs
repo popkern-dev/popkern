@@ -10,6 +10,15 @@ use popkern_core::{
 
 use crate::error::{BoolError, BoolOperation};
 
+/// A pair of faces the solver gave up on.
+fn pair_failed() -> BoolError {
+    BoolError::IntersectionFailed {
+        face_a: FaceHandle::default(),
+        face_b: FaceHandle::default(),
+        reason: Box::new(popkern_core::error::CoreError::TooManyIntersectionCurves { limit: 7 }),
+    }
+}
+
 /// Translate all vertices and geometry of a BRep by a vector offset.
 fn translate(mut brep: BRep, offset: Vec3) -> BRep {
     use popkern_core::geometry::{curve::CurveGeometry, surface::SurfaceGeometry};
@@ -44,7 +53,7 @@ fn every_bool_error_variant_has_a_remediation_hint() {
     // actionable remediation data.
     let variants = vec![
         BoolError::NoIntersection,
-        BoolError::IntersectionFailed("solver failed".into()),
+        pair_failed(),
         BoolError::SplitFailed {
             face: FaceHandle::default(),
             reason: "test".into(),
@@ -135,7 +144,7 @@ fn fill_missing_remediations_populates_error_entries() {
     use crate::error::{BoolDiagnostics, DiagnosticEntry, Severity, Stage};
 
     let mut diag = BoolDiagnostics {
-        error: Some(BoolError::IntersectionFailed("test".into())),
+        error: Some(pair_failed()),
         failed_stage: Some(Stage::Intersection),
         entries: vec![
             DiagnosticEntry {
@@ -235,8 +244,7 @@ fn context_aware_hint_avoids_perturbation_loop() {
         tolerance: None,
         perturbation_attempted: true,
     };
-    let hint =
-        BoolError::IntersectionFailed("solver stuck".into()).remediation_hint_with_context(&ctx);
+    let hint = pair_failed().remediation_hint_with_context(&ctx);
     assert_eq!(hint.action, RemediationAction::IncreaseTolerance);
     assert!(
         !hint.rationale.contains("boolean_with_perturbation"),
@@ -249,8 +257,7 @@ fn context_aware_hint_suggests_perturbation_when_untried() {
     use crate::error::{RemediationAction, RemediationContext};
 
     let ctx = RemediationContext::default();
-    let hint =
-        BoolError::IntersectionFailed("solver stuck".into()).remediation_hint_with_context(&ctx);
+    let hint = pair_failed().remediation_hint_with_context(&ctx);
     assert_eq!(hint.action, RemediationAction::RetryWithPerturbation);
 }
 

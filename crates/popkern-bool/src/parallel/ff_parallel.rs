@@ -11,6 +11,7 @@
 //! no interior mutability), so sharing both solids across threads is
 //! sound without locks.
 
+use popkern_core::error::CoreError;
 use popkern_core::geometry::intersection::surface_surface_typed::{
     ContactSearchPolicy, TypedIntersectionOptions, TypedSurfaceIntersection,
     intersect_surfaces_typed_with,
@@ -72,8 +73,8 @@ pub(crate) struct PairFailure {
     pub face_a: FaceHandle,
     /// Face from solid B.
     pub face_b: FaceHandle,
-    /// The intersection solver's error message.
-    pub message: String,
+    /// What the intersection solver answered.
+    pub reason: CoreError,
     /// 3D proxy for where the solver gave up.
     pub location: popkern_core::geometry::Point3,
 }
@@ -84,17 +85,18 @@ impl PairFailure {
     /// candidate order), exactly as the sequential loop reported them.
     pub(crate) fn into_diagnostics(self, records: Vec<IntersectionRecord>) -> BoolDiagnostics {
         BoolDiagnostics {
-            error: Some(BoolError::IntersectionFailed(format!(
-                "face_a={:?} face_b={:?}: {}",
-                self.face_a, self.face_b, self.message
-            ))),
+            error: Some(BoolError::IntersectionFailed {
+                face_a: self.face_a,
+                face_b: self.face_b,
+                reason: Box::new(self.reason.clone()),
+            }),
             intersection_curves: records.into_iter().map(|r| r.curve).collect(),
             face_classifications: Vec::new(),
             failed_stage: Some(Stage::Intersection),
             entries: vec![crate::error::DiagnosticEntry {
                 severity: crate::error::Severity::Error,
                 phase: Stage::Intersection,
-                message: format!("Surface intersection failed: {}", self.message),
+                message: format!("Surface intersection failed: {}", self.reason),
                 entities: vec![crate::error::EntityRef::FacePair(self.face_a, self.face_b)],
                 location: Some(self.location),
                 measured_value: None,
@@ -197,10 +199,9 @@ pub(crate) fn process_pairs(
                 contacts,
             },
         )
-        .map_err(|e| e.to_string())
     };
     let solve_clock = popkern_core::time::Stopwatch::start();
-    let typed: Vec<Result<TypedSurfaceIntersection, String>> = {
+    let typed: Vec<Result<TypedSurfaceIntersection, CoreError>> = {
         #[cfg(feature = "parallel")]
         {
             if !trace.any() {
@@ -232,7 +233,7 @@ pub(crate) fn process_pairs(
         })
         .unzip();
     let ssi: Vec<
-        Result<popkern_core::geometry::intersection::SurfaceSurfaceIntersectionResult, String>,
+        Result<popkern_core::geometry::intersection::SurfaceSurfaceIntersectionResult, CoreError>,
     > = ssi;
     let contacts = ff_parallel_contacts::discover(
         (tasks, &unique_of_task),
@@ -252,7 +253,7 @@ pub(crate) fn process_pairs(
         };
         let task = &tasks[ti];
         match &ssi[ui] {
-            Err(message) => {
+            Err(reason) => {
                 // §13.1: report a 3D location for the failure. The
                 // midpoint of face_a's bounded UV range is the closest
                 // cheap proxy for "where" the solver gave up.
@@ -261,7 +262,7 @@ pub(crate) fn process_pairs(
                 Err(PairFailure {
                     face_a: task.face_a,
                     face_b: task.face_b,
-                    message: message.clone(),
+                    reason: reason.clone(),
                     location: inp.surf_a.point_at(u_mid, v_mid),
                 })
             }

@@ -9,8 +9,8 @@
 //!   polar-NURBS run — enabling Gregory must not shift body area
 //!   significantly.
 //!
-//! The Gregory face_area branch uses native 8×8 Gauss-Legendre
-//! quadrature on the UV rectangle rather than tessellation.
+//! A Gregory face's area is integrated over its trims rather than its
+//! tessellation.
 
 use popkern_blend::{FilletOptions, FilletRadius, FilletSpec, fillet_edges};
 use popkern_core::geometry::surface::SurfaceGeometry;
@@ -64,8 +64,7 @@ fn first_measurable_non_plane_face(brep: &BRep) -> Option<FaceHandle> {
 }
 
 /// Every Gregory face on a filleted BRep returns a positive, finite
-/// area from `face_area`. Exercises the native Gauss-Legendre
-/// quadrature branch (`SurfaceGeometry::Gregory` arm of `face_area`).
+/// area from `face_area`. Exercises the free-form arm of `face_area`.
 #[test]
 fn gregory_faces_return_positive_finite_area() {
     let brep = mixed_radius_cube_with_flag(true);
@@ -180,6 +179,29 @@ fn min_distance_to_gregory_face_is_finite_and_tight() {
         assert!(
             d > 0.3,
             "probe vertex on the far face should be >0.3 from a Gregory corner patch; got {d}"
+        );
+    }
+}
+
+/// A body's volume is the same wherever it stands. A corner patch's term
+/// about the origin grows with its distance from it, and an integral that
+/// is not exact grows its error with it. Recorded failing state, over the
+/// measuring mesh's triangles: 3.2e-9. What is left, 1e-10, is the seams'
+/// own gap, within the kernel's resolution.
+#[test]
+fn a_rounded_corner_measures_the_same_wherever_it_stands() {
+    use popkern_core::geometry::Transform3;
+    let body = mixed_radius_cube_with_flag(true);
+    assert!(!concrete_gregory_faces(&body).is_empty());
+    let here = body_volume(&body).expect("volume");
+    for (x, y, z) in [(3.0, -2.0, 1.0), (-0.5, -0.5, -0.5), (0.0, 7.0, 0.3)] {
+        let moved = body
+            .transform(&Transform3::translation(x, y, z))
+            .expect("moved");
+        let there = body_volume(&moved).expect("volume");
+        assert!(
+            (there - here).abs() < 5e-10,
+            "{here} here, {there} at ({x}, {y}, {z})"
         );
     }
 }

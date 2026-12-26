@@ -23,8 +23,9 @@ mod self_intersection_uv_polygon;
 #[path = "self_intersection_uv_row_runs.rs"]
 mod self_intersection_uv_row_runs;
 pub use interior_overlap_samples::InteriorOverlapSample;
+pub(in crate::validation) use self_intersection_uv_containment::chart_periods;
 pub(in crate::validation) use self_intersection_uv_containment::{
-    TrimContainment as TrimContainmentForSense, UvPoint as UvPointForSense,
+    Periods, TrimContainment as TrimContainmentForSense, UvPoint as UvPointForSense,
     point_in_uv_loop_periodic as uv_loop_containment,
 };
 pub(in crate::validation) use self_intersection_uv_polygon::Refine as OutlineRefine;
@@ -398,10 +399,9 @@ impl BRep {
     ) -> Option<TrimContainment> {
         let face = self.faces.get(face_handle)?;
 
-        let (periodic_u, periodic_v) = surface.is_periodic();
+        let periods = chart_periods(surface);
         let outer = self.loop_uv_polygon(face.outer_loop, surface, query)?;
-        let mut containment =
-            point_in_uv_loop_periodic(query, &outer, param_tol, periodic_u, periodic_v);
+        let mut containment = point_in_uv_loop_periodic(query, &outer, param_tol, periods);
         if containment == TrimContainment::Outside {
             return Some(TrimContainment::Outside);
         }
@@ -424,7 +424,7 @@ impl BRep {
                 );
             }
             if let Some(inner) = inner_polygon {
-                match point_in_uv_loop_periodic(query, &inner, param_tol, periodic_u, periodic_v) {
+                match point_in_uv_loop_periodic(query, &inner, param_tol, periods) {
                     TrimContainment::Interior => return Some(TrimContainment::Outside),
                     TrimContainment::Boundary => containment = TrimContainment::Boundary,
                     TrimContainment::Outside => {}
