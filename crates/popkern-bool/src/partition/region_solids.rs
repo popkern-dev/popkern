@@ -156,10 +156,10 @@ impl Partition {
         let mut carried = crate::serve_region::Carried::default();
         let body = crate::cellular::assemble::cellular_assemble(
             &self.built.graph,
-            &self.built.fragments,
+            (&self.built.fragments, &self.built.links),
             &selections,
             &operands,
-            self.tolerance,
+            true,
             &mut carried,
             Default::default(),
             None,

@@ -15,6 +15,7 @@
 
 pub(crate) mod assemble;
 pub(crate) mod assemble_cleanup;
+mod assemble_curve_adopt;
 pub(crate) mod assemble_edge_geometry;
 mod assemble_far_carry;
 pub(crate) mod assemble_origins;
@@ -24,6 +25,7 @@ pub mod boolean;
 pub mod cell;
 pub(crate) mod classify_fragments;
 mod classify_witness;
+mod edge_sides;
 pub(crate) mod fragment_classify_one;
 mod fragment_far;
 pub(crate) mod fragment_interior;

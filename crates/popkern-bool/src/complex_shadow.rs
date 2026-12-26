@@ -93,6 +93,12 @@ pub(crate) fn shadow_enabled() -> bool {
     std::env::var_os("POPKERN_COMPLEX_SHADOW").is_some_and(|v| v == "1")
 }
 
+/// Record that a repair of the assembled result edited it. A result whose
+/// matched pairs were all kept needs none.
+pub(crate) fn result_repaired(pass: &'static str, count: usize) {
+    subsumed_pass_fired(pass, count, 0.0);
+}
+
 /// Record that a pass the vertex table's resolution subsumes changed
 /// something (`count` edits, the largest `moved` distance): plan §4.3a
 /// retires each only when its counter reads 0 over the suite.

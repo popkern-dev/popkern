@@ -183,18 +183,13 @@ pub(crate) fn finish(
     super::helpers_pcurve_coherence::normalize_output_loop_charts(&mut result);
 
     let region = crate::serve_region::ServeRegion::of(&result, carried);
-    gate.edited(super::helpers::pre_check_retire_and_empty_gate(
-        &mut result,
-        certify_empty,
-        tolerance,
-        &region,
-    )?);
     // A certified empty result (the gate above declines the rest) is
     // served as a bare `BRep::new`, like every other empty path — not
     // as the builder's solid and shell with nothing in them (a
     // line-contact intersection served one shell of zero faces,
     // PK-966).
     if result.faces.is_empty() {
+        certify_empty()?;
         return Ok(BRep::new());
     }
 
@@ -233,7 +228,6 @@ pub(crate) fn finish(
         return Err(BoolError::ValidationFailed(pc_errors.join("; ")));
     }
     run_output_postprocess(&mut result, tolerance, gate, region, carried);
-    super::postprocess::decline_on_unrepairable_stubs(&mut result, tolerance)?;
     crate::postprocess::curveless_edge::repair_or_decline_curveless_edges(&mut result, tolerance)?;
 
     // Pcurve COHERENCE sweep for doubly-periodic (torus) faces —

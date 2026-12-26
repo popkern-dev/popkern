@@ -9,6 +9,7 @@
 
 use super::classify::{SheetOperationKind, classify_sheet_operation};
 use super::detect::is_sheet_body;
+use popkern_core::error::CoreError;
 use popkern_core::topology::BRep;
 
 /// Result of a [`boolean_with_sheets`] call.
@@ -150,12 +151,8 @@ pub fn boolean_with_sheets(
             //
             // 3. Structurally concatenate via `combine_breps`.
             //
-            // 4. Run `weld_coincident_vertices` so the duplicated
-            //    crossing vertices collapse into a single canonical
-            //    representative per position. Edges along the
-            //    crossing remain as separate BRep edges sharing
-            //    endpoints — a valid non-manifold representation in
-            //    popkern's 2-half-edge-per-edge model.
+            // 4. Glue the vertices and edges the two sheets share along
+            //    the crossing (`BRep::glue_coincident`).
             //
             // For the fully-disjoint fast path we still skip imprint
             // entirely and go straight to concat + weld, because
@@ -187,17 +184,8 @@ pub fn boolean_with_sheets(
             // curve is typically preserved unchanged, so the handles
             // still line up. (Worst case the dedupe is a no-op; the
             // later weld still removes any duplicate vertices.)
-            use popkern_math::hash::FastHashSet as HashSet;
-            let coincident_b_faces: HashSet<popkern_core::topology::FaceHandle> = coincidence
-                .face_overlaps
-                .iter()
-                .map(|fo| fo.face_b)
-                .collect();
-
-            let mut b_ready = b_prepared;
-            if !coincident_b_faces.is_empty() {
-                super::dedupe::drop_faces_and_prune(&mut b_ready, &coincident_b_faces);
-            }
+            let coincident_b_faces = coincidence.face_overlaps.iter().map(|o| o.face_b);
+            let b_ready = super::trim::without_faces(b_prepared, &coincident_b_faces.collect())?;
 
             let steps = [a_prepared.step(), b_ready.step()];
             let mut combined = crate::operation::helpers::combine_breps(a_prepared, b_ready)?;
@@ -210,8 +198,9 @@ pub fn boolean_with_sheets(
                     combined.also_piece_of(o.face_a, b.source(o.face_b));
                 }
             }
-            super::weld::weld_coincident_vertices(&mut combined, &tol);
-            super::weld::weld_coincident_edges(&mut combined);
+            // The sheets meet along edges both now have: one edge each, its
+            // faces in radial order round it.
+            combined.glue_coincident().map_err(CoreError::from)?;
             Ok(SheetBooleanResult::OpenShell(combined))
         }
         SheetOperationKind::SheetMinusSolid => super::ladder::climb(kind, a, b, (a, b), &tol),

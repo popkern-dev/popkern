@@ -186,10 +186,10 @@ impl Partition {
         let mut carried = crate::serve_region::Carried::default();
         let body = crate::cellular::assemble::cellular_assemble(
             &self.built.graph,
-            &self.built.fragments,
+            (&self.built.fragments, &self.built.links),
             &selection.selections,
             &operands,
-            self.tolerance,
+            false,
             &mut carried,
             Default::default(),
             plan.as_ref(),
@@ -281,10 +281,10 @@ impl Partition {
         let mut carried = crate::serve_region::Carried::default();
         let mut out = crate::cellular::assemble::cellular_assemble(
             &self.built.graph,
-            &self.built.fragments,
+            (&self.built.fragments, &self.built.links),
             &selection.selections,
             &operands,
-            self.tolerance,
+            false,
             &mut carried,
             Default::default(),
             None,

@@ -6,7 +6,8 @@
 //! outside fragments as an open-shell appendage.
 
 use crate::error::BoolError;
-use popkern_core::topology::BRep;
+use popkern_core::topology::{BRep, FaceHandle};
+use std::collections::BTreeSet;
 
 /// Which half of the sheet to keep when trimming against a solid.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -20,9 +21,9 @@ pub(super) enum KeepSide {
 /// Trim a sheet body to the portion on the requested side of `solid`.
 ///
 /// Walks every face of the (already-imprinted) sheet, takes a point
-/// inside it, and tests it via point-in-solid against the solid. Faces whose classification does not match `keep` are
-/// removed from the sheet via slotmap delete; orphaned edges and
-/// vertices are pruned afterwards.
+/// inside it, and tests it via point-in-solid against the solid. Faces
+/// whose classification does not match `keep` are taken off the sheet, with
+/// the edges and vertices only they had.
 ///
 /// The result is an open-shell BRep — possibly with multiple
 /// disconnected components — containing only the surviving fragments.
@@ -35,21 +36,19 @@ pub(super) enum KeepSide {
 /// [`BoolError::MembershipUndecided`] where nothing says whether the solid
 /// holds a piece.
 pub(super) fn trim_sheet(
-    mut sheet: BRep,
+    sheet: BRep,
     solid: &BRep,
     _tolerance: &popkern_core::tolerance::Tolerance,
     keep: KeepSide,
 ) -> Result<BRep, BoolError> {
     use crate::error::PointClassification;
     use crate::point_in_solid;
-    use popkern_core::topology::FaceHandle;
-    use popkern_math::hash::FastHashSet as HashSet;
 
     let solid_aabbs = crate::intersect::compute_face_aabbs(solid);
 
     // Classify every sheet face as inside / outside / on and collect the
     // ones to remove.
-    let mut faces_to_remove: HashSet<FaceHandle> = HashSet::default();
+    let mut faces_to_remove = BTreeSet::new();
     for fh in sheet.faces.keys() {
         // At a point inside the piece: the middle of its corners may lie
         // in a hole of it, off a curved one, or on a round one's rim.
@@ -74,7 +73,30 @@ pub(super) fn trim_sheet(
         }
     }
 
-    super::dedupe::drop_faces_and_prune(&mut sheet, &faces_to_remove);
+    without_faces(sheet, &faces_to_remove)
+}
+
+/// `sheet` without `faces`, its new boundary where they met the rest, and
+/// empty when they were all it had. Faces it does not have are passed over.
+///
+/// # Errors
+///
+/// The removal's own refusal ([`BRep::remove_face_region_to_boundary`]).
+pub(super) fn without_faces(
+    mut sheet: BRep,
+    faces: &BTreeSet<FaceHandle>,
+) -> Result<BRep, BoolError> {
+    let gone: BTreeSet<FaceHandle> = faces
+        .iter()
+        .copied()
+        .filter(|&f| sheet.faces.contains_key(f))
+        .collect();
+    if gone.len() == sheet.faces.len() {
+        return Ok(BRep::new());
+    }
+    if !gone.is_empty() {
+        sheet.remove_face_region_to_boundary(&gone)?;
+    }
     Ok(sheet)
 }
 

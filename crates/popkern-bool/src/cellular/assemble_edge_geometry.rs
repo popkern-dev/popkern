@@ -8,6 +8,7 @@ use popkern_core::{
     topology::EdgeHandle,
 };
 
+use crate::complex::links::Links;
 use crate::merge::graph::IntersectionGraph;
 
 /// Attach curve geometry to a freshly created edge.
@@ -114,7 +115,7 @@ pub(super) fn attach_edge_curve(
                 std::mem::swap(&mut rev.t_start, &mut rev.t_end);
                 Some(rev)
             } else {
-                crate::merge::assemble::subrange_healed_curve(c, &p_start, &p_end)
+                super::assemble_curve_adopt::subrange_healed_curve(c, &p_start, &p_end)
             }
         });
         if let Some(curve) = adopted {
@@ -280,33 +281,6 @@ pub(super) fn install_fragment_pcurve(
     }
 }
 
-/// Whether the graph edge `key` is degenerate: coincident endpoint
-/// nodes and no curve with real extent on either half (a genuine closed
-/// rim carries its circle; a stub's curve stays at the point).
-pub(super) fn is_degenerate_key(graph: &IntersectionGraph, key: usize) -> bool {
-    let na = graph.half_edges[key].origin;
-    let nb = graph.half_edges[graph.half_edges[key].twin].origin;
-    if graph.nodes[na]
-        .position
-        .distance_to(&graph.nodes[nb].position)
-        >= 1.0e-9
-    {
-        return false;
-    }
-    let curve = graph.half_edges[key]
-        .curve
-        .as_ref()
-        .or_else(|| graph.half_edges[graph.half_edges[key].twin].curve.as_ref());
-    match curve {
-        None => true,
-        Some(c) => {
-            use popkern_core::geometry::curve::CurveEval;
-            let pm = c.geometry.point_at(0.5 * (c.t_start + c.t_end));
-            pm.distance_to(&graph.nodes[na].position) < (1.0e-9 * popkern_core::tuned_scale())
-        }
-    }
-}
-
 /// Whether `ring` (graph half-edges) uses each of its result edges once
 /// in each direction, through the edges they map to (`edge_he_map`, after
 /// coincident spans share one edge): a ring running out and back
@@ -318,30 +292,11 @@ pub(super) fn is_degenerate_key(graph: &IntersectionGraph, key: usize) -> bool {
 /// cone's seam from the crossing). At the resolution the sliver is one
 /// place (PK-1131), and the fragments on either side meet across the
 /// edge.
-fn ring_runs_out_and_back(
-    graph: &IntersectionGraph,
-    edge_he_map: &popkern_math::hash::FastHashMap<
-        usize,
-        (
-            popkern_core::topology::HalfEdgeHandle,
-            popkern_core::topology::HalfEdgeHandle,
-        ),
-    >,
-    ring: &[usize],
-) -> bool {
-    let mut uses: popkern_math::hash::FastHashMap<popkern_core::topology::HalfEdgeHandle, i32> =
-        popkern_math::hash::FastHashMap::default();
-    for &ghe in ring {
-        let twin = graph.half_edges[ghe].twin;
-        let key = ghe.min(twin);
-        if is_degenerate_key(graph, key) {
-            continue;
-        }
-        let Some(&(fwd, _)) = edge_he_map.get(&key) else {
-            return false;
-        };
+fn ring_runs_out_and_back(graph: &IntersectionGraph, links: &Links, ring: &[usize]) -> bool {
+    let mut uses: popkern_math::hash::FastHashMap<usize, i32> = Default::default();
+    for (edge, along) in ring.iter().filter_map(|&h| links.edge(graph, h)) {
         // The edge's two directions count against each other.
-        *uses.entry(fwd).or_insert(0) += if ghe == key { 1 } else { -1 };
+        *uses.entry(edge).or_insert(0) += if along { 1 } else { -1 };
     }
     !uses.is_empty() && uses.values().all(|&n| n == 0)
 }
@@ -350,17 +305,11 @@ fn ring_runs_out_and_back(
 /// and back (`ring_runs_out_and_back`): such a fragment is retired.
 pub(super) fn encloses_nothing(
     graph: &IntersectionGraph,
-    edge_he_map: &popkern_math::hash::FastHashMap<
-        usize,
-        (
-            popkern_core::topology::HalfEdgeHandle,
-            popkern_core::topology::HalfEdgeHandle,
-        ),
-    >,
+    links: &Links,
     frag: &crate::merge::walk::Fragment,
 ) -> bool {
     let empty =
-        frag.inner_loops.is_empty() && ring_runs_out_and_back(graph, edge_he_map, &frag.outer_loop);
+        frag.inner_loops.is_empty() && ring_runs_out_and_back(graph, links, &frag.outer_loop);
     if empty && popkern_core::trace::trace_enabled("boolean") {
         eprintln!(
             "  [assemble] fragment {:?} encloses nothing: retired",

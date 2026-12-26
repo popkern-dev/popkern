@@ -81,8 +81,8 @@ pub(crate) struct ComplexInput<'a> {
     pub operands: &'a [&'a BRep],
     /// Face boxes of A and B (for point classification).
     pub boxes: &'a [&'a [(FaceHandle, Aabb)]],
-    /// Coincident face pairs, each face qualified by its operand.
-    pub overlaps: &'a [crate::merge::graph::FacePair],
+    /// What the cut found to be one.
+    pub links: &'a super::links::Links,
     /// Model tolerance.
     pub tolerance: &'a Tolerance,
     /// Graph edge keys on a scoped operand's frontier (between an
@@ -226,7 +226,7 @@ pub(crate) fn complex_regions(
         input.fragments,
         input.operands,
         input.boxes,
-        input.overlaps,
+        input.links,
         input.laminae,
         input.tolerance,
     )
@@ -251,7 +251,7 @@ pub(crate) fn complex_regions(
         let unmatched = super::same_domain_check::same_domain_mismatches(
             &lift.complex,
             input.operands,
-            input.overlaps,
+            &input.graph.coincident_faces,
             linear,
         );
         if !unmatched.is_empty() {

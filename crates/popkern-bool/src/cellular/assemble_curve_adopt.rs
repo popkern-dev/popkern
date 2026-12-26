@@ -1,5 +1,4 @@
-//! Curve adoption helpers for boolean assembly (extracted from
-//! `assemble.rs` under the file-size ratchet).
+//! The curve a result edge takes from the graph's.
 
 /// Subrange `stored` to the window spanning `p_start`→`p_end` (by
 /// nearest-param projection) and HEAL the ends exactly onto the node
@@ -74,23 +73,5 @@ pub(crate) fn subrange_healed_curve(
             });
         }
         n *= 2;
-    }
-}
-
-/// A CLOSED edge's direction is its canonical half-edge (PK-478): the
-/// endpoints coincide, so no endpoint swap can express it. When the
-/// curve belongs to the TWIN of the graph half-edge the edge was first
-/// created from, the twin's BRep half-edge must be canonical. Left on
-/// the first-needed side, a seam-fin union's housing claimed the top
-/// rim's curve forward: the cap served inward, the wall's loop wound
-/// 4π, and a later fillet turned the seam fin inside out (PK-730).
-pub(super) fn canonical_curve_owner(
-    brep: &mut popkern_core::topology::BRep,
-    edge: popkern_core::topology::EdgeHandle,
-    twin_half_edge: popkern_core::topology::HalfEdgeHandle,
-    twin_owns_closed_curve: bool,
-) {
-    if twin_owns_closed_curve && brep.edges.contains_key(edge) {
-        brep.set_edge_fin(edge, twin_half_edge);
     }
 }

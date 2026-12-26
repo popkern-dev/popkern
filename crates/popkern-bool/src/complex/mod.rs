@@ -29,6 +29,7 @@ pub(crate) mod fans;
 pub(crate) mod hole_phantoms;
 pub(crate) mod ids;
 pub(crate) mod lift;
+pub(crate) mod links;
 pub(crate) mod model;
 pub(crate) mod operand_set;
 pub(crate) mod pipeline;

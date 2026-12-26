@@ -177,6 +177,7 @@ impl FeatureFailure {
             BoolError::HalfCutCurves { .. } => ("HalfCutCurves", None),
             BoolError::CurveGaveOut { .. } => ("CurveGaveOut", None),
             BoolError::FitTooLarge { .. } => ("FitTooLarge", None),
+            BoolError::UnmatchedSide { .. } => ("UnmatchedSide", None),
             BoolError::UndecidedContact { .. } => ("UndecidedContact", None),
             BoolError::VertexIdentityDefect { .. } => ("VertexIdentityDefect", None),
         };

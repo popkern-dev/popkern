@@ -6,7 +6,6 @@
 use popkern_math::hash::FastHashMap as HashMap;
 
 use popkern_core::constructors::builder::BRepBuilder;
-use popkern_core::topology::{HalfEdgeHandle, VertexHandle};
 
 use crate::merge::graph::IntersectionGraph;
 use crate::merge::walk::Fragment;
@@ -25,66 +24,6 @@ pub(super) fn nodes_of<'a>(
         }
     }
     nodes
-}
-
-/// Remove half-edges not wired into any loop, and their orphaned edges/vertices.
-pub(super) fn cleanup_unwired(builder: &mut BRepBuilder) {
-    let brep = builder.brep_mut();
-    let default_loop = popkern_core::topology::LoopHandle::default();
-
-    let dangling: Vec<HalfEdgeHandle> = brep
-        .half_edges
-        .iter()
-        .filter(|(_, he)| he.loop_ == default_loop)
-        .map(|(h, _)| h)
-        .collect();
-
-    let twins: Vec<(HalfEdgeHandle, HalfEdgeHandle)> = dangling
-        .iter()
-        .filter_map(|&h| {
-            brep.half_edges
-                .get(h)
-                .and_then(|he| he.mate())
-                .map(|t| (h, t))
-        })
-        .collect();
-
-    for (h, twin_h) in &twins {
-        if brep.half_edges.contains_key(*twin_h) {
-            brep.set_fin_mate(*twin_h, *twin_h);
-        }
-        // The surviving edge KEEPS its curve: edge geometry is a
-        // property of the edge, not of its twin wiring — clearing it
-        // here silently degraded seam-style survivors (a boss/plate
-        // intersection circle lost its geometry entirely).
-        brep.remove_half_edge_reanchored(*h);
-    }
-
-    // Remove fully-orphaned edges
-    let dead_edges: Vec<_> = brep
-        .edges
-        .iter()
-        .filter(|(_, e)| !brep.half_edges.contains_key(e.half_edge))
-        .filter(|(eh, _)| !brep.half_edges.iter().any(|(_, he)| he.edge == *eh))
-        .map(|(eh, _)| eh)
-        .collect();
-    for eh in dead_edges {
-        brep.take_edge(eh);
-    }
-
-    // Fix vertex outgoing handles
-    brep.repoint_stale_outgoing();
-
-    // Remove orphan vertices
-    let orphans: Vec<VertexHandle> = brep
-        .vertices
-        .iter()
-        .filter(|(_, v)| v.outgoing == HalfEdgeHandle::default())
-        .map(|(h, _)| h)
-        .collect();
-    for vh in orphans {
-        brep.take_vertex(vh);
-    }
 }
 
 /// Partition the assembled faces into edge-connected components and

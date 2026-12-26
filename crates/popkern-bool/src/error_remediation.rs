@@ -257,6 +257,13 @@ impl BoolError {
                  the way, which happens where it passes beside a tip or \
                  where the bodies nearly touch. Move one body slightly.",
             ),
+            BoolError::UnmatchedSide { .. } => Remediation::new(
+                RemediationAction::RetryWithPerturbation,
+                "The pieces kept for the result do not match up along an \
+                 edge there, which happens where the bodies nearly touch or \
+                 nearly share a face. Move one body slightly, or line the \
+                 faces up exactly.",
+            ),
             BoolError::FitTooLarge { .. } => Remediation::new(
                 RemediationAction::Precheck,
                 "The looser fit would swallow an edge or a wall. Ask for no \

@@ -27,7 +27,7 @@ impl Arrangement<'_> {
                 &self.intersection_result.aabbs_a[..],
                 &self.intersection_result.aabbs_b[..],
             ],
-            overlaps: &self.overlap_pairs,
+            links: &self.links,
             tolerance: self.tolerance,
             frontier: &self.frontier,
             laminae: &operands.map(|b| b.body_kind() == popkern_core::topology::BodyKind::Sheet),

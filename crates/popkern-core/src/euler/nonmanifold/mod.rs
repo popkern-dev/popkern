@@ -28,6 +28,7 @@ mod glue_vertex;
 mod imprint_edge;
 mod imprint_edge_hole;
 mod imprint_edge_pinch;
+mod loose;
 mod pieces;
 mod pinch_corners;
 mod pinch_face_part;

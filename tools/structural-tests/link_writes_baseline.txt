@@ -1,0 +1,4 @@
+# Places in popkern-bool that write a body's links themselves instead of
+# through an operator of popkern-core (structural_link_writes.rs): the file,
+# how many, and why. A count only falls.
+sheet/lamina.rs 5 a reading copy: gives each open edge of a sheet a second side, never served

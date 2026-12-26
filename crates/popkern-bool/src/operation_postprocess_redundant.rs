@@ -142,6 +142,7 @@ fn dissolve_redundant_chains(
                 break;
             }
         }
+        crate::complex_shadow::result_repaired("redundant_chain", usize::from(progressed));
         if !progressed {
             break;
         }

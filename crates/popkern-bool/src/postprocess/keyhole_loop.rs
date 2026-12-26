@@ -22,7 +22,7 @@
 //! untouched, so semantic ownership and stable names are preserved by
 //! construction.
 
-use popkern_core::topology::{BRep, FaceHandle, HalfEdgeHandle, LoopHandle};
+use popkern_core::topology::{BRep, FaceHandle, HalfEdgeHandle, LoopHandle, VertexHandle};
 
 /// Report from the pinched-keyhole merge pass.
 #[derive(Debug, Clone, Copy, Default)]
@@ -50,8 +50,8 @@ pub(crate) fn merge_pinched_keyhole_loops_in(
 ) -> KeyholeLoopReport {
     let mut report = KeyholeLoopReport::default();
     let mut settled = Vec::new();
-    while let Some((face, inner, he_outer, he_inner)) = find_pinched_pair(brep, region, &settled) {
-        if splice_at_pinch(brep, face, inner, he_outer, he_inner) {
+    while let Some((face, inner, vertex)) = find_pinched_pair(brep, region, &settled) {
+        if splice_at_pinch(brep, face, inner, vertex) {
             report.merged += 1;
             // The splice pairs the face's corners at the first shared
             // vertex blind; where the loops shared another, the merged
@@ -79,8 +79,8 @@ pub(crate) fn merge_pinched_keyhole_loops_in(
     report
 }
 
-/// Find one (face, inner loop, outer half-edge, inner half-edge) pair
-/// whose two half-edges originate at the same vertex. Handle identity,
+/// Find one face, an inner loop of it and a vertex both that loop and the
+/// outer one pass. Handle identity,
 /// not position: a positional match between distinct vertices is a
 /// different class (the near-tangent weld family), never a keyhole.
 /// Faces in `settled` had their corners swapped back after a splice and
@@ -89,7 +89,7 @@ fn find_pinched_pair(
     brep: &BRep,
     region: &crate::serve_region::ServeRegion,
     settled: &[FaceHandle],
-) -> Option<(FaceHandle, LoopHandle, HalfEdgeHandle, HalfEdgeHandle)> {
+) -> Option<(FaceHandle, LoopHandle, VertexHandle)> {
     for (fh, face) in brep.faces.iter() {
         if face.inner_loops.is_empty() || !region.admits_face(fh) || settled.contains(&fh) {
             continue;
@@ -106,7 +106,7 @@ fn find_pinched_pair(
                 let vi = brep.half_edges.get(hi)?.origin;
                 for &ho in &outer_members {
                     if brep.half_edges.get(ho)?.origin == vi {
-                        return Some((fh, inner, ho, hi));
+                        return Some((fh, inner, vi));
                     }
                 }
             }
@@ -132,64 +132,26 @@ fn loop_members(brep: &BRep, lh: LoopHandle) -> Option<Vec<HalfEdgeHandle>> {
     None
 }
 
-/// Splice `inner` into the face's outer loop at the shared vertex:
-/// `prev(he_outer) → he_inner … prev(he_inner) → he_outer`. Rolls the
-/// whole splice back when the merged cycle does not carry every member
-/// of both loops or structural validation regresses.
+/// Join `inner` to the face's outer loop at `vertex`, which both pass
+/// (`BRep::join_loops_at_vertex`); taken back where validation regresses.
 fn splice_at_pinch(
     brep: &mut BRep,
     face: FaceHandle,
     inner: LoopHandle,
-    he_outer: HalfEdgeHandle,
-    he_inner: HalfEdgeHandle,
+    vertex: VertexHandle,
 ) -> bool {
     let snapshot = brep.clone();
-    let Some(outer_loop) = brep.faces.get(face).map(|f| f.outer_loop) else {
+    let Some(outer) = brep.faces.get(face).map(|f| f.outer_loop) else {
         return false;
     };
-    let (Some(outer_count), Some(inner_members)) = (
-        loop_members(brep, outer_loop).map(|m| m.len()),
-        loop_members(brep, inner),
-    ) else {
-        return false;
-    };
-    let (Some(io), Some(ii)) = (
-        brep.half_edges.get(he_outer).map(|h| h.prev),
-        brep.half_edges.get(he_inner).map(|h| h.prev),
-    ) else {
-        return false;
-    };
-    // The splice: incoming-outer continues into the inner cycle, and
-    // incoming-inner continues into the outer cycle.
-    brep.set_fin_next(io, he_inner);
-    brep.set_fin_prev(he_inner, io);
-    brep.set_fin_next(ii, he_outer);
-    brep.set_fin_prev(he_outer, ii);
-    for h in &inner_members {
-        brep.set_fin_loop(*h, outer_loop);
-    }
-    if brep.faces.contains_key(face) {
-        brep.retain_face_inner_loops(face, |l| *l != inner);
-    }
-    brep.take_loop(inner);
-
-    // The merged loop must be one cycle carrying every member.
-    let merged_ok = loop_members(brep, outer_loop)
-        .is_some_and(|m| m.len() == outer_count + inner_members.len());
-    let validation_ok = merged_ok && {
-        let before = snapshot.validate_collect_structural().len();
-        let after = brep.validate_collect_structural().len();
-        after <= before
-    };
-    if !validation_ok {
+    let before = brep.validate_collect_structural().len();
+    let joined = brep.join_loops_at_vertex(face, outer, inner, vertex);
+    if joined.is_err() || brep.validate_collect_structural().len() > before {
         *brep = snapshot;
         return false;
     }
     if popkern_core::trace::trace_enabled("boolean") {
-        eprintln!(
-            "  [keyhole] face {face:?}: inner loop {inner:?} ({} half-edge(s)) spliced into the outer loop at the pinch vertex",
-            inner_members.len()
-        );
+        eprintln!("  [keyhole] face {face:?}: inner loop {inner:?} joined to the outer at a pinch");
     }
     true
 }
