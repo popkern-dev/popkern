@@ -15,6 +15,17 @@ use super::clip_lift_crossings::extend_with_lifted_loop_crossings;
 use super::clip_uv::UvCrossing;
 use super::face_uv_boundary;
 
+/// Which of a record's parameters a face keeps.
+pub(crate) enum UvClipResult {
+    NoPcurves,
+    Outside,
+    /// In-face parameter windows, ascending and disjoint. On a CLOSED
+    /// curve a window may run through the parameter seam: its exit
+    /// then lies beyond the range end by design, and extraction
+    /// re-anchors through the seam (`clip_curve_wrapped`).
+    Windows(Vec<(f64, f64)>),
+}
+
 /// Fraction of the linear tolerance an analytic boundary pcurve's
 /// NURBS form may deviate from it, in model space.
 const BOUNDARY_CONVERSION_FRACTION: f64 = 1e-3;

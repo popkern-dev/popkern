@@ -79,19 +79,23 @@ pub enum PeriodSpan {
 }
 
 /// The smaller; the first of equal ones (`+0` and `−0` among them).
+#[inline]
 fn smaller(a: f64, b: f64) -> f64 {
     if b < a { b } else { a }
 }
 
 /// The larger; the first of equal ones.
+#[inline]
 fn larger(a: f64, b: f64) -> f64 {
     if b > a { b } else { a }
 }
 
+#[inline]
 fn down(x: f64) -> f64 {
     x.next_down()
 }
 
+#[inline]
 fn up(x: f64) -> f64 {
     x.next_up()
 }
@@ -108,6 +112,7 @@ impl Interval {
     pub const ZERO: Interval = Interval { lo: 0.0, hi: 0.0 };
 
     /// The degenerate interval `[x, x]` (exact: `x` is a float).
+    #[inline]
     pub fn point(x: f64) -> Interval {
         if x.is_nan() {
             Interval::ENTIRE
@@ -218,6 +223,7 @@ impl Interval {
     }
 
     /// Outward-rounded enclosure of a correctly rounded result pair.
+    #[inline]
     fn outward(lo: f64, hi: f64) -> Interval {
         if lo.is_nan() || hi.is_nan() {
             Interval::ENTIRE
@@ -414,6 +420,7 @@ impl Interval {
 
 impl Add for Interval {
     type Output = Interval;
+    #[inline]
     fn add(self, rhs: Interval) -> Interval {
         Interval::outward(self.lo + rhs.lo, self.hi + rhs.hi)
     }
@@ -421,6 +428,7 @@ impl Add for Interval {
 
 impl Sub for Interval {
     type Output = Interval;
+    #[inline]
     fn sub(self, rhs: Interval) -> Interval {
         Interval::outward(self.lo - rhs.hi, self.hi - rhs.lo)
     }
@@ -428,6 +436,7 @@ impl Sub for Interval {
 
 impl Neg for Interval {
     type Output = Interval;
+    #[inline]
     fn neg(self) -> Interval {
         Interval {
             lo: -self.hi,
@@ -438,11 +447,17 @@ impl Neg for Interval {
 
 impl Mul for Interval {
     type Output = Interval;
+    #[inline]
     fn mul(self, rhs: Interval) -> Interval {
         // 0 · ∞ is NaN; an infinite end only arises from ENTIRE, so
         // the product is ENTIRE unless one factor is exactly [0, 0].
         if self == Interval::point(0.0) || rhs == Interval::point(0.0) {
             return Interval::point(0.0);
+        }
+        if let Some((lo, hi)) = self.product_ends(rhs)
+            && (lo - hi).is_finite()
+        {
+            return Interval::outward(lo, hi);
         }
         Interval::from_candidates(&[
             self.lo * rhs.lo,
@@ -469,6 +484,9 @@ impl Div for Interval {
         Interval::from_candidates(&quotients)
     }
 }
+
+#[path = "interval_product.rs"]
+mod product;
 
 #[cfg(test)]
 #[path = "interval_tests.rs"]

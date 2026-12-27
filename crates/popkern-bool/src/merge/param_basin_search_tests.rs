@@ -84,7 +84,7 @@ fn projection_run_embeds_every_turn() {
             t_end: a + 0.7,
         };
         let (run, _, _) =
-            super::super::walk::chart_embedding::projection_run(&window, true, &surface)
+            super::super::walk::chart_embedding::projection_run(&window, true, (&surface, 1.0e-8))
                 .expect("run");
         let du = run[run.len() - 1].0 - run[0].0;
         let want = 0.7 * TURNS * TAU;

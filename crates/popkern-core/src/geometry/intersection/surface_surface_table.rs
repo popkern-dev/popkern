@@ -138,8 +138,7 @@ pub(super) fn by_the_table(
     let mut climb = Climb::new(ways(first.0.kind(), second.0.kind()));
     while let Some(rung) = climb.next_rung() {
         let answer = match rung {
-            PairRung::March => march()
-                .map(|m| Told::Found(proved(m.intersections, (first.0, second.0), tolerance))),
+            PairRung::March => march().map(|m| Told::Found(m.intersections)),
             PairRung::Section
             | PairRung::Rulings
             | PairRung::SharedAxis
@@ -167,21 +166,6 @@ pub(super) fn by_the_table(
     Ok(SurfaceSurfaceIntersectionResult {
         intersections: Vec::new(),
     })
-}
-
-/// The followed curves, each with the bound proved on it where there is one.
-fn proved(
-    found: Vec<SurfaceSurfaceIntersection>,
-    surfaces: (&SurfaceGeometry, &SurfaceGeometry),
-    tolerance: &Tolerance,
-) -> Vec<SurfaceSurfaceIntersection> {
-    let one = |i| match i {
-        SurfaceSurfaceIntersection::Curve(c) => {
-            SurfaceSurfaceIntersection::Curve(Box::new(c.certified(surfaces, tolerance)))
-        }
-        region @ SurfaceSurfaceIntersection::CoincidentRegion { .. } => region,
-    };
-    found.into_iter().map(one).collect()
 }
 
 /// The answer of one way but the march.

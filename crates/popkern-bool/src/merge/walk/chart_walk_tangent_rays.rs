@@ -13,8 +13,12 @@
 //! round a node is the order they cross a circle about it, at any
 //! radius each reaches: a tied group is ordered where each first
 //! reaches half the shortest reach in the group, and keeps its place
-//! among the other rays.
+//! among the other rays. Whether rays leave along one tangent is asked of
+//! their angles in space (`chart_metric`): a chart stretched beside a pole
+//! draws rays 40 degrees apart within the cone, and one read off a sample
+//! far down its curve was put on its neighbour's other side.
 
+use super::super::chart_singular_nodes::chart_metric::ChartMetric;
 use super::super::chart_subdivision::FaceChartSubdivision;
 use crate::merge::graph::IntersectionGraph;
 
@@ -25,6 +29,8 @@ const TIE_CONE: f64 = 0.02;
 struct Ray {
     slots: Vec<usize>,
     angle: f64,
+    /// Its bearing in space.
+    in_space: f64,
     /// The run's chart samples from the branch point outward.
     run: Vec<(f64, f64)>,
 }
@@ -35,11 +41,11 @@ struct Ray {
 /// the slot angle (σ and the seam side folded in).
 pub(super) fn separate_tangent_rays(
     slots: &mut [(f64, bool, usize)],
-    sub: &FaceChartSubdivision,
+    (sub, metric): (&FaceChartSubdivision, Option<&ChartMetric>),
     graph: &IntersectionGraph,
     bearing: &dyn Fn((f64, f64)) -> f64,
 ) {
-    let mut rays = rays_of(slots, sub, graph);
+    let mut rays = rays_of(slots, (sub, metric), graph);
     if rays.len() < 3 {
         return; // two rays have one cyclic order
     }
@@ -48,8 +54,8 @@ pub(super) fn separate_tangent_rays(
     let n = rays.len();
     // Start the circular grouping at a gap wider than the cone.
     let Some(start) = (0..n).find(|&i| {
-        let prev = rays[(i + n - 1) % n].angle;
-        let gap = popkern_core::geometry::chart::ops::reduce(rays[i].angle - prev, tau);
+        let prev = rays[(i + n - 1) % n].in_space;
+        let gap = popkern_core::geometry::chart::ops::reduce(rays[i].in_space - prev, tau);
         gap >= TIE_CONE
     }) else {
         return; // every ray in one cone: no place to keep
@@ -57,8 +63,8 @@ pub(super) fn separate_tangent_rays(
     let mut group: Vec<usize> = vec![start];
     for k in 1..=n {
         let i = (start + k) % n;
-        let prev = rays[group[group.len() - 1]].angle;
-        let gap = popkern_core::geometry::chart::ops::reduce(rays[i].angle - prev, tau);
+        let prev = rays[group[group.len() - 1]].in_space;
+        let gap = popkern_core::geometry::chart::ops::reduce(rays[i].in_space - prev, tau);
         if k < n && gap < TIE_CONE {
             group.push(i);
             continue;
@@ -74,7 +80,7 @@ pub(super) fn separate_tangent_rays(
 /// geometric ray.
 fn rays_of(
     slots: &[(f64, bool, usize)],
-    sub: &FaceChartSubdivision,
+    (sub, metric): (&FaceChartSubdivision, Option<&ChartMetric>),
     graph: &IntersectionGraph,
 ) -> Vec<Ray> {
     let mut rays: Vec<Ray> = Vec::new();
@@ -103,6 +109,7 @@ fn rays_of(
         rays.push(Ray {
             slots: members,
             angle,
+            in_space: metric.map_or(angle, |m| m.angle_in_space(angle, sub.sigma)),
             run,
         });
     }

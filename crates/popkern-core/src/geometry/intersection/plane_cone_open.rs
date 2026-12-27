@@ -9,7 +9,7 @@
 //! runs on through.
 
 use super::*;
-use crate::geometry::curve_account::{CurveAccount, CurveEnd, CurveMethod, branch_ends};
+use crate::geometry::curve_account::{CurveAccount, CurveEnd, CurveMethod, EDGE_TO_EDGE};
 use popkern_math::PortableMath;
 
 /// How far past the cone's rows the arc is written, a share of their span.
@@ -61,7 +61,7 @@ pub(super) fn case_open(
                 vec![open.arc(middle)?, open.turned_about().arc(middle)?],
                 [CurveEnd::Continued; 2],
             ),
-            None => (vec![open.arc(far)?], branch_ends(false)),
+            None => (vec![open.arc(far)?], EDGE_TO_EDGE),
         };
         for curve_3d in arcs {
             let uv_plane = NurbsCurve {

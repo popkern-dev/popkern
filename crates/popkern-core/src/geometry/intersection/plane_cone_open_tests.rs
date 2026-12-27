@@ -32,6 +32,12 @@ fn cut_exactly(plane: &SurfaceGeometry, cone: &SurfaceGeometry, rows: (f64, f64)
             panic!("a curve");
         };
         assert_eq!(c.account.method, CurveMethod::Conic);
+        // An arc runs out of the rows asked for; it does not end in a touch.
+        assert!(
+            arcs > 1 || c.account.ends == EDGE_TO_EDGE,
+            "{:?}",
+            c.account
+        );
         let (t0, t1) = c.curve_3d.parameter_range();
         for k in 0..=400 {
             let t = t0 + (t1 - t0) * f64::from(k) / 400.0;

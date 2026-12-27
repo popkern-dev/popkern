@@ -56,9 +56,14 @@ pub fn intersect_surfaces(
         tolerance,
         &RobustDegeneracyHandler,
     )
+    .map(|found| found.proved((surface1, surface2), tolerance))
 }
 
 /// Intersect two surfaces with a custom degeneracy handler.
+///
+/// The curves followed are not proved to lie on the surfaces, as
+/// [`intersect_surfaces`] proves them: a body's check asks here only where
+/// two faces meet.
 ///
 /// The `ssi` trace topic logs one line per call: the surface types,
 /// windows, and what came back — the first stop when a boolean's
@@ -131,7 +136,7 @@ pub(crate) fn intersect_surfaces_with_seeds(
     trace_ssi(
         &result, surface1, surface2, u1_range, v1_range, u2_range, v2_range,
     );
-    result
+    result.map(|found| found.proved((surface1, surface2), tolerance))
 }
 
 #[path = "surface_surface_trace.rs"]

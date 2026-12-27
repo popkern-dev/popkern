@@ -9,6 +9,9 @@
 //! folds σ with the pole side (rotation sense reverses between the
 //! two poles).
 
+#[path = "chart_metric.rs"]
+pub(crate) mod chart_metric;
+
 use popkern_core::geometry::chart::{ChartDescriptor, ops};
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
 
@@ -16,7 +19,7 @@ use super::chart_subdivision::FaceChartSubdivision;
 use crate::merge::graph::IntersectionGraph;
 
 /// Whether the chart has a singular row, from the chart service.
-fn singular_rows_present(surface: &SurfaceGeometry, linear: f64) -> bool {
+pub(super) fn singular_rows_present(surface: &SurfaceGeometry, linear: f64) -> bool {
     let tolerance = popkern_core::tolerance::Tolerance::default().with_linear(linear);
     !ChartDescriptor::of(surface, &tolerance)
         .singular_rows

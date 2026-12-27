@@ -206,7 +206,7 @@ pub(crate) fn build_embedding(
     }
     if run.is_none()
         && let Some(c) = curve
-        && let Some(samples) = projection_run(c, curve_is_own, surface)
+        && let Some(samples) = projection_run(c, curve_is_own, (surface, graph.linear))
     {
         run = Some((samples, EmbeddingSource::Projection));
     }
@@ -414,7 +414,7 @@ fn pcurve_run(
 pub(crate) fn projection_run(
     c: &CurveOnEdge,
     curve_is_own: bool,
-    surface: &SurfaceGeometry,
+    (surface, linear): (&SurfaceGeometry, f64),
 ) -> Option<RunWithRefinedEnds> {
     let (u_period, v_period) =
         popkern_core::geometry::chart::ChartDescriptor::evaluation_periods_of(surface);
@@ -427,7 +427,6 @@ pub(crate) fn projection_run(
         .map(|i| t0 + (t1 - t0) * i as f64 / N_SAMPLES as f64)
         .collect();
     let mid = N_SAMPLES / 2;
-    let mut run = vec![(f64::NAN, f64::NAN); ts.len()];
     let p_mid = c.geometry.point_at(ts[mid]);
     // The anchor must be SHEET-CORRECT: the cold 5-start projector
     // walks the adjacent coil turn on many-turn closed NURBS walls
@@ -438,7 +437,7 @@ pub(crate) fn projection_run(
     // 0.86, folded to a sub-period span, both endpoints clustered
     // into ONE seam branch, and the walk isolated the oval instead
     // of splitting the wall into bands).
-    run[mid] = project_point_to_uv_multisheet(surface, &p_mid)?;
+    let seed = project_point_to_uv_multisheet(surface, &p_mid)?;
     let proj_near = |p: &popkern_core::geometry::Point3, seed: (f64, f64)| -> Option<(f64, f64)> {
         let (mut u, mut v) = project_point_to_uv_near(surface, p, seed.0, seed.1)
             .or_else(|| project_point_to_uv_multisheet(surface, p))?;
@@ -463,37 +462,39 @@ pub(crate) fn projection_run(
     // knot span; `sub = 1` is the historical station-to-station walk.
     let sub = crate::merge::param_basin_search::curve_scan_count(&c.geometry, t0, t1, N_SAMPLES)
         .div_ceil(N_SAMPLES);
-    let walk = |from: usize, to: usize, seed: (f64, f64)| -> Option<(f64, f64)> {
-        let mut uv = seed;
-        for k in 1..=sub {
-            let t = if k == sub {
-                ts[to]
-            } else {
-                ts[from] + (ts[to] - ts[from]) * k as f64 / sub as f64
-            };
-            let t_prev = if k == 1 {
-                ts[from]
-            } else {
-                ts[from] + (ts[to] - ts[from]) * (k - 1) as f64 / sub as f64
-            };
-            let point = |x: f64| c.geometry.point_at(x);
-            let periods = (u_period, v_period);
-            uv = chart_embedding_follow::follow(&point, &proj_near, periods, (t_prev, t), uv)?;
-        }
-        Some(uv)
+    let followed = chart_embedding_follow::Followed {
+        point: &|x| c.geometry.point_at(x),
+        project: &proj_near,
+        surface,
+        periods: (u_period, v_period),
+        singular: u_period.is_some()
+            && super::chart_singular_nodes::singular_rows_present(surface, linear),
     };
-    for i in (mid + 1)..ts.len() {
-        run[i] = walk(i - 1, i, run[i - 1])?;
-    }
-    for i in (0..mid).rev() {
-        run[i] = walk(i + 1, i, run[i + 1])?;
-    }
+    let steps = |from: usize, to: usize| -> Vec<f64> {
+        let part = |k: usize| ts[from] + (ts[to] - ts[from]) * k as f64 / sub as f64;
+        (0..=sub)
+            .map(|k| if k == sub { ts[to] } else { part(k) })
+            .collect()
+    };
+    let onward = |stations: &mut dyn Iterator<Item = usize>| -> Option<Vec<(f64, f64)>> {
+        let mut passed = vec![seed];
+        let mut from = mid;
+        for to in stations {
+            followed.station(&steps(from, to), &mut passed)?;
+            from = to;
+        }
+        Some(passed)
+    };
+    let after = onward(&mut (mid + 1..ts.len()))?;
+    let mut run = onward(&mut (0..mid).rev())?;
+    run.reverse();
+    run.extend(&after[1..]);
     // Endpoint-refined direction samples (same rationale as
     // `pcurve_run`), carried BESIDE the run (see
     // `ChartEmbedding::refined_first`).
     let td0 = t0 + (t1 - t0) * 1.0e-3;
     let td1 = t0 + (t1 - t0) * (1.0 - 1.0e-3);
     let d0 = proj_near(&c.geometry.point_at(td0), run[0])?;
-    let d1 = proj_near(&c.geometry.point_at(td1), run[ts.len() - 1])?;
+    let d1 = proj_near(&c.geometry.point_at(td1), run[run.len() - 1])?;
     Some((run, Some(d0), Some(d1)))
 }

@@ -22,18 +22,45 @@ type Net = Vec<Vec<Coef<4>>>;
 mod position_hull;
 #[path = "span_box.rs"]
 mod span_box;
+#[path = "span_taylor.rs"]
+mod span_taylor;
 
 /// Most knot-span pieces one straddling box may be cut into.
 const MAX_KNOT_PIECES: usize = 64;
 
-/// Bernstein nets of every homogeneous partial up to order 6 on one
-/// knot span.
+/// Bernstein nets of the homogeneous partials on one knot span, up to the
+/// highest order asked of it so far.
 #[derive(Debug, Clone)]
 struct SpanNets {
     u: (f64, f64),
     v: (f64, f64),
-    /// Indexed like [`JET_ORDERS`].
+    /// Indexed like [`JET_ORDERS`]; a prefix of whole orders.
     nets: Vec<Net>,
+    /// The highest order's range over the whole span, once asked for.
+    last: Option<span_taylor::LastOrder>,
+}
+
+impl SpanNets {
+    /// Fill the first `slots` partials, each from the one of an order less.
+    fn differentiate_to(&mut self, slots: usize) {
+        let width = |(a, b): (f64, f64)| Interval::point(b) - Interval::point(a);
+        for &(a, b) in &JET_ORDERS[self.nets.len().min(slots)..slots] {
+            let net = if b > 0 {
+                self.nets[jet_slot(a, b - 1)]
+                    .iter()
+                    .map(|row| bernstein::derivative_net(row, width(self.v)))
+                    .collect()
+            } else {
+                let columns = transpose(&self.nets[jet_slot(a - 1, 0)]);
+                let columns: Net = columns
+                    .iter()
+                    .map(|column| bernstein::derivative_net(column, width(self.u)))
+                    .collect();
+                transpose(&columns)
+            };
+            self.nets.push(net);
+        }
+    }
 }
 
 /// A NURBS surface prepared for jet enclosure. Span nets are built on
@@ -229,7 +256,36 @@ impl NurbsJetSource {
         self.jet_in_span_to(u, v, span, MAX_JET_ORDER)
     }
 
-    fn jet_in_span_to(
+    /// [`NurbsJetSource::jet_in_span_to`] for a box small beside its span,
+    /// read from its middle; `None` where the box leaves the span.
+    pub fn jet_near(
+        &mut self,
+        u: Interval,
+        v: Interval,
+        (su, sv): (usize, usize),
+        order: usize,
+    ) -> Result<Option<SurfaceJet>, CertifyDecline> {
+        let span = self.span(su, sv)?;
+        let local = |x: Interval, (a, b): (f64, f64)| {
+            bernstein::local_param(x.lo(), a, b).hull(bernstein::local_param(x.hi(), a, b))
+        };
+        let near = span.near(local(u, span.u), local(v, span.v), order);
+        near.map(|homogeneous| rational_quotient(&homogeneous))
+            .transpose()
+    }
+
+    fn span(&mut self, su: usize, sv: usize) -> Result<&mut SpanNets, CertifyDecline> {
+        if !self.cache.contains_key(&(su, sv)) {
+            let nets = self.span_nets(su, sv);
+            self.cache.insert((su, sv), nets);
+        }
+        self.cache
+            .get_mut(&(su, sv))
+            .ok_or(CertifyDecline::MalformedNurbs)
+    }
+
+    /// [`NurbsJetSource::jet_in_span`] to total order `order` only.
+    pub fn jet_in_span_to(
         &mut self,
         u: Interval,
         v: Interval,
@@ -237,10 +293,7 @@ impl NurbsJetSource {
         order: usize,
     ) -> Result<SurfaceJet, CertifyDecline> {
         let slots = jet_slots(order.min(MAX_JET_ORDER));
-        if !self.cache.contains_key(&(su, sv)) {
-            let nets = self.span_nets(su, sv);
-            self.cache.insert((su, sv), nets);
-        }
+        self.span(su, sv)?.differentiate_to(slots);
         let span = self
             .cache
             .get(&(su, sv))
@@ -280,32 +333,13 @@ impl NurbsJetSource {
         );
         let u = (self.knots_u[su], self.knots_u[su + 1]);
         let v = (self.knots_v[sv], self.knots_v[sv + 1]);
-        let (wu, wv) = (
-            Interval::point(u.1) - Interval::point(u.0),
-            Interval::point(v.1) - Interval::point(v.0),
-        );
-        let nets = JET_ORDERS
-            .iter()
-            .map(|&(a, b)| {
-                let mut net = base.clone();
-                for _ in 0..a {
-                    net = transpose(
-                        &transpose(&net)
-                            .iter()
-                            .map(|col| bernstein::derivative_net(col, wu))
-                            .collect::<Vec<_>>(),
-                    );
-                }
-                for _ in 0..b {
-                    net = net
-                        .iter()
-                        .map(|row| bernstein::derivative_net(row, wv))
-                        .collect();
-                }
-                net
-            })
-            .collect();
-        SpanNets { u, v, nets }
+        let nets = vec![base];
+        SpanNets {
+            u,
+            v,
+            nets,
+            last: None,
+        }
     }
 }
 

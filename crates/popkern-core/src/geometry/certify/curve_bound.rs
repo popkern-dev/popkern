@@ -10,6 +10,7 @@
 use super::pcurve_jet::{PcurveJet, PcurveJetSource};
 use super::seam_state::{SeriesVec, image_series};
 use super::surface_jet::SurfaceJetSource;
+use super::taylor::SEAM_TERMS;
 use super::{CertifyDecline, IntervalVec3};
 use crate::geometry::Point3;
 use crate::geometry::curve::CurveEval;
@@ -101,6 +102,15 @@ impl InSpace {
     }
 }
 
+/// How a surface's partials over a box are enclosed.
+#[derive(Clone, Copy)]
+enum Read {
+    /// From its middle, where the box is small beside its patch.
+    Near,
+    /// By cutting the box out of its patch.
+    Whole,
+}
+
 /// A pcurve on its surface.
 struct Image {
     surface: SurfaceJetSource,
@@ -119,45 +129,86 @@ pub fn bound_curve(
     if [&curve.curve_uv1, &curve.curve_uv2].map(CurveEval::parameter_range) != [range; 2] {
         return Err(CurveBoundDecline::Ranges);
     }
-    let space = InSpace::new(&curve.curve_3d)?;
-    let mut images = [
-        Image::new(s1, &curve.curve_uv1)?,
-        Image::new(s2, &curve.curve_uv2)?,
-    ];
-    // Cut at every knot: a piece lies in one span of each curve.
-    let mut cuts = vec![range.0, range.1];
-    cuts.extend(space.level.0.breaks());
-    cuts.extend(images.iter().flat_map(|i| i.pcurve.0.breaks()));
-    cuts.retain(|t| *t >= range.0 && *t <= range.1);
-    cuts.sort_by(f64::total_cmp);
-    cuts.dedup();
-    let narrowest = NARROWEST * (range.1 - range.0);
-    let mut left: Vec<(f64, f64)> = cuts.windows(2).map(|w| (w[0], w[1])).collect();
-    let mut room = FEWEST_PIECES.max(PIECES_A_SPAN * left.len());
-    let mut proved = 0.0_f64;
-    while let Some((lo, hi)) = left.pop() {
-        let whole = Interval::spanning(lo, hi);
-        let (mut reached, mut surely) = (0.0_f64, 0.0_f64);
-        for image in &mut images {
-            let (most, least) = image.apart(&space, whole)?;
-            (reached, surely) = (reached.max(most), surely.max(least));
+    let mut proof = Proof {
+        space: InSpace::new(&curve.curve_3d)?,
+        images: [
+            Image::new(s1, &curve.curve_uv1)?,
+            Image::new(s2, &curve.curve_uv2)?,
+        ],
+        range,
+        within,
+    };
+    match proof.over_the_curve(Read::Near) {
+        // Boxes wider than their middle speaks for are cut out of their
+        // patch, at many times the cost.
+        Err((CurveBoundDecline::TooWide { .. }, false)) if proof.cuts() => {
+            proof.over_the_curve(Read::Whole).map_err(|(why, _)| why)
         }
-        if reached <= within {
-            proved = proved.max(reached);
-            continue;
-        }
-        let middle = 0.5 * (lo + hi);
-        if surely > within || room == 0 || hi - lo <= narrowest {
-            return Err(CurveBoundDecline::TooWide {
-                asked: within,
-                reached,
-                at: (middle - range.0) / (range.1 - range.0),
-            });
-        }
-        room -= 1;
-        left.extend([(lo, middle), (middle, hi)]);
+        other => other.map_err(|(why, _)| why),
     }
-    Ok(proved)
+}
+
+/// What a bound is proved from.
+struct Proof {
+    space: InSpace,
+    images: [Image; 2],
+    range: (f64, f64),
+    within: f64,
+}
+
+impl Proof {
+    /// Whether a surface is read by cutting boxes out of its patches.
+    fn cuts(&self) -> bool {
+        self.images.iter().any(|i| i.surface.domain().is_some())
+    }
+
+    /// The bound over every piece of the curve. A refusal says beside it
+    /// whether the curve surely strays past what was asked.
+    fn over_the_curve(&mut self, read: Read) -> Result<f64, (CurveBoundDecline, bool)> {
+        let (range, within) = (self.range, self.within);
+        // Cut at every knot: a piece lies in one span of each curve.
+        let mut cuts = vec![range.0, range.1];
+        cuts.extend(self.space.level.0.breaks());
+        cuts.extend(self.images.iter().flat_map(|i| i.pcurve.0.breaks()));
+        cuts.retain(|t| *t >= range.0 && *t <= range.1);
+        cuts.sort_by(f64::total_cmp);
+        cuts.dedup();
+        let narrowest = NARROWEST * (range.1 - range.0);
+        let mut left: Vec<(f64, f64)> = cuts.windows(2).map(|w| (w[0], w[1])).collect();
+        let mut room = FEWEST_PIECES.max(PIECES_A_SPAN * left.len());
+        let mut proved = 0.0_f64;
+        while let Some((lo, hi)) = left.pop() {
+            let whole = Interval::spanning(lo, hi);
+            let (mut reached, mut surely) = (0.0_f64, 0.0_f64);
+            let middle = whole.mid();
+            let along = |at| {
+                let series = self.space.over(at, middle);
+                series.map_err(|why| (why.into(), false))
+            };
+            let curve = (along(whole)?, along(Interval::point(middle))?);
+            for image in &mut self.images {
+                let (most, least) = image
+                    .apart(curve, whole, read)
+                    .map_err(|why| (why.into(), false))?;
+                (reached, surely) = (reached.max(most), surely.max(least));
+            }
+            if reached <= within {
+                proved = proved.max(reached);
+                continue;
+            }
+            if surely > within || room == 0 || hi - lo <= narrowest {
+                let why = CurveBoundDecline::TooWide {
+                    asked: within,
+                    reached,
+                    at: (middle - range.0) / (range.1 - range.0),
+                };
+                return Err((why, surely > within));
+            }
+            room -= 1;
+            left.extend([(lo, middle), (middle, hi)]);
+        }
+        Ok(proved)
+    }
 }
 
 impl Image {
@@ -168,12 +219,17 @@ impl Image {
         })
     }
 
-    /// The most the image and the curve are apart over `at`, and what they
-    /// are surely apart by at some place in it.
-    fn apart(&mut self, space: &InSpace, at: Interval) -> Result<(f64, f64), CertifyDecline> {
+    /// The most the image and the curve (its series over `at` and at the
+    /// middle of it) are apart over `at`, and what they are surely apart by
+    /// at some place in it.
+    fn apart(
+        &mut self,
+        (along, along_here): (SeriesVec, SeriesVec),
+        at: Interval,
+        read: Read,
+    ) -> Result<(f64, f64), CertifyDecline> {
         let middle = at.mid();
         let here = Interval::point(middle);
-        let (along, along_here) = (space.over(at, middle)?, space.over(here, middle)?);
         let (chart, chart_here) = (
             self.pcurve.over(at, middle)?,
             self.pcurve.over(here, middle)?,
@@ -183,7 +239,15 @@ impl Image {
         // is smooth over the whole piece, and every place is on one of them.
         for patch in self.surface.spans_touching(chart.d[0].u, chart.d[0].v)? {
             let mut gap = |chart: &PcurveJet, along: SeriesVec| {
-                let jet = self.surface.jet_in(chart.d[0].u, chart.d[0].v, patch)?;
+                let (u, v, order) = (chart.d[0].u, chart.d[0].v, SEAM_TERMS - 1);
+                let near = match read {
+                    Read::Near => self.surface.jet_near(u, v, patch, order)?,
+                    Read::Whole => None,
+                };
+                let jet = match near {
+                    Some(jet) => jet,
+                    None => self.surface.jet_in_to(u, v, patch, order)?,
+                };
                 Ok::<_, CertifyDecline>(along - image_series(&jet, chart))
             };
             let (over, at_middle) = (gap(&chart, along)?, gap(&chart_here, along_here)?);

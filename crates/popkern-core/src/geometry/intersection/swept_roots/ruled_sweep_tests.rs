@@ -138,3 +138,31 @@ fn a_wall_through_a_tip_ends_its_branches_there() {
     assert_eq!(tips, 2 * found.len(), "each begins and ends on the tip");
     assert!(tips > 0);
 }
+
+/// A wall standing just past a cone's tip cuts its other half in a small
+/// ring, and the half asked for nowhere (CF-X3 6816: a ring 6e-5 long past
+/// the tip cut a body that does not reach there). Asked of both halves, the
+/// ring is found.
+#[test]
+fn a_ring_past_a_tip_is_not_on_the_half_asked_for() {
+    let cone = SurfaceGeometry::Cone {
+        apex: Point3::new(0.0, 0.0, 0.0),
+        axis: Vec3::new(0.0, 0.0, 1.0),
+        half_angle: 0.4,
+    };
+    let wall = SurfaceGeometry::Cylinder {
+        origin: Point3::new(-5.0, 0.0, -1.0e-2 - 5.0),
+        axis: Vec3::new(1.0, 0.0, 0.0),
+        radius: 5.0,
+    };
+    let turn = (0.0, std::f64::consts::TAU);
+    let tolerance = Tolerance::default();
+    for first in [true, false] {
+        let found = |lo: f64| {
+            let (c, w) = ((&cone, (turn, (lo, 1.0))), (&wall, (turn, (0.0, 10.0))));
+            let (a, b) = if first { (c, w) } else { (w, c) };
+            sweep_lines(a, b, &tolerance).expect("swept").len()
+        };
+        assert_eq!((found(0.0), found(-1.0)), (0, 1), "the cone first: {first}");
+    }
+}

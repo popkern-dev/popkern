@@ -142,26 +142,22 @@ pub(super) fn uv_range_from_crossings(
     }
 }
 
-pub(crate) enum UvClipResult {
-    NoPcurves,
-    Outside,
-    /// In-face parameter windows, ascending and disjoint. On a CLOSED
-    /// curve a window may run through the parameter seam: its exit
-    /// then lies beyond the range end by design, and extraction
-    /// re-anchors through the seam (`clip_curve_wrapped`).
-    Windows(Vec<(f64, f64)>),
-}
+pub(crate) use super::clip_uv_crossings::UvClipResult;
 
 pub(super) fn uv_clip_one_face(
     brep: &BRep,
     face: FaceHandle,
     curve_uv: &NurbsCurve,
-    is_closed: bool,
-    open_windows_allowed: bool,
+    (is_closed, open_windows_allowed): (bool, bool),
+    met: &mut Vec<f64>,
 ) -> UvClipResult {
-    let trace = popkern_core::trace::trace_enabled("clip");
-    let tol = &Tolerance::default();
-    match super::clip_uv_crossings::find_uv_crossings(brep, face, curve_uv, tol) {
+    let (trace, tol) = (
+        popkern_core::trace::trace_enabled("clip"),
+        &Tolerance::default(),
+    );
+    let crossings = super::clip_uv_crossings::find_uv_crossings(brep, face, curve_uv, tol);
+    *met = crossings.iter().flatten().map(|c| c.t_curve).collect();
+    match crossings {
         None => UvClipResult::NoPcurves,
         Some(crossings) if crossings.is_empty() => {
             if trace {
@@ -303,7 +299,7 @@ pub(super) fn uv_clip_one_face(
                 .then(|| super::clip_branch_normalize::land_split_vote_query(brep, face, curve_uv))
                 .flatten()
             {
-                uv_clip_one_face(brep, face, &landed, is_closed, open_windows_allowed)
+                uv_clip_one_face(brep, face, &landed, (is_closed, open_windows_allowed), met)
             } else if 2 * inside_votes > counted {
                 UvClipResult::Windows(vec![(t_min, t_max)])
             } else {

@@ -114,6 +114,13 @@ impl Circles {
             .unwrap_or(guess)
     }
 
+    /// Where the circle at `θ` runs level with the surface.
+    pub(super) fn levels(&self, theta: f64) -> Vec<f64> {
+        let found = brackets(&self.wave(Interval::point(theta)).slope());
+        let middles = found.into_iter().flatten().map(|b| b.middle());
+        middles.collect()
+    }
+
     /// The one root of the circle at `θ` in a bracket it is alone in.
     pub(super) fn root_in(&self, theta: f64, bracket: Bracket) -> Option<f64> {
         let wave = self.wave(Interval::point(theta));

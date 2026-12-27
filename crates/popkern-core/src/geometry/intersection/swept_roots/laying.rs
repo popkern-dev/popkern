@@ -12,6 +12,7 @@ use crate::geometry::curve::CurveEval;
 use crate::geometry::curve_account::CurveEnd;
 use crate::geometry::curve_on_surface::CurveOnSurface;
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
+use crate::geometry::surface_kind::SurfaceKind;
 use crate::geometry::uv_projection::project_point_to_uv;
 use crate::tolerance::Tolerance;
 use popkern_math::periodic::{angle_from, angle_near};
@@ -89,7 +90,7 @@ impl Laying<'_> {
         let allowed = STRAY_SHARE * self.tolerance.linear();
         for _ in 0..ROUNDS {
             let samples = self.samples(&layout, run, &stations);
-            if !self.near_the_windows(&samples) {
+            if !self.near_the_windows(&samples) || self.past_a_tip(&samples) {
                 return Ok(None);
             }
             let curve = curve_through_samples(pair, &samples, (run.closed, curve_ends(run)))
@@ -127,6 +128,21 @@ impl Laying<'_> {
             };
             within(row, rows) && (!self.keep_rows || (turned(u, us) && turned(v, vs)))
         })
+    }
+
+    /// Whether every sample stands past the tip of a cone whose window ends
+    /// there: on the half the window was never asked of. A curve reaching the
+    /// asked half is left whole, for its caller to cut.
+    fn past_a_tip(&self, samples: &[MarchSample]) -> bool {
+        let reach = self.tolerance.linear_reach();
+        [(self.swept, self.swapped), (self.other, !self.swapped)]
+            .iter()
+            .filter(|((surface, _), _)| matches!(surface.kind(), SurfaceKind::Cone))
+            .any(|((_, (_, (lo, hi))), second)| {
+                let row = |s: &MarchSample| if *second { s.v2 } else { s.v1 };
+                (*lo >= -reach && samples.iter().all(|s| row(s) <= reach))
+                    || (*hi <= reach && samples.iter().all(|s| row(s) >= -reach))
+            })
     }
 
     /// Each station in both charts, the angles running on without a jump.

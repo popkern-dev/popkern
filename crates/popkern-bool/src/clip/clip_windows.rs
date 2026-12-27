@@ -178,8 +178,10 @@ fn clip_curve_uv_space_tuned(
     let closed = curve.is_closed;
     let clip_one = |brep: &BRep, face: FaceHandle, uv| {
         super::chart_cell::cell_clip(brep, face, uv, closed).unwrap_or_else(|| {
-            let tuned = uv_clip_one_face(brep, face, uv, closed, open_windows_allowed);
-            super::clip_boundary_gaps::cut_boundary_gaps(brep, face, uv, closed, tuned)
+            let mut met = Vec::new();
+            let allowed = (closed, open_windows_allowed);
+            let tuned = uv_clip_one_face(brep, face, uv, allowed, &mut met);
+            super::clip_boundary_gaps::cut_boundary_gaps(brep, face, uv, (closed, &met), tuned)
         })
     };
     let mut clip_a = clip_one(brep_a, face_a, &curve.curve_uv1);

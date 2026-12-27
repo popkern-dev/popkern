@@ -1,9 +1,6 @@
 //! Scenes around a rational ball's chart poles that served a wrong body
 //! (PK-1428).
 
-use popkern_bool::{BoolError, BoolOperation, boolean};
-
-use super::generated_corpus::scene::{Scene, place};
 use super::passes;
 
 /// QB-X 4629: the ball's piece left by a tube runs up past the point of
@@ -58,22 +55,15 @@ fn a_ball_less_two_lobes_at_its_pole_keeps_its_side() {
     );
 }
 
-/// Scene 18922: a curve that cuts one body and not the other is no cut, and
-/// the boolean says so. It had gone on to the cellular classifier, which
-/// failed here on an edge of the wrong count of faces and had served other
-/// such unions (15045) as one body alone.
+/// FT-V 18922: a frustum and a torus touch where they cross. Followed point
+/// by point the curve lost an arm there and cut one body only; solved from
+/// the frustum's rulings both arms run to the touch, and each operation that
+/// must pinch there says so.
 #[test]
-fn a_curve_that_cuts_one_body_only_is_declined() {
-    let scene: Scene = serde_json::from_str(
+fn a_frustum_crossing_a_torus_at_a_touch_keeps_both_arms() {
+    passes(
         r#"{"cell":{"a":"F","b":"T","config":"V"},"seed":1,"index":18162,"variant_a":2,"variant_b":0,"b_scale":1.0,"place_b":[[0.09823046237800842,-0.24311181168817309,0.9650116182091787,1.2695714531646578],[-0.6954375904670882,-0.7103971650650331,-0.10817775017486256,-0.14118857118703443],[0.711840806659982,-0.6604790041214472,-0.23885173453087583,-1.5658182114624342],[0.0,0.0,0.0,1.0]],"scene":[[0.8861166106897542,-0.39026038273798636,0.2499883715793654,0.32276946006091034],[0.46344602492937037,0.7416042222357709,-0.4850164528541715,-0.8209934619372659],[0.0038902746519872966,0.5456372524189287,0.8380124429481071,0.5119652703579507],[0.0,0.0,0.0,1.0]],"scale":1.0,"offset":0.0,"rung":{"offset":0.0,"scale":1.0,"steer_a":"Free","steer_b":{"Seam":0.001}},"aligned":false,"shift":0.0,"contact":[1.3630189664680707,-0.47927478008817354,-0.5934487116240694],"curve":[],"curve_closed":false,"third":null}"#,
-    )
-    .expect("a scene descriptor");
-    let p = place(&scene);
-    match boolean(BoolOperation::Union, p.a, p.b) {
-        Err(BoolError::HalfCutCurves { curves, .. }) => assert!(curves > 0),
-        Err(e) => panic!("declined otherwise: {e}"),
-        Ok(body) => panic!("served {} faces", body.faces.len()),
-    }
+    );
 }
 
 /// BB-V 20180: a ball cut in two places that meet at its pole. A

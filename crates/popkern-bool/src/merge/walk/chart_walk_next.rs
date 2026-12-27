@@ -136,9 +136,12 @@ pub(crate) fn next_in_chart(
     }
     // Rays leaving along one tangent are ordered where they separate
     // (`chart_walk_tangent_rays`).
-    super::chart_walk_tangent_rays::separate_tangent_rays(&mut slots, sub, graph, &|d| {
-        psi(side(d))
-    });
+    super::chart_walk_tangent_rays::separate_tangent_rays(
+        &mut slots,
+        (sub, sub.metrics.get(&bp_key.node)),
+        graph,
+        &|d| psi(side(d)),
+    );
     // Clockwise = descending ψ. Deterministic ties: departures first,
     // then half-edge index.
     slots.sort_by(|a, b| {

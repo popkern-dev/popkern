@@ -17,10 +17,15 @@ use crate::geometry::intersection::surface_surface::SurfaceSurfaceIntersection;
 use crate::geometry::surface::SurfaceGeometry;
 use crate::geometry::surface_kind::SurfaceKind;
 use crate::tolerance::Tolerance;
+use std::f64::consts::TAU;
 
 /// The share of the resolution within which two branches are said to cross
 /// and not to pass each other by.
 const CROSS_SHARE: f64 = 0.01;
+
+/// The circles whose level places are followed to a flat one. The equation
+/// is of the second degree in either angle: it has few, and none is small.
+const LEVEL_CIRCLES: usize = 48;
 
 /// Every curve a ring meets a cylinder, a cone or a ball in, near both
 /// windows.
@@ -47,6 +52,9 @@ pub(crate) fn sweep_ring(
     };
     if through_itself(swept.0, other.0, tolerance) {
         return Err(SweepDeclined::ThroughItself);
+    }
+    if passes_by(swept.0, other.0, tolerance) {
+        return Err(SweepDeclined::NearTouch);
     }
     let run = |family: Family| {
         let circles = Circles::of(family, swept.0, other.0).ok_or(SweepDeclined::NoRing)?;
@@ -107,6 +115,30 @@ fn curves(
         }
     }
     Ok(out)
+}
+
+/// Whether the two run level somewhere within the resolution of each other
+/// but not on each other. Their branches pass each other by there, a few
+/// microns apart with less than the resolution between the surfaces, and
+/// are cells apart: no cell is narrow enough to be asked about it.
+fn passes_by(ring: &SurfaceGeometry, other: &SurfaceGeometry, tolerance: &Tolerance) -> bool {
+    let Some(circles) = Circles::of(Family::RoundTheTube, ring, other) else {
+        return false;
+    };
+    let too_near = |(theta, phi): (f64, f64)| {
+        let off = gap(other, circles.point(theta, phi));
+        off > CROSS_SHARE * tolerance.linear() && off <= tolerance.linear_reach()
+    };
+    (0..LEVEL_CIRCLES)
+        .map(|k| TAU * k as f64 / LEVEL_CIRCLES as f64)
+        .flat_map(|theta| {
+            circles
+                .levels(theta)
+                .into_iter()
+                .map(move |phi| (theta, phi))
+        })
+        .filter_map(|at| circles.flat_beside(at))
+        .any(too_near)
 }
 
 fn singular_places(surface: &SurfaceGeometry, tolerance: &Tolerance) -> Vec<Point3> {
