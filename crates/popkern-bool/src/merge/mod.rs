@@ -4,8 +4,6 @@
 //! and assemble a valid closed BRep from the selected face fragments of
 //! two split operands.
 
-pub(crate) mod assemble;
-mod assemble_pcurve;
 pub(crate) mod curve_split;
 pub(crate) mod fragment_classify;
 pub(crate) mod fragment_sample_interior;

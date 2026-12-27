@@ -83,11 +83,14 @@ pub enum Mechanism {
     /// the other's face, whatever its curve, though the faces beside it
     /// only touch there (popkern-bool `coincidence/shared_area.rs`).
     SharedAreaEnds,
+    /// Two pieces of a boolean's cut that are one edge are said to be one
+    /// where they are made (popkern-bool `complex/links.rs`).
+    EdgeLinks,
 }
 
 impl Mechanism {
     /// Every mechanism, for audits.
-    pub const ALL: [Mechanism; 16] = [
+    pub const ALL: [Mechanism; 17] = [
         Mechanism::RecordMeetings,
         Mechanism::ContactCandidates,
         Mechanism::ClassifierRing,
@@ -104,6 +107,7 @@ impl Mechanism {
         Mechanism::SizeBox,
         Mechanism::SamePlaces,
         Mechanism::SharedAreaEnds,
+        Mechanism::EdgeLinks,
     ];
 
     /// The mechanism's name (its variant's), as audits and the corpus
@@ -126,6 +130,7 @@ impl Mechanism {
             Mechanism::SizeBox => "SizeBox",
             Mechanism::SamePlaces => "SamePlaces",
             Mechanism::SharedAreaEnds => "SharedAreaEnds",
+            Mechanism::EdgeLinks => "EdgeLinks",
         }
     }
 

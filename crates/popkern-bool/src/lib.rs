@@ -141,7 +141,7 @@ pub use partition::{
 pub use diagnostics_contacts::OperandContact;
 pub use error::{
     BoolDiagnostics, BoolError, BoolOperation, Classification, ContactKind, NonManifoldContact,
-    PointClassification, Stage,
+    PointClassification, SideFault, Stage,
 };
 pub use ops::imprint::FaceClass;
 pub use ops::interference::{InterferenceMode, InterferenceReport, interference_check};

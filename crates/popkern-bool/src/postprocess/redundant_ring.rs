@@ -147,6 +147,7 @@ pub(crate) fn dissolve_filled_holes(
             break;
         }
     }
+    crate::complex_shadow::result_repaired("filled_hole", merged);
     merged
 }
 

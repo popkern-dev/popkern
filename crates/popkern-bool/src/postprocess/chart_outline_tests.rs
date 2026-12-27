@@ -2,7 +2,7 @@ use super::*;
 use popkern_core::geometry::{Point3, Vec3};
 
 /// A ball with a side cut off keeps its seam as its outer loop, whichever
-/// loop a merge left there, and the slit sweep leaves both. Recorded failing
+/// loop a merge left there. Recorded failing
 /// state: the seam was swept away and the ring bounded the cap (corpus SG-X3
 /// 4089).
 #[test]
@@ -22,8 +22,6 @@ fn a_seam_left_as_a_hole_is_the_outline_again() {
     let (seam, ring) = (data.outer_loop, data.inner_loops[0]);
     cut.set_face_inner_loops(face, vec![seam]);
     cut.set_face_outer_loop(face, ring);
-    let swept = super::super::slit_retire::retire_pure_slit_faces(&mut cut);
-    assert_eq!(swept, 0, "the seam is no slit");
     outline_as_outer(&mut cut, face);
     assert_eq!(cut.faces[face].outer_loop, seam);
     assert_eq!(cut.faces[face].inner_loops, vec![ring]);

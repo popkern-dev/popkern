@@ -13,7 +13,8 @@ fn a_two_face_quad_becomes_a_one_face_sheet() {
     assert_eq!(sheet.body_kind(), BodyKind::Sheet);
     assert_eq!((sheet.faces.len(), sheet.edges.len()), (1, 4));
     let face = sheet.faces.values().next().expect("face");
-    assert_eq!(face.inner_loops.len(), 1);
+    assert!(face.inner_loops.is_empty());
+    assert!(sheet.edges.keys().all(|e| sheet.is_free_edge(e)));
     assert!(sheet.half_edges.values().all(|h| h.pcurve.is_some()));
     assert!(single_face_sheet(&sheet).is_none(), "already one face");
     assert!(single_face_sheet(&BRep::unit_cube().expect("cube")).is_none());

@@ -34,7 +34,7 @@ pub(crate) struct Arrangement<'a> {
     identity: super::vertex_identity::VertexIdentity,
     graph: IntersectionGraph,
     fragments: Vec<crate::merge::walk::Fragment>,
-    overlap_pairs: Vec<(crate::merge::graph::FaceRef, crate::merge::graph::FaceRef)>,
+    links: crate::complex::links::Links,
     walk_fallbacks: Vec<(
         crate::merge::graph::FaceRef,
         crate::chart_walk_fallback::ChartWalkFallbackReason,
@@ -305,13 +305,8 @@ impl<'a> Arrangement<'a> {
         // A face's own hole the walk filed apart rejoins the piece around
         // it, for every classifier: served as a piece it is an inverted
         // patch over a face that lost its hole.
-        let fragments = crate::complex::hole_phantoms::rejoin_own_holes(
-            &graph,
-            &fragments,
-            &[original_a, original_b],
-            tolerance.linear(),
-        )
-        .unwrap_or(fragments);
+        let (fragments, links) =
+            crate::complex::links::Links::of(&graph, fragments, &[original_a, original_b]);
 
         let frontier = frontier_keys(
             &graph,
@@ -328,7 +323,7 @@ impl<'a> Arrangement<'a> {
             identity,
             graph,
             fragments,
-            overlap_pairs,
+            links,
             walk_fallbacks,
             frontier,
         })
@@ -346,11 +341,11 @@ impl<'a> Arrangement<'a> {
             original_a,
             original_b,
             op,
-            tolerance,
             scopes,
             identity,
             graph,
             fragments,
+            links,
             walk_fallbacks,
             ..
         } = self;
@@ -383,10 +378,10 @@ impl<'a> Arrangement<'a> {
         let mut carried = crate::serve_region::Carried::default();
         let result = super::assemble::cellular_assemble(
             graph,
-            fragments,
+            (fragments, links),
             selections,
             &[original_a, original_b],
-            **tolerance,
+            false,
             &mut carried,
             super::assemble_far_carry::FarCarry {
                 a: far_a,

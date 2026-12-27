@@ -92,12 +92,21 @@ pub(super) fn dedup_duplicate_covers(
             }
             let (sa, ma, ea) = seg(a);
             let (sb, mb, eb) = seg(b);
-            let middles = near(ma, mb) || (on_polyline(ma, b) && on_polyline(mb, a));
             let ((na0, na1), (nb0, nb1)) = (ends(a), ends(b));
-            let same = at_singular(sa, sb, na0, nb0) && at_singular(ea, eb, na1, nb1) && middles;
-            let reversed =
-                at_singular(sa, eb, na0, nb1) && at_singular(ea, sb, na1, nb0) && middles;
-            if !(same || reversed) || apart_in_space(graph, a, b, linear) {
+            let same = at_singular(sa, sb, na0, nb0) && at_singular(ea, eb, na1, nb1);
+            let reversed = at_singular(sa, eb, na0, nb1) && at_singular(ea, sb, na1, nb0);
+            if !(same || reversed) {
+                continue;
+            }
+            // Chords drawn between other points of one arc pass beside its
+            // middle by their sag: the curves themselves decide where the
+            // graph holds both (one ring of a wire cut along the joint of
+            // two of its pieces, a record from each).
+            let one = match apart_in_space(graph, a, b, linear) {
+                Some(apart) => !apart,
+                None => near(ma, mb) || (on_polyline(ma, b) && on_polyline(mb, a)),
+            };
+            if !one {
                 continue;
             }
             match (is_record(a), is_record(b)) {
@@ -187,9 +196,9 @@ pub(super) fn dedup_duplicate_covers(
 /// 116-unit near-tangent cap face it allowed 1.2e-5, taking a 1e-5
 /// lens's two sides for one curve. Distance to the curve, not between
 /// parameter middles, which sit apart along one curve sampled
-/// non-uniformly. A curve the graph does not hold leaves the chart's
-/// verdict.
-fn apart_in_space(graph: &IntersectionGraph, a: usize, b: usize, linear: f64) -> bool {
+/// non-uniformly. `None` where the graph does not hold both curves: the
+/// chart's verdict stands.
+fn apart_in_space(graph: &IntersectionGraph, a: usize, b: usize, linear: f64) -> Option<bool> {
     use popkern_core::geometry::curve::{CurveEval, closest_point_in_window};
     let curve = |h: usize| {
         let he = &graph.half_edges[h];
@@ -197,14 +206,12 @@ fn apart_in_space(graph: &IntersectionGraph, a: usize, b: usize, linear: f64) ->
             .as_ref()
             .or_else(|| graph.half_edges[he.twin].curve.as_ref())
     };
-    let (Some(ca), Some(cb)) = (curve(a), curve(b)) else {
-        return false;
-    };
+    let (ca, cb) = (curve(a)?, curve(b)?);
     let off = |from: &popkern_core::geometry::curve::CurveOnEdge,
                to: &popkern_core::geometry::curve::CurveOnEdge| {
         let p = from.geometry.point_at(0.5 * (from.t_start + from.t_end));
         let t = closest_point_in_window(&to.geometry, &p, to.t_start, to.t_end);
         to.geometry.point_at(t).distance_to(&p)
     };
-    off(ca, cb).max(off(cb, ca)) > 2.0 * linear
+    Some(off(ca, cb).max(off(cb, ca)) > 2.0 * linear)
 }

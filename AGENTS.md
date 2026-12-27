@@ -292,6 +292,26 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   the cellular classifier primary) records its agreement with the
   cellular classifier, and `POPKERN_COMPLEX_ARTIFACT=<dir>` dumps a
   declined complex as JSON.
+- **Pairs are kept, never found again (PK-1428)** — which fragment lies
+  along which is decided once, where the pairs are made (`Links::of`,
+  `popkern-bool/src/complex/links.rs`: an edge's key and direction for
+  every graph half-edge, and the coincident copies), and read by the cell
+  complex, the assembler, the account of origins and the partition. The
+  assembler gives each side of an edge out once (`EdgeSides`,
+  `cellular/edge_sides.rs`); a side left over or asked for twice declines
+  `BoolError::UnmatchedSide { fault, at }`, never a search for a partner.
+  Only a sheet's or a region's open edges may stay one-sided (`open`).
+  `structural_one_link_table` refuses another partner search
+  (`partner_searches.txt` lists the exceptions), and
+  `structural_link_writes` counts the places in popkern-bool that write a
+  body's links by hand (`link_writes_baseline.txt`, only falling): a
+  finished body is changed through core's operators
+  (`euler/nonmanifold/loose.rs`: `open_edge_side`, `drop_loose_edge`,
+  `drop_loose_vertices`, `make_loop_outer`). A repair that edits a result
+  is counted (`SubsumedPass`); edges bounding nothing are recorded and left
+  (`postprocess/leftovers.rs`). Control: `Mechanism::EdgeLinks` off, in
+  `tests/edge_links.rs`, a binary of its own because the switch acts on
+  every thread.
 - **Vertex table** — `popkern-bool/src/tolerance_zone/` resolves every
   intersection's candidate vertices together and decides the cellular
   graph's record-end vertices and paves; a declined resolution falls

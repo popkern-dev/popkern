@@ -100,7 +100,7 @@ fn a_cones_tip_is_kept_where_a_rod_crosses_it() {
 
 /// SL-X3 665: a ball taken from the union it lies in. Its two halves merged
 /// into one whole ball bounded by its seam, and the clean-up took the seam for
-/// an empty slit: the void was lost (`postprocess/slit_retire.rs`).
+/// an empty slit: the void was lost.
 #[test]
 fn the_void_of_a_ball_in_two_bodies_is_kept_665() {
     passes(
@@ -110,7 +110,7 @@ fn the_void_of_a_ball_in_two_bodies_is_kept_665() {
 
 /// SL-X3 666: a ball taken from the union it lies in. Its two halves merged
 /// into one whole ball bounded by its seam, and the clean-up took the seam for
-/// an empty slit: the void was lost (`postprocess/slit_retire.rs`).
+/// an empty slit: the void was lost.
 #[test]
 fn the_void_of_a_ball_in_two_bodies_is_kept_666() {
     passes(

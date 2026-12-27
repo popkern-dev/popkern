@@ -225,6 +225,13 @@ pub enum EulerError {
         /// Why.
         reason: String,
     },
+    /// A side of an edge is needed where it stands: a loop has it, or the
+    /// edge would be left with none.
+    #[error("side {side:?} of an edge is in use")]
+    SideInUse {
+        /// The side.
+        side: HalfEdgeHandle,
+    },
     /// Loops cannot be joined or parted at the vertex (a pinch use,
     /// PK-1129).
     #[error("face {face:?}: the loops cannot be joined or parted there: {reason}")]

@@ -16,6 +16,7 @@ use popkern_core::constructors::builder::BRepBuilder;
 use popkern_core::topology::entity_history::{Origin, Source};
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle, VertexHandle};
 
+use crate::complex::links::Links;
 use crate::merge::graph::{EdgeSource, FaceRef, IntersectionGraph};
 use crate::merge::walk::Fragment;
 
@@ -67,6 +68,7 @@ impl<'a> GraphOrigins<'a> {
     pub(super) fn new(
         graph: &'a IntersectionGraph,
         fragments: &'a [Fragment],
+        links: &Links,
         operands: &'a [&'a BRep],
     ) -> Self {
         let mut partners = vec![Vec::new(); fragments.len()];
@@ -75,24 +77,15 @@ impl<'a> GraphOrigins<'a> {
         for (&removed, &kept) in &graph.duplicate_of {
             same.join(key(kept), key(removed));
         }
-        // Only coincident faces have patches and boundaries in common.
-        if !graph.coincident_faces.is_empty() {
-            use crate::complex::{hole_phantoms, same_domain, spans};
-            let reps = spans::unify_spans(operands, graph, fragments, graph.linear);
-            let fillers = hole_phantoms::hole_filling_fragments(graph, fragments, operands, &reps);
-            let groups =
-                same_domain::same_domain_groups(graph, fragments, &reps, &graph.coincident_faces);
-            for group in groups {
-                let own: Vec<usize> = group.into_iter().filter(|&f| !fillers[f]).collect();
-                for &f in &own {
-                    let others = own.iter().map(|&g| fragments[g].face);
-                    let operand = fragments[f].face.operand;
-                    partners[f].extend(others.filter(|o| o.operand != operand));
-                }
+        for group in &links.copies {
+            for &f in group {
+                let others = group.iter().map(|&g| fragments[g].face);
+                let operand = fragments[f].face.operand;
+                partners[f].extend(others.filter(|o| o.operand != operand));
             }
-            for (&k, rep) in &reps {
-                same.join(rep.key, k);
-            }
+        }
+        for (&k, rep) in &links.edges {
+            same.join(rep.key, k);
         }
         Self {
             graph,

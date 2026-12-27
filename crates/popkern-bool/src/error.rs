@@ -279,6 +279,16 @@ pub enum BoolError {
         /// Where.
         at: Point3,
     },
+    /// The faces kept for the result do not match up along an edge: one
+    /// side of it was needed by no face, or by two. The input model is
+    /// unchanged.
+    #[error("the result does not close at {at:?}: {fault}")]
+    UnmatchedSide {
+        /// What is wrong with the edge.
+        fault: SideFault,
+        /// The middle of the edge.
+        at: Point3,
+    },
     /// The looser fit asked for ([`crate::Fit::Within`]) would swallow an
     /// edge or a wall beside the faces it joins. The input model is
     /// unchanged.
@@ -325,6 +335,10 @@ pub enum BoolError {
 mod error_contact;
 use error_contact::accepted_label;
 pub use error_contact::{ContactKind, NonManifoldContact};
+
+#[path = "error_side.rs"]
+mod error_side;
+pub use error_side::SideFault;
 
 #[path = "error_entry.rs"]
 mod error_entry;

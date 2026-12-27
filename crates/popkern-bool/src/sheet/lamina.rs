@@ -1,20 +1,15 @@
-//! One sheet form for the cell complex (PK-978, design §2): a face
-//! holding both half-edges of each boundary edge, the outer loop and
-//! the same edges reversed as an inner loop (`BodyKind::Sheet`).
+//! One sheet form for the cell complex (PK-978, design §2): a face whose
+//! boundary edges have one side each (`BodyKind::Sheet`).
 //!
-//! The core's sheet constructors build the other form, a front face
-//! and a surfaceless backside face sharing the boundary edges (a closed
-//! shell that reads as `BodyKind::Solid`). The backside face's loop
-//! already traverses the boundary reversed: moved onto the front face
-//! as an inner loop, it is the single-face form. Pcurves follow on
-//! planar fronts; a curved front keeps its own and the moved half-edges
-//! take theirs from the front's twins.
+//! The core's sheet constructors build another, a front face and a backside
+//! face sharing the boundary edges (a closed shell that reads as
+//! `BodyKind::Solid`). Retiring the backside leaves the first.
 
 use popkern_core::geometry::SurfaceGeometry;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::RadialLinks;
 use popkern_core::topology::same_place::FaceArea;
-use popkern_core::topology::{BRep, FaceHandle};
+use popkern_core::topology::{BRep, FaceHandle, HalfEdgeHandle};
 
 /// Whether faces `a` and `b` lie on one plane facing opposite ways.
 fn back_to_back(body: &BRep, a: FaceHandle, b: FaceHandle) -> bool {
@@ -74,42 +69,18 @@ pub fn single_face_sheet(body: &BRep) -> Option<BRep> {
             return None;
         }
         for (front, back) in pairs {
+            // Every edge of the backside must be shared with the front.
             let back_face = out.faces.get(back)?;
-            if !back_face.inner_loops.is_empty() {
+            let ring = back_face.outer_loop;
+            let shared = |mate: Option<HalfEdgeHandle>| {
+                let across = out.half_edges.get(mate?)?.loop_;
+                Some(out.loops.get(across)?.face == front)
+            };
+            let mut uses = out.half_edges.values().filter(|h| h.loop_ == ring);
+            if !back_face.inner_loops.is_empty() || !uses.all(|h| shared(h.mate()) == Some(true)) {
                 return None;
             }
-            let ring = back_face.outer_loop;
-            // Every edge of the backside must be shared with the front.
-            let start = out.loops.get(ring)?.half_edge;
-            let mut cursor = start;
-            let mut moved = Vec::new();
-            for _ in 0..=out.half_edges.len() {
-                let he = out.half_edges.get(cursor)?;
-                let twin_face = out
-                    .loops
-                    .get(he.mate().and_then(|m| out.half_edges.get(m))?.loop_)?
-                    .face;
-                if twin_face != front {
-                    return None;
-                }
-                moved.push(cursor);
-                cursor = he.next;
-                if cursor == start {
-                    break;
-                }
-            }
-            // The ring becomes the front's inner loop; the backside goes.
-            out.loops.get(ring).and(out.faces.get(front))?;
-            out.set_loop_face(ring, front);
-            out.add_face_inner_loop(front, ring);
-            out.take_face(back);
-            // Each moved half-edge runs along its twin reversed: its pcurve
-            // on the front is the twin's, reversed.
-            for h in moved {
-                let twin = out.half_edges[h].mate()?;
-                let reversed = out.half_edges[twin].pcurve.as_ref().map(|p| p.reversed());
-                out.set_fin_pcurve(h, reversed);
-            }
+            out.retire_faces_to_boundary(&[back]).ok()?;
         }
         // The backside closed the pair round the solid region the
         // constructor made; with it gone the shell is open and settles

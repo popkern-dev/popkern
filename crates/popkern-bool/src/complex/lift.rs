@@ -28,7 +28,6 @@ use popkern_core::validation::MaterialSense;
 
 use super::ids::{EdgeId, FaceId, VertexId};
 use super::model::{CellComplex, FaceOwner};
-use super::spans::unify_spans;
 use crate::merge::graph::{FaceRef, IntersectionGraph, Operand};
 use crate::merge::walk::Fragment;
 
@@ -310,12 +309,12 @@ pub(crate) fn lift_fragments(
         FaceHandle,
         popkern_core::geometry::intersection::surface_subdivision::Aabb,
     )]],
-    overlaps: &[crate::merge::graph::FacePair],
+    links: &super::links::Links,
     laminae: &[bool],
     tol: &popkern_core::tolerance::Tolerance,
 ) -> Result<Lift, LiftDecline> {
     let tolerance = tol.linear();
-    let reps = unify_spans(operands, graph, fragments, tolerance);
+    let reps = &links.edges;
     // A sheet has no material: its faces' sense is a convention the
     // complex never reads as material (lamina faces join no volume).
     let is_sheet = |k: usize| laminae.get(k).copied().unwrap_or(false);
@@ -338,17 +337,6 @@ pub(crate) fn lift_fragments(
         .and_then(|f| senses[0].get(&f).copied())
         .unwrap_or(true);
 
-    // Fragments filling their own face's holes bound no material: they
-    // neither become complex faces nor own a partner's (the selection
-    // never keeps them).
-    let hole_fillers =
-        super::hole_phantoms::hole_filling_fragments(graph, fragments, operands, &reps);
-    let mut groups = super::same_domain::same_domain_groups(graph, fragments, &reps, overlaps);
-    for g in &mut groups {
-        g.retain(|&k| !hole_fillers[k]);
-    }
-    groups.retain(|g| !g.is_empty());
-
     let mut complex = CellComplex::new(operands.len());
     for k in 0..operands.len() {
         if is_sheet(k) {
@@ -359,7 +347,9 @@ pub(crate) fn lift_fragments(
     let mut edge_of_key: BTreeMap<usize, EdgeId> = BTreeMap::new();
     let mut face_of_fragment = vec![FaceId::from_index(usize::MAX); fragments.len()];
 
-    for group in &groups {
+    // Fragments filling their own face's holes bound no material: they are
+    // in no group, and become no complex face.
+    for group in &links.copies {
         let primary = group[0];
         let frag = &fragments[primary];
         let pref = frag.face;

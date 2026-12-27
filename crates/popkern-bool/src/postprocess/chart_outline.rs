@@ -71,9 +71,8 @@ pub(super) fn outline_as_outer(brep: &mut BRep, face: FaceHandle) {
     }) else {
         return;
     };
-    brep.retain_face_inner_loops(face, |&l| l != outline);
-    brep.set_face_outer_loop(face, outline);
-    brep.add_face_inner_loop(face, ring);
+    // `outline` was read off the face's own holes.
+    let _ = brep.make_loop_outer(face, outline);
 }
 
 #[cfg(test)]

@@ -95,40 +95,6 @@ pub(crate) fn trace_records(records: &[crate::intersect::IntersectionRecord], n_
     }
 }
 
-/// Pre-serve retirements and the empty-serve lie gate (PK-465), run
-/// after loop-chart normalization and before `post_check`.
-pub(super) fn pre_check_retire_and_empty_gate(
-    result: &mut BRep,
-    certify_empty: &dyn Fn() -> Result<(), crate::error::BoolError>,
-    tolerance: &popkern_core::tolerance::Tolerance,
-    region: &crate::serve_region::ServeRegion,
-) -> Result<usize, crate::error::BoolError> {
-    // Weld-residue point-loop slivers retire BEFORE the serve gate:
-    // their stale analytic windows measure as loop/shell gaps
-    // exactly the weld distance wide (PK-465).
-    let point_loops = crate::postprocess::point_loop_retire::retire_point_loop_pairs_in(
-        result, tolerance, region,
-    );
-    if point_loops > 0 && popkern_core::trace::trace_enabled("boolean") {
-        eprintln!("[boolean] pre-check: {point_loops} weld point-loop sliver(s) retired");
-    }
-    let slit_faces = crate::postprocess::slit_retire::retire_pure_slit_faces_in(result, region);
-    if slit_faces > 0 && popkern_core::trace::trace_enabled("boolean") {
-        eprintln!("[boolean] pre-check: {slit_faces} pure-slit face(s) retired");
-    }
-    let slit_pairs =
-        crate::postprocess::slit_retire::excise_same_face_slit_pairs_in(result, region);
-    if slit_pairs > 0 && popkern_core::trace::trace_enabled("boolean") {
-        eprintln!("[boolean] pre-check: {slit_pairs} same-face slit pair(s) excised");
-    }
-
-    if result.faces.is_empty() {
-        certify_empty()?;
-    }
-
-    Ok(point_loops + slit_faces + slit_pairs)
-}
-
 /// Post-check with ONE junction-reconciliation retry (PK-472): a
 /// failing validate re-runs after the bounded geometry repairs in
 /// [`crate::postprocess::junction_reconcile`]; a first-time-green

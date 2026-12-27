@@ -170,10 +170,9 @@ pub(crate) fn rejoin_own_holes(
     graph: &IntersectionGraph,
     fragments: &[Fragment],
     operands: &[&BRep],
-    linear: f64,
+    reps: &BTreeMap<usize, SpanRep>,
 ) -> Option<Vec<Fragment>> {
-    let reps = super::spans::unify_spans(operands, graph, fragments, linear);
-    let rim_only = hole_filling_fragments(graph, fragments, operands, &reps);
+    let rim_only = hole_filling_fragments(graph, fragments, operands, reps);
     let hosts = own_hole_hosts(graph, fragments, &rim_only);
     if hosts.iter().all(Option::is_none) {
         return None;

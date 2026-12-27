@@ -3,9 +3,8 @@
 //! Two graph edge pairs connecting the same two points along the same
 //! curve — a boundary piece and its overlap record on a flush
 //! interface, or a record running along an edge an operand already has
-//! — are one edge of the result. The assembler unifies them with its
-//! span registry; the complex must too, or each copy carries only some
-//! of the edge's fins and the complex has free edges where the result
+//! — are one edge of the result. Found apart, each copy carries only
+//! some of the edge's fins and the complex has free edges where the result
 //! has none (measured: the shadow harness's first suite run, 210 of 253
 //! complex declines, every flush family).
 
@@ -29,9 +28,18 @@ pub(crate) struct SpanRep {
     pub same_dir: bool,
 }
 
+impl SpanRep {
+    /// A key that stands for itself.
+    pub(crate) fn itself(key: usize) -> Self {
+        Self {
+            key,
+            same_dir: true,
+        }
+    }
+}
+
 /// Every non-degenerate key the fragments use, mapped to its span's
-/// representative. Keys are visited in canonical (ascending) order, as
-/// the assembler visits them, so both pick the same representative.
+/// representative, the lowest of them.
 pub(crate) fn unify_spans(
     operands: &[&BRep],
     graph: &IntersectionGraph,
@@ -60,10 +68,7 @@ pub(crate) fn unify_spans(
             None => {
                 let (nodes, a, b, mid) = sample;
                 spans.register(nodes, a, b, mid, key);
-                SpanRep {
-                    key,
-                    same_dir: true,
-                }
+                SpanRep::itself(key)
             }
         };
         out.insert(key, rep);

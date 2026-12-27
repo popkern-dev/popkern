@@ -11,7 +11,7 @@
 //! everywhere, and every pass runs on the whole body as before.
 
 use crate::merge::graph::Operand;
-use popkern_core::topology::{BRep, EdgeHandle, FaceHandle, LoopHandle, VertexHandle};
+use popkern_core::topology::{BRep, EdgeHandle, FaceHandle, LoopHandle};
 use slotmap::SecondaryMap;
 
 /// Result edges built from unsplit original edges. Dense on the
@@ -228,23 +228,6 @@ impl ServeRegion {
                 h.and_then(|h| brep.loops.get(h.loop_))
                     .is_some_and(|l| self.admits_face(l.face))
             })
-    }
-
-    /// Whether an edit at `vertex` (every face a half-edge leaves it
-    /// in) stays in the region. A scan of every half-edge, exact on any
-    /// wiring (a fan walk breaks at the self-twins the weld passes
-    /// repair): for candidate sites, not per-vertex screens.
-    pub(crate) fn admits_vertex(&self, brep: &BRep, vertex: VertexHandle) -> bool {
-        matches!(self, Self::Whole)
-            || brep
-                .half_edges
-                .values()
-                .filter(|h| h.origin == vertex)
-                .all(|h| {
-                    brep.loops
-                        .get(h.loop_)
-                        .is_some_and(|l| self.admits_face(l.face))
-                })
     }
 
     /// Re-derive the region's orientation flags; others keep theirs.

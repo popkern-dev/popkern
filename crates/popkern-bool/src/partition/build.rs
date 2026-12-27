@@ -47,6 +47,8 @@ fn declined(stage: &str, reason: impl std::fmt::Display) -> BoolError {
 pub(super) struct Built {
     pub graph: IntersectionGraph,
     pub fragments: Vec<crate::merge::walk::Fragment>,
+    /// What the cut found to be one.
+    pub links: crate::complex::links::Links,
     pub complex: crate::complex::pipeline::ComplexRegions,
     pub regions: Vec<RegionInfo>,
     /// The complex shells bounding each region, in `regions` order,
@@ -176,9 +178,7 @@ pub(super) fn build(
         None,
         tolerance,
     );
-    let fragments =
-        crate::complex::hole_phantoms::rejoin_own_holes(&graph, &fragments, bodies, linear)
-            .unwrap_or(fragments);
+    let (fragments, links) = crate::complex::links::Links::of(&graph, fragments, bodies);
     let box_slices: Vec<&[_]> = boxes.iter().map(|b| &b[..]).collect();
     let frontier = std::collections::BTreeSet::new();
     let laminae: Vec<bool> = lamina_edges.iter().map(|e| !e.is_empty()).collect();
@@ -187,7 +187,7 @@ pub(super) fn build(
         fragments: &fragments,
         operands: bodies,
         boxes: &box_slices,
-        overlaps: &overlaps,
+        links: &links,
         tolerance,
         frontier: &frontier,
         laminae: &laminae,
@@ -219,6 +219,7 @@ pub(super) fn build(
     Ok(Built {
         graph,
         fragments,
+        links,
         complex,
         regions: out,
         region_shells,

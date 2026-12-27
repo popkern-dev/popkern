@@ -1,0 +1,11 @@
+# Searches for pieces of a boolean's cut that are one, each with the file
+# that may call it and why (structural_one_link_table.rs).
+unify_spans complex/links.rs the one search for graph edges that are one edge
+hole_filling_fragments complex/links.rs the one search for rings that fill a hole of their own face
+hole_filling_fragments complex/hole_phantoms.rs inside rejoin_own_holes, before the hole is given back
+same_domain_groups complex/links.rs the one search for copies of one patch
+rejoin_own_holes complex/links.rs a hole filed apart is given back before the copies are grouped
+common_block_pairs tolerance_zone/table.rs records running along one another, for vertex identity, before the graph is made
+common_block_pairs tolerance_zone/shadow.rs the same reading, for the diagnostics log
+remove_collinear_duplicates cellular/boolean.rs a record along an edge already in the graph goes before fragments are walked
+remove_collinear_duplicates partition/build.rs the same, for many bodies

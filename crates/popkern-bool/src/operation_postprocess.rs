@@ -7,6 +7,7 @@
 
 use popkern_core::{tolerance::Tolerance, topology::BRep};
 
+use crate::complex_shadow::result_repaired;
 use crate::error::BoolOperation;
 
 /// Log any validation issues on a boolean result BRep.
@@ -82,31 +83,6 @@ pub(crate) fn log_validation_issues(result: &BRep, op: BoolOperation) {
 /// discarded them — the eprintlns were `#[cfg(debug_assertions)]` but
 /// the computation was not. Now nothing is computed unless the output
 /// can be observed.
-/// Decline the boolean when the output carries degenerate self-twin
-/// stubs the splice repair could not remove — the body has residue
-/// beyond the stub (Euler ledger broken; measured on the
-/// station-aligned coil grind, PK-448: the cut plane through the
-/// helix centerline exactly at a construction station shipped two
-/// phantom face/loop pairs plus a curveless stub; the mesh hid it and
-/// the STEP export carried a free-boundary wire the OCC oracle
-/// rejects). Idempotent: a clean or already-repaired body reports
-/// nothing.
-pub(super) fn decline_on_unrepairable_stubs(
-    result: &mut BRep,
-    tolerance: &Tolerance,
-) -> Result<(), crate::error::BoolError> {
-    let stubs = crate::postprocess::self_twin_stub::remove_self_twin_stubs(result, tolerance);
-    if stubs.unrepaired > 0 {
-        return Err(crate::error::BoolError::ValidationFailed(format!(
-            "output carries {} degenerate self-twinned stub half-edge(s) that cannot be \
-             spliced (Euler ledger inconsistent beyond the stub) — declining rather than \
-             serving a body whose STEP export would ship free-boundary wires",
-            stubs.unrepaired
-        )));
-    }
-    Ok(())
-}
-
 pub(crate) fn log_post_processing_diagnostics(result: &BRep, tolerance: &Tolerance) {
     use crate::clip::face_vertex_positions;
     use crate::imprint::shared_geometry::validate_watertightness;
@@ -165,15 +141,7 @@ pub(crate) fn run_output_postprocess(
     // Each pass edits only faces `region` admits (the locality
     // decision, docs/architecture/local-boolean-scope.md "the touched
     // region"); the region is re-derived after a pass that edited.
-    // Post-processing: prune stranded half-edges left behind by
-    // broken merge loops. The merge phase occasionally tags
-    // half-edges with a loop handle they're not reachable from;
-    // this pruning step removes them so the visible topology
-    // matches the Euler-Poincaré accounting.
     trace_face_census("pre-postprocess", result);
-    let _ = crate::postprocess::loop_repair::repair_stranded_loops_in(result, &region);
-    trace_face_census("post-stranded", result);
-
     // Post-processing: remove redundant edges if the result topology is valid.
     if gate.valid(result) {
         let edits = remove_redundant_edges_safe(result, tolerance, &region);
@@ -212,6 +180,7 @@ pub(crate) fn run_output_postprocess(
         let edits = crate::postprocess::face_simplify::apply_face_simplification_in(
             result, tolerance, &region,
         );
+        result_repaired("face_simplify", edits);
         gate.edited(edits);
         refresh(&mut region, edits, result, carried);
     }
@@ -230,6 +199,7 @@ pub(crate) fn run_output_postprocess(
         let dissolved = crate::postprocess::collinear_vertex::dissolve_collinear_valence2_vertices(
             result, tolerance, &region,
         );
+        result_repaired("collinear_vertex", dissolved);
         gate.edited(dissolved);
         refresh(&mut region, dissolved, result, carried);
         if dissolved > 0 {
@@ -253,9 +223,8 @@ pub(crate) fn run_output_postprocess(
     let spur_report = crate::postprocess::spur_edge::collapse_degenerate_spur_edges_in(
         result, tolerance, &region,
     );
-    let edits = spur_report.spurs_removed
-        + spur_report.self_twins_removed
-        + spur_report.ghost_faces_removed;
+    let edits = spur_report.spurs_removed;
+    result_repaired("spur_edges", edits);
     gate.edited(edits);
     refresh(&mut region, edits, result, carried);
     if spur_report.spurs_removed > 0
@@ -279,6 +248,7 @@ pub(crate) fn run_output_postprocess(
     if gate.valid(result) {
         let keyhole =
             crate::postprocess::keyhole_loop::merge_pinched_keyhole_loops_in(result, &region);
+        result_repaired("keyhole_loop", keyhole.merged);
         gate.edited(keyhole.merged + keyhole.declined);
         refresh(&mut region, keyhole.merged, result, carried);
         if keyhole.merged + keyhole.declined > 0
@@ -291,65 +261,6 @@ pub(crate) fn run_output_postprocess(
         }
     }
     trace_face_census("post-keyhole", result);
-
-    // Slit-seam dissolution (PK-295): a fragment of a periodic face
-    // that no longer wraps the period can carry the original seam as
-    // a chart-co-located slit, which pinches the UV ring and forces
-    // the tessellator's grid fallback (57 open mesh edges on the
-    // rim-filleted-cylinder subtraction's seam-side bulge).
-    let slit_report =
-        crate::postprocess::slit_seam::dissolve_slit_seams_in(result, tolerance, &region);
-    gate.edited(slit_report.dissolved + slit_report.declined);
-    refresh(&mut region, slit_report.dissolved, result, carried);
-    if slit_report.dissolved > 0
-        && (popkern_core::trace::trace_enabled("boolean") || cfg!(debug_assertions))
-    {
-        eprintln!(
-            "[boolean] post-processing: dissolved {} slit seam edge(s)",
-            slit_report.dissolved
-        );
-    }
-    trace_face_census("post-slit-seam", result);
-
-    // Weld the two masked halves of a collapsed near-tangential gore
-    // into one twin pair (PK-309) — postprocess/parallel_weld.rs.
-    if gate.valid(result) {
-        let weld = crate::postprocess::parallel_weld::weld_parallel_self_twins_in(
-            result, tolerance, &region,
-        );
-        gate.edited(weld.welded + weld.declined);
-        refresh(&mut region, weld.welded, result, carried);
-        if weld.welded > 0
-            && (cfg!(debug_assertions) || popkern_core::trace::trace_enabled("boolean"))
-        {
-            eprintln!(
-                "[boolean] post-processing: welded {} collapsed-gore rim pair(s) ({} declined)",
-                weld.welded, weld.declined
-            );
-        }
-    }
-    trace_face_census("post-parallel-weld", result);
-
-    // Degenerate self-twin stubs (PK-448): a curveless zero-extent
-    // self-twinned half riding a live loop meshes invisibly and
-    // validates, but STEP-exports as a degenerate closed free wire
-    // the OCC oracle rejects. Splice it out; real-extent one-sided
-    // survivors stay.
-    if gate.valid(result) {
-        let stubs = crate::postprocess::self_twin_stub::remove_self_twin_stubs_in(
-            result, tolerance, &region,
-        );
-        refresh(&mut region, stubs.removed, result, carried);
-        if stubs.removed > 0
-            && (cfg!(debug_assertions) || popkern_core::trace::trace_enabled("boolean"))
-        {
-            eprintln!(
-                "[boolean] post-processing: {} degenerate self-twin stub(s) removed ({} kept with real extent)",
-                stubs.removed, stubs.kept
-            );
-        }
-    }
-    trace_face_census("post-self-twin-stub", result);
 
     // Exact rims (PK-417): intersection edges that trace a circle are
     // re-spelled as the analytic Arc they are, with co-parameterised
@@ -372,31 +283,7 @@ pub(crate) fn run_output_postprocess(
     }
     trace_face_census("post-exact-rims", result);
 
-    // Final slit/point-loop sweep (PK-465): the masking and rim
-    // passes above can leave same-face ghost structure (a discarded
-    // region's boundary whose other side was masked away) that the
-    // pre-check sweep could not see — it was not yet same-face then.
-    let late_point_loops = crate::postprocess::point_loop_retire::retire_point_loop_pairs_in(
-        result, tolerance, &region,
-    );
-    let late_slit_faces =
-        crate::postprocess::slit_retire::retire_pure_slit_faces_in(result, &region);
-    let late_slit_pairs =
-        crate::postprocess::slit_retire::excise_same_face_slit_pairs_in(result, &region);
-    refresh(
-        &mut region,
-        late_point_loops + late_slit_faces + late_slit_pairs,
-        result,
-        carried,
-    );
-    if (late_point_loops + late_slit_faces + late_slit_pairs) > 0
-        && popkern_core::trace::trace_enabled("boolean")
-    {
-        eprintln!(
-            "[boolean] post-processing: late sweep retired {late_point_loops} point-loop(s), {late_slit_faces} slit face(s), {late_slit_pairs} slit pair(s)"
-        );
-    }
-    trace_face_census("post-late-slit", result);
+    crate::postprocess::leftovers::record_leftovers(result, tolerance, &region);
 
     // PK-244 serving-boundary orientation-flag reconcile: the flag is
     // derived state (loop winding × surface geometry), and boolean

@@ -277,7 +277,6 @@ popkern-blend/src/surface_boundary_evidence.rs try_author_exact_boundary_owned_t
 popkern-blend/src/types_repair_artifact.rs append_apex_diagnostic_actions number_default 2 fillets
 popkern-blend/src/unfillet_closed.rs seamed_band_bridge bool_default 1 fillets
 popkern-blend/src/vertex_classifier.rs is_edge_tangent bail 1 fillets
-popkern-bool/src/cellular/assemble_edge_geometry.rs is_degenerate_key bail 1 harmless a curveless pair between one place's nodes is a stub by the assembler's rule
 popkern-bool/src/cellular/assemble_span_unify.rs record_deviation number_default 1 harmless a face that does not measure widens nothing
 popkern-bool/src/cellular/fragment_interior.rs fragment_interior_sample bool_default 3 harmless the first arc of a running best; ties in a sort
 popkern-bool/src/cellular/fragment_propagation.rs record_is_transversal bail 1 harmless not shown to cross: the class is not carried over it, the fragment is classified itself
@@ -387,7 +386,7 @@ popkern-bool/src/merge/graph_split_pcurve.rs split_one_side nearer 2 harmless pi
 popkern-bool/src/merge/radial.rs sort_radial_at_node nearer 1 harmless orders candidates only; the walk measures its own departure angles
 popkern-bool/src/merge/walk/chart_boundary_substitute_periodic.rs record_curve nearer 1 harmless a closed record is read by which half stores the curve
 popkern-bool/src/merge/walk/chart_branches.rs anchor_periodic number_default 3 harmless no seam: the lattice sits at zero; ties in a sort
-popkern-bool/src/merge/walk/chart_duplicate_cover.rs apart_in_space bail 1 harmless a curve not held leaves the chart's verdict
+popkern-bool/src/merge/walk/chart_duplicate_cover.rs apart_in_space option_bool 1 harmless None: a curve the graph does not hold; the chart's verdict stands
 popkern-bool/src/merge/walk/chart_graze_filter.rs filter_hairpins_and_grazes bool_default 1 data a node with no other edge is a dead end
 popkern-bool/src/merge/walk/hole_nesting.rs loop_strictly_inside_outer bail 1 harmless true only on every sample; a hole is moved only then
 popkern-bool/src/merge/walk/hole_nesting.rs loops_bbox_disjoint bail 1 harmless true only when the boxes are apart
@@ -416,16 +415,15 @@ popkern-bool/src/parallel/ff_parallel_clip.rs clip_and_classify known_only 1 har
 popkern-bool/src/parallel/ff_parallel_contact_curves.rs extend_to_faces nearer 1 harmless only seeds which end a neighbour extends; the bisection checks it
 popkern-bool/src/parallel/ff_parallel_contacts.rs cylinders_cannot_touch bail 1 harmless true only when proved; false searches
 popkern-bool/src/parallel/ff_parallel_reach.rs box_clear_of_surface bail 1 harmless true only when proved; false solves the pair
-popkern-bool/src/partition/lamina_part.rs closed_pcurve_along option_bool 1 harmless None only without a pcurve; the caller reads the edge's convention
 popkern-bool/src/postprocess/cavity_nesting.rs nest_inverted_solid_shells known_only 1 harmless a point is taken only when surely in the void; the next is tried
 popkern-bool/src/postprocess/chart_outline.rs bounds_whole_chart bail 1 harmless a face with no boundary to read is no whole surface; it is retired as before and the shell check reports a loss
 popkern-bool/src/postprocess/collinear_vertex.rs is_straight bail 1 harmless a curveless edge is its chord
 popkern-bool/src/postprocess/exact_rims.rs rim_between_analytic_faces bail 1 harmless false: the rim keeps its curve
 popkern-bool/src/postprocess/face_simplify.rs rechart_doubly_periodic bail 1 data the loop the merge just returned names its face
 popkern-bool/src/postprocess/junction_reconcile.rs reconcile_junction_cluster_geometry nearer 1 harmless keeps the nearest projection
+popkern-bool/src/postprocess/leftovers.rs is_point bail 1 harmless only counted: an edge with no curve or no mate is not a point
+popkern-bool/src/postprocess/leftovers.rs is_slit bail 1 harmless only counted: an edge missing a pcurve is not told a slit
 popkern-bool/src/postprocess/merge_rechart.rs faces_share_surface bail 1 harmless not shown to share: the faces stay apart
-popkern-bool/src/postprocess/point_loop_retire.rs retire_one_point_loop_pair bail 1 harmless says whether a pair was retired; an unmeasured extent is infinite and stays
-popkern-bool/src/postprocess/point_loop_retire.rs retire_one_point_loop_pair bool_default 1 harmless faces not told to be one: the pair stays
 popkern-bool/src/postprocess/redundant_edge.rs edge_redundant_now bail 1 harmless false: the edge stays
 popkern-bool/src/postprocess/redundant_edge.rs edge_redundant_now bool_default 1 harmless unknown: the edge stays
 popkern-bool/src/postprocess/redundant_edge.rs outward_normals_agree option_bool 1 harmless None: the edge stays
@@ -437,16 +435,11 @@ popkern-bool/src/postprocess/self_contact_facing.rs falls_to_shared bail 1 harml
 popkern-bool/src/postprocess/self_contact_patches_normals.rs product_sign option_bool 1 harmless None: the signs differ, no bound; the search runs
 popkern-bool/src/postprocess/self_contact_same_surface.rs same_surface_clear bail 1 harmless true only when proved; false searches
 popkern-bool/src/postprocess/self_contact_torus.rs plane_torus_clear bail 1 harmless true only when proved; false searches
-popkern-bool/src/postprocess/self_twin_stub.rs remove_self_twin_stubs_in number_default 1 harmless a curveless stub is measured by its ends
 popkern-bool/src/postprocess/shell_contact.rs contact_extent number_default 1 data a face without a box; the reported extent only
 popkern-bool/src/postprocess/shell_contact.rs gap_critical_contacts number_default 1 data a face without a box; a search's scale
 popkern-bool/src/postprocess/shell_contact_edge.rs edge_contact number_default 1 harmless not measured is infinitely far
-popkern-bool/src/postprocess/slit_retire.rs retire_pure_slit_faces_in bool_default 1 data a face just read
-popkern-bool/src/postprocess/slit_seam.rs dissolve_slit_seams_in bool_default 2 harmless not told a slit: it stays
 popkern-bool/src/postprocess/sliver_removal.rs closes_on_itself number_default 1 harmless No points enclose no area.
 popkern-bool/src/postprocess/sliver_removal.rs sliver_lies_on_face_surface bail 1 data a body with no surfaces is topology alone; an unplaced point keeps the sliver
-popkern-bool/src/postprocess/spur_edge.rs excise_one_self_twin_stub number_default 1 harmless a curveless stub is measured by its ends
-popkern-bool/src/postprocess/spur_edge.rs is_degenerate_self_twin bail 1 harmless a curveless self-twinned stub is the assembly's residue
 popkern-bool/src/postprocess/spur_edge.rs tip_at_chart_singularity bail 1 data a face without a surface has no pole
 popkern-bool/src/record_side_witness_gates.rs segment_is_obstructed bail 1 harmless unknown counts as obstructed: the witness abstains
 popkern-bool/src/sheet/lamina.rs back_to_back bail 1 harmless faces without a plane or a boundary are not the two sides of a lamina
@@ -481,6 +474,7 @@ popkern-core/src/euler/nonmanifold/glue_edge.rs curve_distance number_default 1 
 popkern-core/src/euler/nonmanifold/glue_edge.rs glue_edges number_default 2 data An edge without its own tolerance has none.
 popkern-core/src/euler/nonmanifold/glue_face.rs surface_gap number_default 1 harmless Infinitely far where the surfaces cannot be measured: the glue declines.
 popkern-core/src/euler/nonmanifold/glue_vertex.rs glue_vertices number_default 3 data A vertex without its own tolerance has none; one with no fin left takes the null handle.
+popkern-core/src/euler/nonmanifold/loose.rs closed_pcurve_runs_curve option_bool 1 harmless None only without a pcurve; the caller reads the edge's convention
 popkern-core/src/euler/nonmanifold/pinch_corners.rs wedges_hold_no_fin option_bool 1 harmless None: the corners stay as they are, a swap needs Some(true).
 popkern-core/src/euler/nonmanifold/touch.rs vertex_at_curve_end number_default 1 harmless An edge that cannot be measured is infinitely far, and is not split.
 popkern-core/src/euler/nonmanifold/touch_detect.rs edge_interior_holds bail 1 data An edge without a curve holds no contact in its interior; its ends are vertices, asked apart.

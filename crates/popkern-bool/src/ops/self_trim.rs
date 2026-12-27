@@ -221,20 +221,9 @@ pub fn trim_self_intersections(
 
     // Orphan sweep: welding can strand anchor vertices whose every
     // half-edge was redirected (trace identifies producers).
-    let incident: BTreeSet<_> = split_body.half_edges.values().map(|he| he.origin).collect();
-    let orphaned: Vec<_> = split_body
-        .vertices
-        .keys()
-        .filter(|vh| !incident.contains(vh))
-        .collect();
-    for vh in orphaned {
-        if trace {
-            eprintln!(
-                "  [trim] orphan vertex {vh:?} at {:?}",
-                split_body.vertices[vh].position
-            );
-        }
-        split_body.take_vertex(vh);
+    let orphaned = split_body.drop_loose_vertices();
+    if trace && orphaned > 0 {
+        eprintln!("  [trim] {orphaned} orphan vertex(es) dropped");
     }
 
     if trace {
