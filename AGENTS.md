@@ -253,6 +253,28 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   resolutions apart says so (`gap_to_close`). A vertex ball a body
   brought in wider than the vertex table's growth cap is no growth
   (`ResolutionOptions::allowed`).
+- **The table of pairs (PK-1428)** — which way two surfaces are met is one
+  whole `match` over their kinds (`intersection/surface_surface_table.rs`):
+  each pair's methods, best first, as rungs of a ladder, marching last and
+  only with a recorded reason. Cylinders, cones and balls in any position
+  are met by running the straight lines of one through the other, a ring by
+  running its circles (`intersection/swept_roots/`): the places where
+  branches turn, cross or leave the window are solved for first, so none is
+  missed or jumped, and the points along a branch are roots, never steps.
+  A cone's window ends at its tip; what lies on the half past it is not on
+  the cone asked for. Surfaces that come within the resolution of crossing
+  decline `SweepDeclined::NearTouch`, never curves that pass each other by.
+  Every followed or fitted curve is proved against both surfaces before it
+  is given out (`SurfaceSurfaceIntersectionResult::proved`,
+  `certify/curve_bound.rs`; the body's own self-intersection check goes
+  without), and its account says how it was made and why it ends.
+- **Charts beside a tip or a pole (PK-1428)** — a run's pcurve is followed
+  in steps no longer than the curve stands from the axis its chart turns
+  about (`merge/walk/chart_embedding_follow.rs`), and rays that leave a node
+  within the tie band of each other are ordered by their angle in space,
+  not in a chart stretched there (`chart_metric.rs`). A record that leaves
+  a face and comes back is cut where it crosses the boundary
+  (`clip/clip_boundary_gaps.rs`).
 - **Non-manifold boolean results decline** — operands touching only
   along an edge, a line or at a point make a result with zero-thickness
   contacts. `boolean()` returns `BoolError::NonManifoldResult` with the
