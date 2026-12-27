@@ -10,27 +10,31 @@
 //!   start point. It is accepted only when every surface lies within
 //!   `pos_tol` of P, measured as the full point-to-foot distance so
 //!   that a projection clamped at a patch border cannot pass.
-//! - **Intersection curve.** Chord samples from one endpoint to the
-//!   other, each solved by Newton on the slice (both surfaces, plus the
-//!   plane through the chord point normal to the chord). That converges
-//!   quadratically even where the surfaces meet at a small angle, as
-//!   two strips do at a shared rail crossing. Every sample is gated on
-//!   both surfaces, the 3-D curve is a degree-3 interpolant gated at
-//!   every span midpoint, and the sample count doubles (17 → 65) until
-//!   the gate holds.
+//! - **Intersection curve.** The kernel's one marcher follows it from
+//!   between the endpoints to each (`crossing_between`), so it may leave
+//!   from where the surfaces are tangent, as two strips are at a shared
+//!   rail crossing. The 3-D curve is a degree-3 interpolant through the
+//!   samples even along the followed curve, the endpoints in place of its
+//!   ends, gated at every span midpoint; the count doubles until it holds.
+//!   The follower's own stations close up at an end, where an endpoint
+//!   5e-10 beside the curve turned a cubic through them 4e-4 off.
 //! - **Pcurves.** The same samples are projected into each chart,
 //!   seeded at the start's neighbour chart point and unwrapped onto
 //!   each predecessor's period branch.
 
 use popkern_core::geometry::fitting::interpolate_curve;
+use popkern_core::geometry::fitting::sample_ladder::sample_ladder;
+use popkern_core::geometry::intersection::crossing_between::crossing_between;
 use popkern_core::geometry::pcurve::Pcurve;
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{CurveEval, CurveGeometry, CurveOnEdge, Point3, SurfaceEval, Vec3};
 
+use popkern_core::tolerance::Tolerance;
+
 use crate::types::BlendSeamCornerDeclineReason as SeamReason;
 
 use super::blend_seam_corner_march::authoring::{chart_pcurve, chord_params};
-use super::blend_seam_corner_swept::{project_seeded, refine_onto_both, surface_distance};
+use super::blend_seam_corner_swept::{project_seeded, surface_distance};
 
 /// Gauss–Newton cap for the common point. The solve converges
 /// quadratically from a nearby start, and the cap bounds a solve with
@@ -110,8 +114,7 @@ const DECLARED_ACCURACY_PER_POSITION: f64 = 9.9;
 /// are accepted when their residual is sub-precision. The curve then
 /// declares 1.5× that residual, capped under the Precision ceiling,
 /// as its band. On exact geometry the endpoints must meet `pos_tol`.
-/// Interior samples converge onto the surfaces themselves and are
-/// gated at `pos_tol`.
+/// Between the endpoints the curve is held to both surfaces.
 pub(super) fn march_intersection(
     geom_a: &SurfaceGeometry,
     geom_b: &SurfaceGeometry,
@@ -132,8 +135,16 @@ pub(super) fn march_intersection(
     } else {
         return Err(SeamReason::AnchorsOffSeam);
     };
-    for count in popkern_core::geometry::fitting::sample_ladder::sample_ladder(SEAM_SAMPLES) {
-        let samples = intersection_samples(geom_a, geom_b, from, to, count, pos_tol)?;
+    let followed = crossing_between((geom_a, geom_b), [from, to], band, &Tolerance::default())
+        .map_err(|_| SeamReason::MarchUnresolved)?
+        .curve_3d;
+    let (t0, t1) = followed.parameter_range();
+    for count in sample_ladder(SEAM_SAMPLES) {
+        let at = |k: usize| followed.point_at(t0 + (t1 - t0) * k as f64 / (count - 1) as f64);
+        let mut samples: Vec<Point3> = (0..count).map(at).collect();
+        if let [first, .., last] = samples.as_mut_slice() {
+            (*first, *last) = (from, to);
+        }
         let params = chord_params(&samples);
         let curve =
             interpolate_curve(&samples, &params, 3).map_err(|_| SeamReason::MarchUnresolved)?;
@@ -150,106 +161,6 @@ pub(super) fn march_intersection(
         }
     }
     Err(SeamReason::MarchUnresolved)
-}
-
-fn intersection_samples(
-    geom_a: &SurfaceGeometry,
-    geom_b: &SurfaceGeometry,
-    from: Point3,
-    to: Point3,
-    count: usize,
-    pos_tol: f64,
-) -> Result<Vec<Point3>, SeamReason> {
-    let chord = (to - from)
-        .normalized()
-        .ok_or(SeamReason::MarchUnresolved)?;
-    let mut hint_a = project_seeded(geom_a, &from, None);
-    let mut hint_b = project_seeded(geom_b, &from, None);
-    let mut out = Vec::with_capacity(count);
-    for i in 0..count {
-        let f = i as f64 / (count - 1) as f64;
-        let q = from + (to - from) * f;
-        let p = if i > 0 && i < count - 1 {
-            let start = out.last().copied().map_or(q, |prev: Point3| {
-                // Start from the previous sample carried onto this
-                // slice: the curve is continuous, so it lies closer
-                // than the chord point where the seam bows.
-                prev + chord * (q - prev).dot(&chord)
-            });
-            let p = slice_newton(
-                geom_a,
-                geom_b,
-                start,
-                q,
-                chord,
-                &mut hint_a,
-                &mut hint_b,
-                pos_tol,
-            )
-            .ok_or(SeamReason::MarchUnresolved)?;
-            if surface_distance(geom_a, &p, hint_a) > pos_tol
-                || surface_distance(geom_b, &p, hint_b) > pos_tol
-            {
-                return Err(SeamReason::MarchUnresolved);
-            }
-            p
-        } else {
-            q
-        };
-        out.push(p);
-    }
-    Ok(out)
-}
-
-/// Newton iteration cap for one seam sample.
-const SLICE_ITERATIONS: usize = 40;
-
-/// The point on both strips in the slice plane through `q` normal to
-/// `chord`. Newton on `(sd_a, sd_b, (p − q)·chord)` converges
-/// quadratically however small the angle between the strips. Near a
-/// rail crossing both strips are tangent to the same support plane,
-/// and alternating projection, whose rate is cos²θ, crawls there
-/// (measured: stalled 1.2e-5..3.5e-5 off after 400 rounds). The
-/// alternating marcher is the fallback when the Newton system is
-/// singular.
-#[allow(clippy::too_many_arguments)]
-fn slice_newton(
-    geom_a: &SurfaceGeometry,
-    geom_b: &SurfaceGeometry,
-    start: Point3,
-    q: Point3,
-    chord: Vec3,
-    hint_a: &mut Option<(f64, f64)>,
-    hint_b: &mut Option<(f64, f64)>,
-    pos_tol: f64,
-) -> Option<Point3> {
-    let mut p = start;
-    for _ in 0..SLICE_ITERATIONS {
-        let (ua, va) = project_seeded(geom_a, &p, *hint_a)?;
-        let (ub, vb) = project_seeded(geom_b, &p, *hint_b)?;
-        *hint_a = Some((ua, va));
-        *hint_b = Some((ub, vb));
-        let n_a = geom_a.normal_at(ua, va).normalized()?;
-        let n_b = geom_b.normal_at(ub, vb).normalized()?;
-        let f = [
-            (p - geom_a.point_at(ua, va)).dot(&n_a),
-            (p - geom_b.point_at(ub, vb)).dot(&n_b),
-            (p - q).dot(&chord),
-        ];
-        if f[0].abs().max(f[1].abs()) <= pos_tol * 1e-3 && f[2].abs() <= pos_tol {
-            return Some(p);
-        }
-        let jac = [
-            [n_a.x, n_a.y, n_a.z],
-            [n_b.x, n_b.y, n_b.z],
-            [chord.x, chord.y, chord.z],
-        ];
-        let Some(delta) = solve3(jac, [-f[0], -f[1], -f[2]]) else {
-            return refine_onto_both(geom_a, geom_b, p, hint_a, hint_b, pos_tol);
-        };
-        p = p + Vec3::new(delta[0], delta[1], delta[2]);
-    }
-    refine_onto_both(geom_a, geom_b, p, hint_a, hint_b, pos_tol)
 }
 
 /// The intersection's 3-D curve, from `from` to `to` (or reversed).

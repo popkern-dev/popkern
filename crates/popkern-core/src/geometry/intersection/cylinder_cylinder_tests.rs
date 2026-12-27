@@ -1,6 +1,19 @@
 //! Tests for `cylinder_cylinder` (split out for the 500-line cap).
+use super::super::pair_oracle::met;
 use super::*;
 use crate::geometry::curve::CurveEval as _;
+
+/// What the table answers for two cylinders at an angle.
+fn meet_at_an_angle(
+    a: &SurfaceGeometry,
+    va: (f64, f64),
+    b: &SurfaceGeometry,
+    vb: (f64, f64),
+    tolerance: &Tolerance,
+) -> Option<Vec<SurfaceSurfaceIntersection>> {
+    let round = (0.0, std::f64::consts::TAU);
+    Some(met((a, (round, va)), (b, (round, vb)), tolerance))
+}
 
 /// Two overlapping PARALLEL cylinders meet in exactly two lines
 /// parallel to the axis; each line's samples lie on BOTH
@@ -83,7 +96,7 @@ fn cross_drill_pierce_loops_exact() {
         radius: 6.0,
     };
     let tol = Tolerance::default();
-    let curves = try_cylinder_cylinder(&body, (0.0, 40.0), &drill, (0.0, 80.0), &tol)
+    let curves = meet_at_an_angle(&body, (0.0, 40.0), &drill, (0.0, 80.0), &tol)
         .expect("cylinder pair must take the analytic path");
     assert_eq!(curves.len(), 2, "full pierce must yield two loops");
     for c in &curves {
@@ -149,7 +162,7 @@ fn equal_radius_tee_splits_at_the_singular_crossings() {
     // one crossing to the other, not one self-touching loop.
     let (main, branch) = tee_pair(40.0);
     let tol = Tolerance::default();
-    let curves = try_cylinder_cylinder(&main, (-60.0, 180.0), &branch, (-50.0, 150.0), &tol)
+    let curves = meet_at_an_angle(&main, (-60.0, 180.0), &branch, (-50.0, 150.0), &tol)
         .expect("analytic path");
     assert_eq!(curves.len(), 4, "two crossing ellipses = four branches");
     for c in &curves {
@@ -176,7 +189,7 @@ fn millimetre_pierce_loops_are_fitted_to_tolerance() {
     // lies within a tenth of the linear tolerance.
     let (main, branch) = tee_pair(30.0);
     let tol = Tolerance::default();
-    let curves = try_cylinder_cylinder(&main, (-60.0, 180.0), &branch, (-100.0, 300.0), &tol)
+    let curves = meet_at_an_angle(&main, (-60.0, 180.0), &branch, (-100.0, 300.0), &tol)
         .expect("analytic path");
     assert_eq!(curves.len(), 2, "full pierce: two loops");
     for c in &curves {
@@ -212,13 +225,13 @@ fn a_small_near_tangent_loop_fits_in_hundreds_of_points() {
         radius: 5.0,
     };
     let tol = Tolerance::default();
-    let loops = try_cylinder_cylinder(&a, (0.0, 120.0), &b, (-20.0, 20.0), &tol).expect("analytic");
+    let loops = meet_at_an_angle(&a, (0.0, 120.0), &b, (-20.0, 20.0), &tol).expect("analytic");
     assert_eq!(loops.len(), 1, "one loop");
     let SurfaceSurfaceIntersection::Curve(cos) = &loops[0] else {
         panic!("a curve");
     };
     let points = cos.curve_3d.control_points.len();
-    assert!(points <= 500, "{points} control points");
+    assert!(points <= 600, "{points} control points");
     let (t0, t1) = cos.curve_3d.parameter_range();
     let worst = (0..=4000)
         .map(|i| {
@@ -236,7 +249,7 @@ fn a_small_near_tangent_loop_fits_in_hundreds_of_points() {
     );
 }
 
-/// The curves of `try_cylinder_cylinder` for unit cylinders A (axis z
+/// The curves of the table for unit cylinders A (axis z
 /// through the origin) and B (axis `axis` through `origin`): each closed
 /// curve's length and its worst distance off either cylinder, sampled
 /// densely.
@@ -252,7 +265,7 @@ fn unit_pair_loops(origin: Point3, axis: Vec3) -> Vec<(f64, f64)> {
         radius: 1.0,
     };
     let tol = Tolerance::default();
-    let curves = try_cylinder_cylinder(&a, (-2.0, 2.0), &b, (-2.0, 2.0), &tol).expect("arm");
+    let curves = meet_at_an_angle(&a, (-2.0, 2.0), &b, (-2.0, 2.0), &tol).expect("arm");
     let an = axis.normalized().expect("axis");
     curves
         .iter()

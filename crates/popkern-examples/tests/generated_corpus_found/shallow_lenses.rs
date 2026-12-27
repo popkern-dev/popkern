@@ -73,7 +73,7 @@ fn a_rim_shorter_than_its_closing_arc_is_one_lap() {
 
 /// PT-I 473: a ring a kilometre across pokes 5e-7 out of a box. The section's
 /// ends stood 2.3e-6 apart, the open record was dropped as a graze, and one
-/// difference was served empty (`plane_torus_spiric_frame.rs`).
+/// difference was served empty.
 #[test]
 fn a_lens_on_a_ring_a_kilometre_across_is_closed() {
     passes(

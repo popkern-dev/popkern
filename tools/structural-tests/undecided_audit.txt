@@ -387,7 +387,6 @@ popkern-bool/src/merge/radial.rs sort_radial_at_node nearer 1 harmless orders ca
 popkern-bool/src/merge/walk/chart_boundary_substitute_periodic.rs record_curve nearer 1 harmless a closed record is read by which half stores the curve
 popkern-bool/src/merge/walk/chart_branches.rs anchor_periodic number_default 3 harmless no seam: the lattice sits at zero; ties in a sort
 popkern-bool/src/merge/walk/chart_duplicate_cover.rs apart_in_space option_bool 1 harmless None: a curve the graph does not hold; the chart's verdict stands
-popkern-bool/src/merge/walk/chart_embedding_follow.rs may_go_round bail 1 harmless a chart with no tip or pole has nothing to go round, and its steps stay
 popkern-bool/src/merge/walk/chart_graze_filter.rs filter_hairpins_and_grazes bool_default 1 data a node with no other edge is a dead end
 popkern-bool/src/merge/walk/hole_nesting.rs loop_strictly_inside_outer bail 1 harmless true only on every sample; a hole is moved only then
 popkern-bool/src/merge/walk/hole_nesting.rs loops_bbox_disjoint bail 1 harmless true only when the boxes are apart

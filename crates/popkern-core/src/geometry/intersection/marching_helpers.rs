@@ -111,6 +111,7 @@ pub(super) fn distance_over_step(
     if let (Some(a), Some(b)) = (from.1, to.1) {
         let span = Span {
             surfaces,
+            holds: super::marching_rules::Holds::Crossing,
             from: (from.0, a),
             to: (to.0, b),
         };

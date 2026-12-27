@@ -42,6 +42,8 @@ pub(super) struct Laying<'a> {
     /// Whether a curve that keeps out of the swept surface's window is left
     /// out: a sweep that is not held to it asks for that.
     pub keep_rows: bool,
+    /// The most the surfaces stand apart at a place they are taken to touch.
+    pub shifted: f64,
     pub tolerance: &'a Tolerance,
     /// Whether the swept surface is the second of the pair.
     pub swapped: bool,
@@ -60,14 +62,25 @@ impl Laying<'_> {
         }
     }
 
+    /// Whether a point is a tip or a pole of `surface`.
+    fn singular(&self, surface: &SurfaceGeometry) -> impl Fn(Point3) -> bool {
+        let chart = ChartDescriptor::of(surface, self.tolerance);
+        let near = 2.0 * self.tolerance.linear_reach();
+        move |p| (chart.singular_rows.iter()).any(|r| r.point.distance_to(&p) <= near)
+    }
+
     /// The curve through a run's points, with more of them wherever it
     /// strays until it lies on both surfaces. `None` for a run that is one
     /// point, or out of the round surface's window.
     pub(super) fn laid(&self, run: &Run) -> Result<Option<CurveOnSurface>, SweepDeclined> {
         let reach = self.tolerance.linear_reach();
+        // Where a chart gives no angle of its own there is none to compare.
+        let (on_swept, on_other) = (self.singular(self.swept.0), self.singular(self.other.0));
+        let told = |angle: f64, there: bool| if there { f64::NAN } else { angle };
         let angles = |p: Point3| {
-            let [a, b] = (self.angles)(p);
-            [a, b, self.round_chart(p).0]
+            let ([a, b], there) = ((self.angles)(p), on_swept(p));
+            let other = told(self.round_chart(p).0, on_other(p));
+            [told(a, there), told(b, there), other]
         };
         let layout = Layout {
             roots: self.roots,
@@ -87,7 +100,9 @@ impl Laying<'_> {
         }
         let (one, two) = (self.swept.0, self.other.0);
         let pair = if self.swapped { (two, one) } else { (one, two) };
-        let allowed = STRAY_SHARE * self.tolerance.linear();
+        // The curve runs halfway between surfaces taken to touch.
+        let share = STRAY_SHARE * self.tolerance.linear();
+        let allowed = share + 0.5 * self.shifted;
         for _ in 0..ROUNDS {
             let samples = self.samples(&layout, run, &stations);
             if !self.near_the_windows(&samples) || self.past_a_tip(&samples) {
@@ -100,7 +115,7 @@ impl Laying<'_> {
             if worst <= allowed {
                 return Ok(Some(curve));
             }
-            let steps = to_split(&strays, &stations, 0.5 * allowed);
+            let steps = to_split(&strays, &stations, allowed - 0.5 * share);
             stations = layout.closer(run, &stations, &steps);
             if stations.len() > MOST_POINTS {
                 break;
@@ -145,13 +160,52 @@ impl Laying<'_> {
             })
     }
 
+    /// The angle the branch leaves a tip or a pole of the other surface by,
+    /// `near` it: of the rows running out from there, the one that lies in
+    /// the swept surface. `near` itself where that surface lies along them
+    /// all.
+    ///
+    /// Read off the branch beside it alone it is a little out, and a branch
+    /// leaving along the chart's seam then crosses it.
+    fn way_out(&self, at: &Station, near: f64) -> f64 {
+        let (round, (_, v)) = (self.other.0, self.round_chart(at.point));
+        let (u, w) = (self.chart)(at);
+        let Some(normal) = self.swept.0.normal_at(u, w).normalized() else {
+            return near;
+        };
+        let off = |u: f64| {
+            let out = round.first_partials(u, v).1;
+            out.dot(&normal) / out.length()
+        };
+        let mut angle = near;
+        for _ in 0..4 {
+            let slope = (off(angle + 1.0e-4) - off(angle - 1.0e-4)) / 2.0e-4;
+            if slope.is_nan() || slope.abs() <= 1.0e-3 {
+                return near;
+            }
+            angle -= off(angle) / slope;
+        }
+        // Another row lies in it half a turn on, or on a cone anywhere.
+        if (angle - near).abs() < 1.0e-3 {
+            angle
+        } else {
+            near
+        }
+    }
+
+    /// The place halfway from `p` to its foot on the other surface, where the
+    /// two are taken to touch.
+    fn halfway(&self, p: Point3, (u, v): (f64, f64)) -> Point3 {
+        if self.shifted > 0.0 {
+            p + (self.other.0.point_at(u, v) - p) * 0.5
+        } else {
+            p
+        }
+    }
+
     /// Each station in both charts, the angles running on without a jump.
     fn samples(&self, layout: &Layout, run: &Run, stations: &[Station]) -> Vec<MarchSample> {
-        let round = self.other.0;
-        let descriptor = ChartDescriptor::of(round, self.tolerance);
-        let singular = &descriptor.singular_rows;
-        let near = 2.0 * self.tolerance.linear_reach();
-        let at_singular = |p: Point3| singular.iter().any(|r| r.point.distance_to(&p) <= near);
+        let at_singular = self.singular(self.other.0);
         let chart = |p: Point3| self.round_chart(p);
         let last = stations.len() - 1;
         let mut angle: Option<f64> = None;
@@ -173,8 +227,10 @@ impl Laying<'_> {
                     |(part, end)| {
                         let beside =
                             |x: f64| chart(layout.station(run, (part, (end - x).abs())).point).0;
-                        let (one, two) = (beside(1.0e-4), beside(2.0e-4));
-                        one + (one - angle_near(two, one))
+                        let one = beside(1.0e-4);
+                        let (two, three) = (beside(2.0e-4), beside(3.0e-4));
+                        let (two, three) = (angle_near(two, one), angle_near(three, one));
+                        self.way_out(s, 3.0 * (one - two) + three)
                     },
                 );
             }
@@ -193,7 +249,7 @@ impl Laying<'_> {
                 v1,
                 u2,
                 v2,
-                point: s.point,
+                point: self.halfway(s.point, (u, v)),
             });
         }
         out

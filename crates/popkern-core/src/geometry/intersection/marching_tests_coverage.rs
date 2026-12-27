@@ -8,6 +8,7 @@ use crate::geometry::Vec3;
 use crate::geometry::intersection::degeneracy::{
     DefaultDegeneracyHandler, RobustDegeneracyHandler,
 };
+use crate::geometry::surface::SurfaceEval;
 
 // ---------------------------------------------------------------------------
 // Helper: fully-degenerate NURBS surface (all control points at the same spot).
@@ -72,8 +73,16 @@ fn find_tangent_march_direction_degenerate_normal_returns_none() {
     let point = Point3::new(0.0, 0.0, 0.0);
     let tol = Tolerance::default().with_linear(1e-3);
 
-    let dir =
-        super::find_tangent_march_direction(&degenerate, 0.5, 0.5, &plane, 0.0, 0.0, &point, &tol);
+    let dir = super::marching_helpers::find_tangent_march_direction(
+        &degenerate,
+        0.5,
+        0.5,
+        &plane,
+        0.0,
+        0.0,
+        &point,
+        &tol,
+    );
     assert!(
         dir.is_none(),
         "degenerate surface normal should make find_tangent_march_direction return None"

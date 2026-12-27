@@ -329,3 +329,7 @@ mod degenerate_tests;
 #[cfg(test)]
 #[path = "surface_surface_many_curves_tests.rs"]
 mod many_curves_tests;
+
+#[cfg(test)]
+#[path = "near_touch_tests.rs"]
+mod near_touch_tests;

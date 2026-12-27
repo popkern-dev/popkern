@@ -19,6 +19,7 @@ crates/popkern-bool/src/tolerance_zone/meetings_tangent.rs 2 operation linear as
 crates/popkern-core/src/geometry/gregory/ring_pair_crossing.rs 1 the patch-crossing test's caller tolerance, floored at the resolution, for the surface intersector
 crates/popkern-core/src/geometry/gregory/ring_pair_crossing_bounded.rs 1 as ring_pair_crossing.rs, the bounded form
 crates/popkern-core/src/geometry/gregory/self_intersection.rs 1 the self-intersection test's caller tolerance, floored at the resolution, for the surface intersector
+crates/popkern-core/src/geometry/intersection/contact_trace.rs 1 the contact scale's own reach, handed to the follower as the widest gap that is a touch
 crates/popkern-core/src/geometry/intersection/touch_ring.rs 1 the tangency band at the caller's linear (a touch's band)
 crates/popkern-core/src/geometry/polyhedral_spline/complex_weld_t_junction.rs 1 the weld's own tolerance (a polyhedral weld option)
 crates/popkern-core/src/topology/radial_order/mod.rs 1 the tangency band at the order's scale linear

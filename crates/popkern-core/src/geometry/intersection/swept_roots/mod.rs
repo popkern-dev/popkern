@@ -12,6 +12,7 @@
 mod branches;
 mod circles;
 mod laying;
+mod level_shift;
 mod lines;
 mod ring;
 mod ring_boxes;
@@ -65,6 +66,26 @@ pub(crate) enum SweepDeclined {
 
 /// How much wider the window is made where a branch runs along its edge.
 const WINDER: [f64; 3] = [1.0, 1.07, 1.19];
+
+/// The share of the resolution within which surfaces that run level are on
+/// each other as they stand.
+const TOUCH_SHARE: f64 = 0.001;
+
+/// `window` made wider about its middle.
+fn wider((lo, hi): (f64, f64), by: f64) -> (f64, f64) {
+    let (middle, half) = (0.5 * (lo + hi), 0.5 * (hi - lo) * by);
+    (middle - half, middle + half)
+}
+
+impl From<NotTold> for SweepDeclined {
+    fn from(why: NotTold) -> Self {
+        match why {
+            NotTold::TouchesAllRound => Self::TouchAllAlong,
+            NotTold::AlongTheWindow | NotTold::Unsettled => Self::Unsettled,
+            NotTold::TwoPlacesInOne => Self::NearTouch,
+        }
+    }
+}
 
 /// How far `p` is from `surface`, both sides of a cone's tip its.
 fn gap(surface: &SurfaceGeometry, p: Point3) -> f64 {
@@ -134,10 +155,16 @@ impl<'a> Sweep<'a> {
 
     fn curves(&self, swapped: bool) -> Result<Vec<SurfaceSurfaceIntersection>, SweepDeclined> {
         let singular = self.singular_places();
-        let runs = self.runs(&singular)?;
+        let reach = self.tolerance.linear_reach();
+        let window = self.lines.window(self.windows.0.1, 16.0 * reach);
+        let widest = wider(window, WINDER[WINDER.len() - 1]);
+        let gap = |theta: f64, t: f64| gap(self.surfaces.1, self.lines.point(theta, t));
+        let least = TOUCH_SHARE * self.tolerance.linear();
+        let (quadratic, shifted) = self.quadratic.touching(widest, &gap, (least, reach))?;
+        let runs = self.runs((&quadratic, window), &singular)?;
         let roots = LineRoots {
             lines: &self.lines,
-            quadratic: &self.quadratic,
+            quadratic: &quadratic,
         };
         let laying = Laying {
             roots: &roots,
@@ -146,6 +173,7 @@ impl<'a> Sweep<'a> {
             chart: &|s| (s.theta, self.lines.v(s.root)),
             angles: &|p| [self.lines.chart_of(p).0, 0.0],
             keep_rows: false,
+            shifted,
             tolerance: self.tolerance,
             swapped,
         };
@@ -159,22 +187,22 @@ impl<'a> Sweep<'a> {
     }
 
     /// The branches joined, over the window or one a little wider.
-    fn runs(&self, singular: &[(f64, f64, f64)]) -> Result<Vec<Run>, SweepDeclined> {
+    fn runs(
+        &self,
+        (quadratic, window): (&Quadratic, (f64, f64)),
+        singular: &[(f64, f64, f64)],
+    ) -> Result<Vec<Run>, SweepDeclined> {
         let reach = self.tolerance.linear_reach();
         let touches =
             |theta: f64, t: f64| gap(self.surfaces.1, self.lines.point(theta, t)) <= reach;
-        for wider in WINDER {
-            let (lo, hi) = self.lines.window(self.windows.0.1, 16.0 * reach);
-            if !(lo.is_finite() && hi.is_finite()) {
-                return Err(SweepDeclined::NoWindow);
-            }
-            let (middle, half) = (0.5 * (lo + hi), 0.5 * (hi - lo) * wider);
-            let window = (middle - half, middle + half);
-            match self.quadratic.stretches(window, &touches, singular) {
+        if !(window.0.is_finite() && window.1.is_finite()) {
+            return Err(SweepDeclined::NoWindow);
+        }
+        for by in WINDER {
+            match quadratic.stretches(wider(window, by), &touches, singular) {
                 Ok(stretches) => return Ok(joined(&stretches)),
                 Err(NotTold::AlongTheWindow) => {}
-                Err(NotTold::TouchesAllRound) => return Err(SweepDeclined::TouchAllAlong),
-                Err(NotTold::Unsettled) => return Err(SweepDeclined::Unsettled),
+                Err(why) => return Err(why.into()),
             }
         }
         Err(SweepDeclined::Unsettled)

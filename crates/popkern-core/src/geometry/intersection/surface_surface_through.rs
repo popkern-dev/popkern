@@ -11,11 +11,12 @@
 //! one parameter: the length along the curve.
 
 use crate::error::CoreError;
-use crate::geometry::chart::Axis;
+use crate::geometry::chart::{Axis, ChartDescriptor, ops::aligned};
 use crate::geometry::curve_account::{CurveAccount, CurveEnd};
 use crate::geometry::curve_on_surface::CurveOnSurface;
 use crate::geometry::intersection::marching::MarchSample;
 use crate::geometry::intersection::marching::march_periods;
+use crate::geometry::intersection::marching::marching_rules::Holds;
 use crate::geometry::intersection::marching::marching_settle::settled;
 use crate::geometry::intersection::marching::marching_space::foot;
 use crate::geometry::intersection::marching::marching_span::{
@@ -25,6 +26,7 @@ use crate::geometry::intersection::surface_surface::distinct_samples;
 use crate::geometry::nurbs_curve::NurbsCurve;
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use crate::geometry::{Point3, Vec3};
+use crate::tolerance::Tolerance;
 
 /// The two surfaces a curve lies on.
 type Surfaces<'a> = (&'a SurfaceGeometry, &'a SurfaceGeometry);
@@ -62,11 +64,55 @@ pub(crate) fn curve_through(
     ended(surfaces, &mut stations, linear);
     stations.reverse();
     let stations = held(surfaces, stations, linear);
+    Ok(laid(
+        surfaces,
+        Holds::Crossing,
+        &stations,
+        (is_closed, ends),
+    ))
+}
 
+/// The curve through `samples`, in order along a touch of the surfaces: each
+/// step was judged by the cubic it is. Its charts run on past their seams.
+pub(crate) fn curve_along_touch(
+    surfaces: Surfaces<'_>,
+    holds: Holds,
+    samples: &[MarchSample],
+    (is_closed, ends): (bool, [CurveEnd; 2]),
+) -> Option<CurveOnSurface> {
+    let mut given = distinct_samples(samples);
+    if given.len() < 2 {
+        return None;
+    }
+    let charts = [surfaces.0, surfaces.1].map(|s| ChartDescriptor::of(s, &Tolerance::default()));
+    for k in 1..given.len() {
+        let last = given[k - 1].clone();
+        let s = &mut given[k];
+        (s.u1, s.v1) = aligned(&charts[0], (s.u1, s.v1), (last.u1, last.v1));
+        (s.u2, s.v2) = aligned(&charts[1], (s.u2, s.v2), (last.u2, last.v2));
+    }
+    let stations: Vec<Station> = (0..given.len())
+        .map(|k| {
+            let (from, to) = (k.saturating_sub(1), (k + 1).min(given.len() - 1));
+            let way = given[to].point - given[from].point;
+            let heading = holds.heading(surfaces, &given[k], (1.0, Some(&way)));
+            (given[k].clone(), heading)
+        })
+        .collect();
+    Some(laid(surfaces, holds, &stations, (is_closed, ends)))
+}
+
+/// The cubics between `stations`, joined.
+fn laid(
+    surfaces: Surfaces<'_>,
+    holds: Holds,
+    stations: &[Station],
+    (is_closed, ends): (bool, [CurveEnd; 2]),
+) -> CurveOnSurface {
     let mut at = vec![0.0];
     for pair in stations.windows(2) {
         let last = at[at.len() - 1];
-        at.push(last + length(surfaces, &pair[0], &pair[1]));
+        at.push(last + length(surfaces, holds, &pair[0], &pair[1]));
     }
     let point = |p: Point3| [p.x, p.y, p.z];
     let space: Vec<_> = stations
@@ -83,14 +129,14 @@ pub(crate) fn curve_through(
             })
             .collect()
     };
-    Ok(CurveOnSurface {
+    CurveOnSurface {
         curve_3d: joined(&at, &space),
         curve_uv1: joined(&at, &chart(0)),
         curve_uv2: joined(&at, &chart(1)),
         is_closed,
         account: CurveAccount::marched(ends),
     }
-    .measured(surfaces))
+    .measured(surfaces)
 }
 
 /// A sample and the curve's heading there, where the surfaces give one.
@@ -217,6 +263,7 @@ fn strays<'a>(
     let [first, last] = if forwards { ends } else { [ends[1], ends[0]] };
     let span = Span {
         surfaces,
+        holds: Holds::Crossing,
         from: first,
         to: last,
     };
@@ -316,10 +363,11 @@ fn middle(surfaces: Surfaces<'_>, span: &Span<'_>, linear: f64) -> Option<Statio
 }
 
 /// How long the curve runs between two stations.
-fn length(surfaces: Surfaces<'_>, from: &Station, to: &Station) -> f64 {
+fn length(surfaces: Surfaces<'_>, holds: Holds, from: &Station, to: &Station) -> f64 {
     match (from.1, to.1) {
         (Some(h0), Some(h1)) => Span {
             surfaces,
+            holds,
             from: (&from.0, h0),
             to: (&to.0, h1),
         }

@@ -1,4 +1,8 @@
 use super::*;
+use crate::geometry::Vec3;
+use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
+
+type Window = ((f64, f64), (f64, f64));
 use crate::geometry::intersection::contact_discovery::find_surface_contacts;
 
 const SCALE: ContactScale = ContactScale {
@@ -25,12 +29,7 @@ fn tangent_seed(
     find_surface_contacts(s1, w1, s2, w2, SCALE)
         .contacts
         .into_iter()
-        .find(|c| {
-            matches!(
-                c.classification.kind,
-                SurfaceContactKind::TangentCurve { .. }
-            )
-        })
+        .find(|c| c.classification.kind.is_tangent_curve())
         .expect("a tangent-curve contact")
 }
 
@@ -50,7 +49,7 @@ fn a_rod_on_a_plane_traces_its_ruling() {
         ((0.0, std::f64::consts::TAU), (0.5, 3.5)),
     );
     let seed = tangent_seed(&plane, wp, &rod, wr);
-    let trace = trace_tangent_curve((&plane, wp), (&rod, wr), &seed, SCALE).expect("traced");
+    let trace = trace_tangent_curve((&plane, wp), (&rod, wr), &seed, SCALE, 0.1).expect("traced");
     assert!(!trace.closed);
     for p in &trace.points {
         assert!((p.y - 2.0).abs() < 1e-6 && p.z.abs() < 1e-9, "{p:?}");
@@ -82,6 +81,7 @@ fn a_torus_on_a_plane_traces_a_closed_circle() {
         (&torus, torus.parameter_range()),
         &seed,
         SCALE,
+        0.1,
     )
     .expect("traced");
     assert!(trace.closed, "{} points", trace.points.len());

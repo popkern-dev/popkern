@@ -393,7 +393,7 @@ pub(super) fn consolidate_records(
                         // landed 1.1e-3 off, past the dead-end weld
                         // band, and the cone chart stranded. A
                         // kept×residue weld adopts the kept end;
-                        // same-class pairs keep the midpoint.
+                        // same-class pairs weld where `weld_place` says.
                         let a_res = records[ia].residue_owner_a.is_some();
                         let b_res = records[ib].residue_owner_a.is_some();
                         if a_res != b_res && popkern_core::trace::trace_enabled("boolean") {
@@ -410,11 +410,14 @@ pub(super) fn consolidate_records(
                             );
                         }
                         let weld = if a_res == b_res {
-                            popkern_core::geometry::Point3::new(
-                                0.5 * (pa.x + pb.x),
-                                0.5 * (pa.y + pb.y),
-                                0.5 * (pa.z + pb.z),
-                            )
+                            let met = |i: usize, p: &popkern_core::geometry::Point3| {
+                                let others = survivors.iter().filter(|&&k| k != i);
+                                gap::meets_an_end(p, others.map(|&k| &records[k]), tolerance)
+                            };
+                            match gap::weld_place((pa, met(ia, &pa)), (pb, met(ib, &pb))) {
+                                Some(place) => place,
+                                None => continue,
+                            }
                         } else if a_res {
                             pb
                         } else {

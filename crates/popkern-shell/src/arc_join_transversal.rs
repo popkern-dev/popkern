@@ -1,13 +1,12 @@
 //! Transversal connector authoring for mixed corners (PK-326 E1):
 //! the connector edge of the two-sector peel lies on BOTH cut-wedge
 //! surfaces. Exact conic arms (plane × cylinder ellipse, equal-radius
-//! cylinder × cylinder bisector-plane ellipse) with a marched
-//! alternating-projection NURBS fit fallback under a measured
-//! on-surface residual gate.
+//! cylinder × cylinder bisector-plane ellipse); every other pair's curve
+//! is followed by the kernel's one marcher, held to both surfaces.
 
-use crate::curved_recompute::project_to_surface;
 use popkern_core::geometry::analytic_curves::circle_basis;
 use popkern_core::geometry::curve::{CurveEval, CurveGeometry, CurveOnEdge};
+use popkern_core::geometry::intersection::crossing_between::crossing_between;
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{Point3, Vec3};
 use popkern_core::tolerance::Tolerance;
@@ -19,9 +18,8 @@ use popkern_math::PortableMath;
 /// plane × cylinder is an ellipse in the plane (a circle when the axis
 /// is normal to it), and two equal-radius cylinders with intersecting
 /// axes intersect in two planar ellipses (the bisector planes — pick
-/// the branch through `a` and `b`). General pairs march the
-/// intersection by alternating projection and fit a NURBS with a
-/// measured residual gate.
+/// the branch through `a` and `b`). For every other pair
+/// the crossing is followed from one to the other.
 pub(crate) fn transversal_arc(
     s1: &SurfaceGeometry,
     s2: &SurfaceGeometry,
@@ -48,7 +46,7 @@ pub(crate) fn transversal_arc(
             return Some(curve);
         }
     }
-    marched_intersection_fit(s1, s2, a, b, gate)
+    marched_intersection_fit((s1, s2), [a, b], gate, tolerance)
 }
 
 /// Plane × cylinder intersection through `a`/`b`: authored directly in
@@ -219,58 +217,22 @@ fn minor_sweep_curve(geometry: CurveGeometry, theta_a: f64, theta_b: f64) -> Opt
     })
 }
 
-/// General fallback: march the intersection by alternating projection
-/// from chord seeds and fit a NURBS through the converged samples,
-/// gating the on-surface residual.
+/// Where no conic runs between the two: the curve the surfaces cross in,
+/// followed from one to the other, its ends set on them.
 fn marched_intersection_fit(
-    s1: &SurfaceGeometry,
-    s2: &SurfaceGeometry,
-    a: Point3,
-    b: Point3,
+    surfaces: (&SurfaceGeometry, &SurfaceGeometry),
+    [a, b]: [Point3; 2],
     gate: f64,
+    tolerance: &Tolerance,
 ) -> Option<CurveOnEdge> {
-    const N: usize = 17;
-    let mut samples: Vec<Point3> = Vec::with_capacity(N);
-    for i in 0..N {
-        let f = i as f64 / (N - 1) as f64;
-        let mut p = Point3::new(
-            a.x + f * (b.x - a.x),
-            a.y + f * (b.y - a.y),
-            a.z + f * (b.z - a.z),
-        );
-        for _ in 0..40 {
-            let q1 = project_to_surface(s1, &p)?;
-            let q2 = project_to_surface(s2, &q1)?;
-            let moved = p.distance_to(&q2);
-            p = q2;
-            if moved < 1.0e-14 {
-                break;
-            }
-        }
-        if crate::curved_recompute::surface_distance(s1, &p)? > gate
-            || crate::curved_recompute::surface_distance(s2, &p)? > gate
-        {
-            return None;
-        }
-        samples.push(p);
-    }
-    // Pin the exact endpoints.
-    samples[0] = a;
-    samples[N - 1] = b;
-    let nurbs = popkern_blend::center_curve::fit_nurbs_through_points(&samples).ok()?;
-    let (t0, t1) = nurbs.parameter_range();
-    for i in 0..16 {
-        let t = t0 + (i as f64 + 0.5) / 16.0 * (t1 - t0);
-        let p = nurbs.point_at(t);
-        if crate::curved_recompute::surface_distance(s1, &p)? > gate * 2.0
-            || crate::curved_recompute::surface_distance(s2, &p)? > gate * 2.0
-        {
-            return None;
-        }
-    }
+    let found = crossing_between(surfaces, [a, b], gate, tolerance).ok()?;
+    let mut curve = found.curve_3d;
+    *curve.control_points.first_mut()? = a;
+    *curve.control_points.last_mut()? = b;
+    let (t_start, t_end) = curve.parameter_range();
     Some(CurveOnEdge {
-        geometry: CurveGeometry::Nurbs(nurbs),
-        t_start: t0,
-        t_end: t1,
+        geometry: CurveGeometry::Nurbs(curve),
+        t_start,
+        t_end,
     })
 }

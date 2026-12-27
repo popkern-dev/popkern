@@ -82,12 +82,10 @@ fn typed_curves_are_the_untyped_curves() {
     }
 }
 
-/// A ball resting half a tolerance into a cylinder's top: the raw solver
-/// returns the closed curve where the gap is the tolerance, about a
-/// millimetre across;
-/// the typed entry returns no curve and the touch as a tangent-point
-/// contact, under every policy that searches (recorded failing state:
-/// before W3.6 the typed curves were the raw ones, the ring kept).
+/// A ball resting half a tolerance into a cylinder's top: no curve, and the
+/// touch as a tangent-point contact, under every policy that searches
+/// (recorded failing state: a closed curve about a millimetre across, where
+/// the gap is the tolerance).
 #[test]
 fn a_touch_is_a_contact_never_a_curve() {
     use crate::geometry::intersection::contact_classify::SurfaceContactKind;
@@ -109,8 +107,8 @@ fn a_touch_is_a_contact_never_a_curve() {
     )
     .expect("raw");
     assert!(
-        !raw.intersections.is_empty(),
-        "the raw solver returns the tolerance ring"
+        raw.intersections.is_empty(),
+        "the two are one place there, not a ring round it"
     );
     for policy in [
         ContactSearchPolicy::Always,

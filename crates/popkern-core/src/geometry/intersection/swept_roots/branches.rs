@@ -13,6 +13,7 @@
 //! holds along a branch even where `a` passes zero: one root then goes out
 //! to infinity one way and comes back from the other, outside any window.
 
+use super::level_shift::{Shift, Shifts};
 use super::lines::Lines;
 use super::runs::{End, EndKind, Roots, Stretch};
 use super::wave::{Wave, Zeros};
@@ -29,12 +30,14 @@ type Mark = (f64, EndKind, usize);
 const NO_PLACE: usize = usize::MAX;
 
 /// The three waves of the quadratic, and `D`.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub(super) struct Quadratic {
     a: Wave,
     b: Wave,
     c: Wave,
     d: Wave,
+    /// What `D` is taken to be off by, beside a near touch.
+    shifts: Shifts,
 }
 
 /// Why the branches were not told.
@@ -46,6 +49,8 @@ pub(super) enum NotTold {
     AlongTheWindow,
     /// The equation for the places was not settled.
     Unsettled,
+    /// Two places where the surfaces all but touch are too near each other.
+    TwoPlacesInOne,
 }
 
 impl From<RootError> for NotTold {
@@ -57,13 +62,53 @@ impl From<RootError> for NotTold {
 impl Quadratic {
     pub(super) fn new([a, b, c]: [Wave; 3]) -> Self {
         let d = b.product(b).plus(times(a, c).times(-4.0));
-        Self { a, b, c, d }
+        let shifts = Shifts::default();
+        Self { a, b, c, d, shifts }
+    }
+
+    /// The same, `D` shifted to zero wherever it turns round within reach of
+    /// it: the branches beside such a place cross there. The places are
+    /// given with how far the surfaces are apart.
+    pub(super) fn touching(
+        &self,
+        window: (f64, f64),
+        gap: &dyn Fn(f64, f64) -> f64,
+        (least, reach): (f64, f64),
+    ) -> Result<(Self, f64), NotTold> {
+        let mut out = self.clone();
+        let mut widest = 0.0_f64;
+        let Zeros::At(turns) = self.d.slope().zeros()? else {
+            return Ok((out, widest));
+        };
+        let bend = self.d.slope().slope();
+        for (theta, _) in &turns {
+            let t = self.turning_root(*theta);
+            let off = if t >= window.0 && t <= window.1 {
+                gap(*theta, t)
+            } else {
+                f64::INFINITY
+            };
+            if !(off > least && off <= reach) {
+                continue;
+            }
+            let shift = Shift::new(*theta, self.d.at(*theta), bend.at(*theta));
+            let shift = shift.ok_or(NotTold::TwoPlacesInOne)?;
+            // `D` turns round nowhere else in what the shift changes.
+            if turns.iter().filter(|t| shift.reaches(t.0, 0.0)).count() > 1 {
+                return Err(NotTold::TwoPlacesInOne);
+            }
+            out.shifts.with(shift).ok_or(NotTold::TwoPlacesInOne)?;
+            widest = widest.max(off);
+        }
+        Ok((out, widest))
     }
 
     /// The root at `θ`, `upper` choosing the sign before the square root.
     pub(super) fn root(&self, theta: f64, upper: bool) -> f64 {
         let (a, b, c) = (self.a.at(theta), self.b.at(theta), self.c.at(theta));
-        let root = self.d.at(theta).max(0.0).sqrt();
+        let root = (self.d.at(theta) - self.shifts.at(theta)[0])
+            .max(0.0)
+            .sqrt();
         let sum = if b > 0.0 { -b - root } else { -b + root };
         // The sum that does not cancel is `2a` times its own root, and the
         // other root is `2c` over it.

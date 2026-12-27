@@ -6,6 +6,7 @@
 //! where it meets a cylinder, a cone or a ball is a [`Wave`] in `φ`, of
 //! which every coefficient is told for a whole range of circles at once.
 
+use super::level_shift::Shifts;
 use super::lines::Round;
 use super::wave::Wave;
 use crate::geometry::analytic_surfaces::orthonormal_basis;
@@ -23,8 +24,41 @@ pub(super) enum Family {
     AboutTheAxis,
 }
 
-/// The circles of a ring with the surface they meet.
+/// The surface the circles are run through.
 #[derive(Debug, Clone, Copy)]
+enum Through {
+    Round(Round),
+    /// A plane, through a point and square to a unit direction.
+    Flat(Point3, Vec3),
+}
+
+impl Through {
+    fn of(surface: &SurfaceGeometry) -> Option<Self> {
+        if let SurfaceGeometry::Plane { origin, normal, .. } = surface {
+            return Some(Self::Flat(*origin, normal.normalized()?));
+        }
+        Round::of(surface).map(Self::Round)
+    }
+
+    /// The point its equation is measured from, and its axis.
+    fn place(&self) -> (Point3, Vec3) {
+        match self {
+            Self::Round(round) => (round.centre, round.axis),
+            Self::Flat(origin, normal) => (*origin, *normal),
+        }
+    }
+
+    /// How the equation's slope changes along `x`.
+    fn bent(&self, x: Vec3) -> Vec3 {
+        match self {
+            Self::Round(round) => round.bent(x),
+            Self::Flat(..) => Vec3::new(0.0, 0.0, 0.0),
+        }
+    }
+}
+
+/// The circles of a ring with the surface they meet.
+#[derive(Debug, Clone)]
 pub(super) struct Circles {
     family: Family,
     centre: Point3,
@@ -32,7 +66,9 @@ pub(super) struct Circles {
     e: (Vec3, Vec3),
     major: f64,
     minor: f64,
-    round: Round,
+    through: Through,
+    /// What the equation's level is taken to be off by, along `θ`.
+    pub shifts: Shifts,
 }
 
 /// The surface's equation at a point of the ring, with its slopes.
@@ -47,7 +83,7 @@ pub(super) struct Jet {
 
 impl Circles {
     /// The circles of `ring` through `other`; `None` where the first is no
-    /// ring or the second is not round.
+    /// ring or the second is neither round nor flat.
     pub(super) fn of(
         family: Family,
         ring: &SurfaceGeometry,
@@ -69,7 +105,8 @@ impl Circles {
             e: orthonormal_basis(*axis),
             major: *major_radius,
             minor: *minor_radius,
-            round: Round::of(other)?,
+            through: Through::of(other)?,
+            shifts: Shifts::default(),
         })
     }
 
@@ -103,79 +140,108 @@ impl Circles {
 
     /// The surface's equation round the circle at `θ`, for every `θ` given.
     pub(super) fn wave(&self, theta: Interval) -> Wave {
-        let point = Interval::point;
-        let d = self.centre - self.round.centre;
-        let a = self.round.axis;
-        let less = |whole: Wave, on_axis: Wave| {
-            let squared = on_axis.product(on_axis).times(-self.round.pull);
-            whole.plus(squared)
+        let whole = match &self.through {
+            Through::Flat(origin, normal) => self.height(theta, self.centre - *origin, *normal),
+            Through::Round(round) => {
+                let d = self.centre - round.centre;
+                let on_axis = self.height(theta, d, round.axis);
+                let squared = on_axis.product(on_axis).times(-round.pull);
+                self.square(theta, d, round.square).plus(squared)
+            }
         };
+        let [k0, others @ ..] = whole.0;
+        let [c1, s1, c2, s2] = others;
+        Wave([k0 - self.shifts.over(theta), c1, s1, c2, s2])
+    }
+
+    /// How far the points of the circle at `θ` are along `a` from a place the
+    /// ring's centre is `d` from.
+    fn height(&self, theta: Interval, d: Vec3, a: Vec3) -> Wave {
+        let point = Interval::point;
         match self.family {
             Family::RoundTheTube => {
-                // x·e(θ), one cosine of its own size and lead.
-                let swing = |x: Vec3| {
-                    let (c, s) = (x.dot(&self.e.0), x.dot(&self.e.1));
-                    Interval::cos(theta - point(s.patan2(c))).scale(c.phypot(s))
-                };
-                let (d_out, a_out) = (swing(d), swing(a));
-                let (big, small) = (self.major, self.minor);
-                let whole = Wave::of(
-                    point(d.dot(&d) + big * big + small * small - self.round.square)
-                        + d_out.scale(2.0 * big),
-                    (d_out + point(big)).scale(2.0 * small),
-                    point(2.0 * small * d.dot(&self.axis)),
-                );
-                let on_axis = Wave::of(
-                    point(d.dot(&a)) + a_out.scale(big),
-                    a_out.scale(small),
-                    point(small * self.axis.dot(&a)),
-                );
-                less(whole, on_axis)
+                let out = self.swing(theta, a);
+                Wave::of(
+                    point(d.dot(&a)) + out.scale(self.major),
+                    out.scale(self.minor),
+                    point(self.minor * self.axis.dot(&a)),
+                )
             }
             Family::AboutTheAxis => {
                 let rho = point(self.major) + Interval::cos(theta).scale(self.minor);
                 let up = Interval::sin(theta).scale(self.minor);
-                let along = |x: Vec3| rho.scale(x.dot(&self.e.0));
-                let across = |x: Vec3| rho.scale(x.dot(&self.e.1));
-                // ρ² + h², its two terms in cos θ gathered.
-                let far = point(self.major.powi(2) + self.minor.powi(2))
-                    + Interval::cos(theta).scale(2.0 * self.major * self.minor);
-                let whole = Wave::of(
-                    point(d.dot(&d) - self.round.square) + far + up.scale(2.0 * d.dot(&self.axis)),
-                    along(d).scale(2.0),
-                    across(d).scale(2.0),
-                );
-                let on_axis = Wave::of(
+                Wave::of(
                     point(d.dot(&a)) + up.scale(self.axis.dot(&a)),
-                    along(a),
-                    across(a),
-                );
-                less(whole, on_axis)
+                    rho.scale(a.dot(&self.e.0)),
+                    rho.scale(a.dot(&self.e.1)),
+                )
             }
         }
+    }
+
+    /// The square of their distance from that place, less `square`.
+    fn square(&self, theta: Interval, d: Vec3, square: f64) -> Wave {
+        let point = Interval::point;
+        let (big, small) = (self.major, self.minor);
+        match self.family {
+            Family::RoundTheTube => {
+                let out = self.swing(theta, d);
+                Wave::of(
+                    point(d.dot(&d) + big * big + small * small - square) + out.scale(2.0 * big),
+                    (out + point(big)).scale(2.0 * small),
+                    point(2.0 * small * d.dot(&self.axis)),
+                )
+            }
+            Family::AboutTheAxis => {
+                let rho = point(big) + Interval::cos(theta).scale(small);
+                let up = Interval::sin(theta).scale(small);
+                // ρ² + h², its two terms in cos θ gathered.
+                let far = point(big.powi(2) + small.powi(2))
+                    + Interval::cos(theta).scale(2.0 * big * small);
+                Wave::of(
+                    point(d.dot(&d) - square) + far + up.scale(2.0 * d.dot(&self.axis)),
+                    rho.scale(2.0 * d.dot(&self.e.0)),
+                    rho.scale(2.0 * d.dot(&self.e.1)),
+                )
+            }
+        }
+    }
+
+    /// `x` along the direction out at `θ`: one cosine of its own size and
+    /// lead.
+    fn swing(&self, theta: Interval, x: Vec3) -> Interval {
+        let (c, s) = (x.dot(&self.e.0), x.dot(&self.e.1));
+        Interval::cos(theta - Interval::point(s.patan2(c))).scale(c.phypot(s))
     }
 
     /// The equation and its slopes at a place.
     pub(super) fn jet(&self, theta: f64, phi: f64) -> Jet {
         let (u, v) = self.chart(theta, phi);
         let ((first_u, first_v), [uu, uv, vv]) = self.slopes(u, v);
-        let round = &self.round;
-        let x = self.point(theta, phi) - round.centre;
-        let slope = round.bent(x);
-        let value = 0.5 * slope.dot(&x) - round.square;
+        let (from, axis) = self.through.place();
+        let x = self.point(theta, phi) - from;
+        let bent = |x: Vec3| self.through.bent(x);
+        let (value, slope) = match &self.through {
+            Through::Round(round) => {
+                let slope = round.bent(x);
+                (0.5 * slope.dot(&x) - round.square, slope)
+            }
+            Through::Flat(..) => (axis.dot(&x), axis),
+        };
         let (f_u, f_v) = (slope.dot(&first_u), slope.dot(&first_v));
-        let (bent_u, bent_v) = (round.bent(first_u), round.bent(first_v));
+        let (bent_u, bent_v) = (bent(first_u), bent(first_v));
         let f_uu = bent_u.dot(&first_u) + slope.dot(&uu);
         let f_uv = bent_u.dot(&first_v) + slope.dot(&uv);
         let f_vv = bent_v.dot(&first_v) + slope.dot(&vv);
-        let (first, second) = match self.family {
+        let ([f_t, f_p], [f_tt, f_tp, f_pp]) = match self.family {
             Family::RoundTheTube => ([f_u, f_v], [f_uu, f_uv, f_vv]),
             Family::AboutTheAxis => ([f_v, f_u], [f_vv, f_uv, f_uu]),
         };
+        let [off, slope, bend] = self.shifts.at(theta);
         Jet {
-            value,
-            first,
-            second,
+            value: value - off,
+            first: [f_t - slope, f_p],
+            second: [f_tt - bend, f_tp, f_pp],
         }
     }
 

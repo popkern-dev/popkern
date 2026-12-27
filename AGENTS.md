@@ -262,15 +262,31 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   branches turn, cross or leave the window are solved for first, so none is
   missed or jumped, and the points along a branch are roots, never steps.
   A cone's window ends at its tip; what lies on the half past it is not on
-  the cone asked for. Surfaces that come within the resolution of crossing
-  decline `SweepDeclined::NearTouch`, never curves that pass each other by.
+  the cone asked for. Two simple surfaces at an angle have this one answer
+  (a plane and a ring too). Where they stand within the resolution of
+  touching they touch: the equation is shifted by what it lacks there
+  (`level_shift.rs`), so the branches cross at the place or end there; a gap
+  no shift can close declines `SweepDeclined::NearTouch`, never curves that
+  pass each other by.
   Every followed or fitted curve is proved against both surfaces before it
   is given out (`SurfaceSurfaceIntersectionResult::proved`,
   `certify/curve_bound.rs`; the body's own self-intersection check goes
   without), and its account says how it was made and why it ends.
+- **One follower (PK-1428)** — one marcher follows every followed curve; a
+  user hands it the equations the curve holds to (`Holds::Crossing`,
+  `Holds::Touching`) and where it ends (`Until`, `marching_rules.rs`). Its
+  step comes from the curve's bend and the fit, never from a multiple of the
+  tolerance. A seed inside a touch's zone is a point and is not followed:
+  there the surfaces lie within the resolution of each other and any
+  direction holds (one scene took 13,446 steps each way). A
+  connector or a seam between two known places is followed from between
+  them, one way to each (`crossing_between.rs`), since no curve sets out from
+  a tangent end. An arm's own end is not drawn to a patch's edge, and the
+  junction refinement leaves tangent ends where they are.
 - **Charts beside a tip or a pole (PK-1428)** — a run's pcurve is followed
   in steps no longer than the curve stands from the axis its chart turns
-  about (`merge/walk/chart_embedding_follow.rs`), and rays that leave a node
+  about (`merge/walk/chart_embedding_follow.rs`); at the pole itself the
+  longitude is the one the curve leaves along, not the chart's zero; and rays that leave a node
   within the tie band of each other are ordered by their angle in space,
   not in a chart stretched there (`chart_metric.rs`). A record that leaves
   a face and comes back is cut where it crosses the boundary

@@ -37,4 +37,4 @@ popkern-core/src/geometry/intersection/revolved_nurbs.rs try_revolved_nurbs exac
 popkern-core/src/geometry/intersection/sphere_cone.rs circle_at exact 1
 popkern-core/src/geometry/intersection/sphere_sphere.rs try_sphere_sphere exact 1
 popkern-core/src/geometry/intersection/surface_surface_fit_samples.rs lay fitted 1
-popkern-core/src/geometry/intersection/surface_surface_through.rs curve_through marched 1
+popkern-core/src/geometry/intersection/surface_surface_through.rs laid marched 1

@@ -3,9 +3,9 @@
 //! The off-axis cylinder×sphere pierce: the branch count of each regime
 //! and every curve, and both its pcurves' images, on both surfaces.
 
+use super::pair_oracle::met;
 use crate::geometry::analytic_surfaces::orthonormal_basis;
 use crate::geometry::curve::CurveEval;
-use crate::geometry::intersection::cylinder_sphere::try_cylinder_sphere;
 use crate::geometry::intersection::surface_surface::SurfaceSurfaceIntersection;
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use crate::geometry::{Point3, Vec3};
@@ -29,13 +29,11 @@ fn pierce(x: f64, pole: Vec3) -> Option<Vec<SurfaceSurfaceIntersection>> {
         radius: 20.0,
         axis: pole,
     };
-    try_cylinder_sphere(
-        &cyl,
-        ((0.0, TAU), (0.0, 60.0)),
-        &ball,
-        ((0.0, TAU), (0.0, PI)),
+    Some(met(
+        (&cyl, ((0.0, TAU), (0.0, 60.0))),
+        (&ball, ((0.0, TAU), (0.0, PI))),
         &tol(),
-    )
+    ))
 }
 
 /// Every curve lies on both surfaces, and so do its pcurves' images.
@@ -86,19 +84,16 @@ fn a_bore_through_the_ball_off_its_centre_meets_it_in_two_loops() {
     }
 }
 
-/// Along the pole axis a bore holding the pole winds its loops round
-/// the chart's poles: the scan leaves those to the marching path. One
-/// beside the pole (x 8, the pole 2 outside its wall) stays in the
-/// chart and is answered on both surfaces.
+/// Along the pole axis a bore holding the pole winds its loops round the
+/// chart's poles, one beside it does not.
 #[test]
-fn a_bore_round_the_pole_is_left_to_the_marching_path() {
+fn a_bore_along_the_pole_axis_meets_the_ball_in_two_loops() {
     let pole = Vec3::new(0.0, 1.0, 0.0);
-    for x in [0.5, 5.0] {
-        assert!(pierce(x, pole).is_none(), "x {x}");
+    for x in [0.5, 5.0, 8.0] {
+        let curves = pierce(x, pole).expect("answered");
+        assert_eq!(curves.len(), 2, "x {x}");
+        assert_on_both(&curves, x, pole);
     }
-    let curves = pierce(8.0, pole).expect("beside the pole");
-    assert_eq!(curves.len(), 2);
-    assert_on_both(&curves, 8.0, pole);
 }
 
 /// Breaking out of the ball's side (|x| + r > R): one loop round the
@@ -139,14 +134,11 @@ fn vivianis_curve_through_the_balls_pole_serves() {
         radius: 10.0,
         axis: Vec3::new(1.0, 0.0, 0.0),
     };
-    let found = try_cylinder_sphere(
-        &cyl,
-        ((0.0, TAU), (0.0, 24.0)),
-        &ball,
-        ((0.0, TAU), (0.0, PI)),
+    let found = met(
+        (&cyl, ((0.0, TAU), (0.0, 24.0))),
+        (&ball, ((0.0, TAU), (0.0, PI))),
         &tol(),
-    )
-    .expect("the pierce serves");
+    );
     assert_eq!(found.len(), 2, "a lobe per root");
     let pole = Point3::new(10.0, 0.0, 0.0);
     for f in &found {
@@ -188,9 +180,9 @@ fn viviani_poles_on_the_curve(swapped: bool) -> Vec<SurfaceSurfaceIntersection> 
     };
     let (c, b) = (((0.0, TAU), (0.0, 24.0)), ((0.0, TAU), (0.0, PI)));
     if swapped {
-        try_cylinder_sphere(&ball, b, &cyl, c, &tol())
+        Some(met((&ball, b), (&cyl, c), &tol()))
     } else {
-        try_cylinder_sphere(&cyl, c, &ball, b, &tol())
+        Some(met((&cyl, c), (&ball, b), &tol()))
     }
     .expect("the pierce serves")
 }
@@ -201,7 +193,8 @@ fn viviani_poles_on_the_curve(swapped: bool) -> Vec<SurfaceSurfaceIntersection> 
 /// in all, every pcurve image within a tenth of the tolerance of the
 /// curve, and each arc's sphere pcurve ends at the pole at the
 /// longitude the arc leaves it along (the chart's longitude of the arc
-/// a micro-unit away). The branch declined to the marching path as a
+/// a micro-unit away), a quarter turn to rounding: 7e-13 past it, on a
+/// ball turned so that its seam is there, was past the seam. The branch declined to the marching path as a
 /// sweep round the pole, which traced nine records, near-duplicate arcs
 /// 2e-3 apart and loops at the double point among them (PK-1169).
 #[test]
@@ -266,7 +259,7 @@ fn vivianis_curve_with_the_balls_poles_on_it_is_cut_at_them() {
             let limit = near.y.atan2(near.x);
             let turn = (end_u - limit).rem_euclid(TAU);
             assert!(
-                turn.min(TAU - turn) < 1e-5,
+                turn.min(TAU - turn) < 1e-5 && ((end_u / PI).fract().abs() - 0.5).abs() < 1e-14,
                 "the pole end's longitude {end_u} for the limit {limit}"
             );
         }
@@ -295,43 +288,6 @@ fn both_operand_orders_fit_the_same_samples() {
     assert!(straight.iter().all(|&n| n < 4096), "{straight:?}");
 }
 
-/// A branch is cut at a pole it passes: an open branch with the pole
-/// between two samples gains it there and is cut in two; a closed one
-/// through a sample at the pole is opened there into one arc from the
-/// pole round to it; a pole off the branch by more than a step leaves
-/// it whole.
-#[test]
-fn a_branch_is_cut_at_each_pole_it_passes() {
-    use super::split_at_singular_points;
-    let line: Vec<Point3> = (0..=10)
-        .map(|i| Point3::new(f64::from(i), 0.0, 0.0))
-        .collect();
-    let pole = Point3::new(4.5, 0.0, 0.0);
-    let pieces = split_at_singular_points(line.clone(), false, &[pole]);
-    assert_eq!(pieces.len(), 2);
-    assert!(pieces.iter().all(|(_, closed)| !closed));
-    assert_eq!(pieces[0].0.last(), Some(&pole));
-    assert_eq!(pieces[1].0.first(), Some(&pole));
-    assert_eq!(pieces[0].0.len() + pieces[1].0.len(), 13);
-    let far = Point3::new(4.5, 3.0, 0.0);
-    assert_eq!(split_at_singular_points(line, false, &[far]).len(), 1);
-    // A closed square loop, its last sample its first.
-    let ring = vec![
-        Point3::new(0.0, 0.0, 0.0),
-        Point3::new(1.0, 0.0, 0.0),
-        Point3::new(1.0, 1.0, 0.0),
-        Point3::new(0.0, 1.0, 0.0),
-        Point3::new(0.0, 0.0, 0.0),
-    ];
-    let corner = Point3::new(1.0, 1.0, 0.0);
-    let pieces = split_at_singular_points(ring, true, &[corner]);
-    assert_eq!(pieces.len(), 1);
-    let (arc, closed) = &pieces[0];
-    assert!(!closed);
-    assert_eq!((arc.first(), arc.last()), (Some(&corner), Some(&corner)));
-    assert_eq!(arc.len(), 5);
-}
-
 /// A ball ten tolerances through the wall of a rod a thousand across, off
 /// the origin: one small loop, closed. Its turning rulings' double roots
 /// read as two roots `√D` apart, the rounding of `D` left the loop's ends
@@ -356,14 +312,11 @@ fn a_shallow_loop_at_a_large_scale_closes() {
             axis: Vec3::new(0.2, 0.1, 0.97).normalized().unwrap(),
         };
         let wide = ((0.0, TAU), (-1500.0, 4500.0));
-        let found = try_cylinder_sphere(
-            &rod,
-            wide,
-            &ball,
-            ((0.0, TAU), (0.0, std::f64::consts::PI)),
+        let found = met(
+            (&rod, wide),
+            (&ball, ((0.0, TAU), (0.0, std::f64::consts::PI))),
             &tol,
-        )
-        .expect("answered");
+        );
         assert_eq!(found.len(), 1, "turn {turn}: one loop");
         let SurfaceSurfaceIntersection::Curve(c) = &found[0] else {
             panic!("a curve");

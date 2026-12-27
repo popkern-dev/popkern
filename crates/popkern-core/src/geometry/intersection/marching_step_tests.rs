@@ -1,5 +1,6 @@
 use super::on_windows;
 use crate::geometry::intersection::marching::MarchSample;
+use crate::geometry::intersection::marching::marching_rules::Holds;
 use crate::geometry::intersection::revolved_nurbs::tests::nurbs_ball;
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use crate::geometry::{Point3, Vec3};
@@ -46,7 +47,7 @@ fn a_sample_over_a_clamped_seam_is_solved_again_from_its_name() {
         [((u0, u1), (v0, v1)), (wide, wide)],
         periods,
         sample,
-        linear,
+        (Holds::Crossing, linear),
     );
     assert!(named.v1 >= v0 && named.v1 <= v1, "named {}", named.v1);
     let on_ball = ball.point_at(named.u1, named.v1);

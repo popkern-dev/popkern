@@ -23,6 +23,13 @@ const PAST_THE_SPAN: f64 = 1.0 / 64.0;
 /// it, by the second index.
 pub(super) type LastOrder = [Coef<4>; MAX_JET_ORDER + 1];
 
+/// The partials under the highest order at one place.
+pub(super) type AtPlace = [Coef<4>; JET_SLOTS];
+
+/// How near a box's middle, as a share of the box, a place already read
+/// must be to stand for it.
+const STANDS_FOR_THE_MIDDLE: f64 = 1.0 / 16.0;
+
 impl SpanNets {
     /// The homogeneous partials to `order` (under [`MAX_JET_ORDER`]) over the
     /// box, its ends given in the span's own parameters; `None` where the box
@@ -33,8 +40,20 @@ impl SpanNets {
             return None;
         }
         let last = self.last_order();
-        let (mid_u, mid_v) = (u.mid(), v.mid());
-        let at_middle = self.at_point(mid_u, mid_v);
+        // Taylor's theorem holds from any place in the box. A piece of a
+        // curve asks twice, over it and at its middle.
+        let beside = |x: Interval, at: f64| {
+            x.contains(at) && (x.mid() - at).abs() <= STANDS_FOR_THE_MIDDLE * x.width()
+        };
+        let ((mid_u, mid_v), at_middle) = match self.read_at {
+            Some(read) if beside(u, read.0.0) && beside(v, read.0.1) => read,
+            _ => {
+                let middle = (u.mid(), v.mid());
+                *self
+                    .read_at
+                    .insert((middle, self.at_point(middle.0, middle.1)))
+            }
+        };
         let width = |(a, b): (f64, f64)| Interval::point(b) - Interval::point(a);
         let steps_u = powers((u - Interval::point(mid_u)) * width(self.u));
         let steps_v = powers((v - Interval::point(mid_v)) * width(self.v));
@@ -87,7 +106,7 @@ impl SpanNets {
 
     /// The partials under the highest order at one point: each `u` partial's
     /// net summed across `u`, then differentiated and summed along `v`.
-    fn at_point(&self, u: f64, v: f64) -> [Coef<4>; JET_SLOTS] {
+    fn at_point(&self, u: f64, v: f64) -> AtPlace {
         let width_v = Interval::point(self.v.1) - Interval::point(self.v.0);
         let mut out = [NOTHING; JET_SLOTS];
         for a in 0..MAX_JET_ORDER {

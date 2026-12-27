@@ -43,6 +43,8 @@ pub(crate) enum MarchEnd {
     Touch,
     /// Went out of a window.
     Left,
+    /// Reached the place it was to end at.
+    Arrived,
     /// Could not go on.
     Stopped(CurveStop),
 }

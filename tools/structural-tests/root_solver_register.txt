@@ -43,3 +43,6 @@ popkern-core/src/geometry/gregory/pns_gram.rs 1 places of a Gauss rule
 popkern-analysis/src/assess/build_axes.rs 1 a strength formula, a sum of squares
 popkern-assembly/src/mate_reduced.rs 3 a quaternion from a rotation matrix
 popkern-blend/src/construct/kp20_polar_inner_field.rs 1 a weight that falls to zero at an edge
+# The quadratic along a swept line: its discriminant held as one series in the
+# angle, its roots taken by the sum that does not cancel.
+popkern-core/src/geometry/intersection/swept_roots/branches.rs 1 the series less what a touch lifts it by

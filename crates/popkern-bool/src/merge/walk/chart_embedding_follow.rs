@@ -20,6 +20,12 @@
 //! 0.7 the other way. Beside a singular row the step is held to the
 //! distance from the row's axis, which it cannot turn a quarter round in
 //! less.
+//!
+//! A point on the axis itself has no angle, and what its projection reads is
+//! its rounding: a run ending there keeps the angle it came in by. A ball's
+//! seam read 2.3 rad of longitudes off its last picometres, the face's window
+//! was laid from the least of them, and a group of arcs was placed a period
+//! off.
 
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
@@ -29,6 +35,11 @@ pub(super) type Project<'a> = dyn Fn(&Point3, (f64, f64)) -> Option<(f64, f64)> 
 
 /// The most halvings one step may take.
 const MAX_STEPS: usize = 4096;
+/// A point this share of the resolution from the axis is on it.
+const ON_AXIS: f64 = 1.0e-3;
+/// How much longer than the distance from the axis a step straight to it may
+/// be, for its own bend.
+const STRAIGHT_IN: f64 = 1.5;
 
 /// A curve followed on a chart.
 pub(super) struct Followed<'a> {
@@ -57,15 +68,30 @@ impl Followed<'_> {
     /// the curve's point `half` between them, is longer than either stands
     /// from the axis its chart turns about.
     fn may_go_round(&self, a: (Point3, (f64, f64)), half: f64, b: (Point3, (f64, f64))) -> bool {
-        let axis = |(_, (u, v)): (Point3, (f64, f64)), period: f64| {
-            self.surface.partial_u(u, v).length() * period / std::f64::consts::TAU
+        let (Some(from), Some(to)) = (self.off_axis(a.1), self.off_axis(b.1)) else {
+            return false;
         };
-        let turning = self.periods.0.filter(|_| self.singular);
-        turning.is_some_and(|period| {
-            let half = (self.point)(half);
-            let way = a.0.distance_to(&half) + half.distance_to(&b.0);
-            way > axis(a, period).max(axis(b, period))
-        })
+        let half = (self.point)(half);
+        let way = a.0.distance_to(&half) + half.distance_to(&b.0);
+        let room = if self.on_axis(a.1) || self.on_axis(b.1) {
+            STRAIGHT_IN
+        } else {
+            1.0
+        };
+        way > room * from.max(to)
+    }
+
+    /// How far a point of the chart stands from the axis its first angle
+    /// turns about; `None` where that never closes to a point.
+    fn off_axis(&self, (u, v): (f64, f64)) -> Option<f64> {
+        let period = self.periods.0.filter(|_| self.singular)?;
+        Some(self.surface.partial_u(u, v).length() * period / std::f64::consts::TAU)
+    }
+
+    /// Whether it stands on that axis, where it has no angle.
+    fn on_axis(&self, uv: (f64, f64)) -> bool {
+        let on = ON_AXIS * popkern_core::resolution::linear();
+        self.off_axis(uv).is_some_and(|off| off <= on)
     }
 
     /// Continue `run` from its last point, at the first of `steps`, to the
@@ -98,7 +124,10 @@ impl Followed<'_> {
         let mut steps = 0;
         while let Some(&target) = targets.last() {
             let to = (self.point)(target);
-            let next = (self.project)(&to, uv)?;
+            let mut next = (self.project)(&to, uv)?;
+            if self.on_axis(next) {
+                next.0 = uv.0;
+            }
             steps += 1;
             let half = 0.5 * (t + target);
             if (self.turns(uv, next) || self.may_go_round((at, uv), half, (to, next)))

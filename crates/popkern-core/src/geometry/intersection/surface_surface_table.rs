@@ -30,9 +30,9 @@ crate::ladder! {
     /// The ways of finding where two surfaces meet. None is weaker than
     /// another where it applies: every curve is held to both surfaces.
     pub(crate) enum PairRung: "surface pair", equal {
-        /// A cut lying in a plane: a line, a conic, a ring's spiric.
+        /// A cut lying in a plane: a line, a conic, a ring's circles.
         Section => "plane section",
-        /// Two cylinders by the lines of the thinner one.
+        /// The lines two cylinders with one direction share.
         Rulings => "rulings of two cylinders",
         /// Circles about an axis both surfaces are round.
         SharedAxis => "circles about one axis",
@@ -59,13 +59,16 @@ pub(crate) fn ways(first: SurfaceKind, second: SurfaceKind) -> &'static [PairRun
     use SurfaceKind as K;
     match (first, second) {
         (K::Plane, K::Plane) => &[R::Section],
-        (K::Plane, K::Cylinder | K::Cone | K::Sphere | K::Torus)
-        | (K::Cylinder | K::Cone | K::Sphere | K::Torus, K::Plane)
+        (K::Plane, K::Cylinder | K::Cone | K::Sphere)
+        | (K::Cylinder | K::Cone | K::Sphere, K::Plane)
         | (K::Sphere, K::Sphere) => &[R::Section, R::OnePlace, R::March],
+        (K::Plane, K::Torus) | (K::Torus, K::Plane) => {
+            &[R::Section, R::OnePlace, R::SweptCircles, R::March]
+        }
         (K::Plane, K::Nurbs) | (K::Nurbs, K::Plane) => {
             &[R::SharedAxis, R::IsoCurves, R::OnePlace, R::March]
         }
-        (K::Cylinder, K::Cylinder) => &[R::Rulings, R::OnePlace, R::March],
+        (K::Cylinder, K::Cylinder) => &[R::Rulings, R::OnePlace, R::SweptLines, R::March],
         (K::Cylinder, K::Cone | K::Sphere)
         | (K::Cone | K::Sphere, K::Cylinder)
         | (K::Cone, K::Sphere)
@@ -188,10 +191,18 @@ fn formula(
         PairRung::Section | PairRung::SharedAxis | PairRung::SweptCircles if rings_off => {
             Told::NotHere("turned off")
         }
-        PairRung::Section => always(section((s1, w1), (s2, w2), tolerance)?),
-        PairRung::Rulings => always(cylinder_cylinder::try_cylinder_cylinder(
-            s1, w1.1, s2, w2.1, tolerance,
-        )),
+        PairRung::Section => {
+            let found = section((s1, w1), (s2, w2), tolerance)?;
+            if of_ring {
+                sometimes(found, "the plane cuts the ring in no circle")
+            } else {
+                always(found)
+            }
+        }
+        PairRung::Rulings => sometimes(
+            cylinder_cylinder::try_cylinder_cylinder(s1, w1.1, s2, w2.1, tolerance),
+            "the axes are not parallel, or the two are one place",
+        ),
         PairRung::SharedAxis => sometimes(
             shared_axis((s1, w1), (s2, w2), tolerance),
             "the two are not round one axis",

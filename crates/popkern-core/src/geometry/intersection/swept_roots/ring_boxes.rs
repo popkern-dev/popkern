@@ -104,7 +104,7 @@ impl<'a> Boxes<'a> {
             first: [t, p],
             second: [tt, tp, pp],
         } = self.circles.jet(0.5 * (t0 + t1), 0.5 * (p0 + p1));
-        let third = 8.0 * self.size;
+        let third = 8.0 * self.size + self.circles.shifts.third((t0, t1));
         let noise = ROUNDING * self.size;
         let moves = t.abs() * a
             + p.abs() * b

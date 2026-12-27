@@ -2,12 +2,13 @@
 //! surface's chart lines are walked and each change of side of the other is
 //! closed in on. For the tests of every pair.
 
-use super::surface_surface::SurfaceSurfaceIntersection;
+use super::surface_surface::{SurfaceSurfaceIntersection, intersect_surfaces};
 use crate::geometry::analytic_surfaces::analytic_signed_distance;
 use crate::geometry::curve::CurveEval;
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use crate::geometry::uv_projection::project_point_to_uv;
 use crate::geometry::{Point3, Vec3};
+use crate::tolerance::Tolerance;
 use std::f64::consts::TAU;
 
 pub(super) type Window = ((f64, f64), (f64, f64));
@@ -149,4 +150,15 @@ pub(super) fn furthest_from_curves(points: &[Point3], found: &[SurfaceSurfaceInt
             .fold(f64::INFINITY, f64::min)
     };
     points.iter().map(nearest).fold(0.0, f64::max)
+}
+
+/// Where two surfaces meet over their windows, by the table.
+pub(crate) fn met(
+    (a, wa): (&SurfaceGeometry, Window),
+    (b, wb): (&SurfaceGeometry, Window),
+    tolerance: &Tolerance,
+) -> Vec<SurfaceSurfaceIntersection> {
+    intersect_surfaces(a, wa.0, wa.1, b, wb.0, wb.1, tolerance)
+        .expect("met")
+        .intersections
 }

@@ -102,6 +102,7 @@ fn the_middle_reads_the_cubic_error() {
     let at = |s: &MarchSample| heading((&tube, &floor), s, 1.0).expect("crossing square");
     let span = Span {
         surfaces: (&tube, &floor),
+        holds: Holds::Crossing,
         from: (&b, at(&b)),
         to: (&a, at(&a)),
     };
@@ -115,6 +116,7 @@ fn the_middle_reads_the_cubic_error() {
     let c = on_circle(2.0, 0.0, 0.3 - 1e-3);
     let short = Span {
         surfaces: (&tube, &floor),
+        holds: Holds::Crossing,
         from: (&b, at(&b)),
         to: (&c, at(&c)),
     };
@@ -154,6 +156,7 @@ fn a_step_onto_the_next_arm_is_refused() {
     };
     let span = |s, h| Span {
         surfaces: (&tube, &wall),
+        holds: Holds::Crossing,
         from: (&a, along),
         to: (s, h),
     };
@@ -177,6 +180,7 @@ fn a_dip_out_of_the_window_is_seen() {
     let at = |s: &MarchSample| heading((&tube, &floor), s, -1.0).expect("crossing");
     let mut span = Span {
         surfaces: (&tube, &floor),
+        holds: Holds::Crossing,
         from: (&a, at(&a)),
         to: (&b, at(&b)),
     };

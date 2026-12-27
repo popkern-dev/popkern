@@ -406,7 +406,7 @@ fn a_cylinder_seam_piercing_a_cone_shallowly_splits_the_record_it_passes() {
     assert!(failures.is_empty(), "{failures:#?}");
 }
 
-/// Failed in the baseline (W3 V cells, tangency design §4.8, PK-1292): a box face opened half a tolerance from a tangent crossing on a torus's saddle cut one loop with a waist, the material between its branches thinner than the tolerance, and the union and common served a neck where they pinch (`plane_torus_spiric_crossing`: the waist is spelled as the crossing).
+/// Failed in the baseline (W3 V cells, tangency design §4.8, PK-1292): a box face opened half a tolerance from a tangent crossing on a torus's saddle cut one loop with a waist, the material between its branches thinner than the tolerance, and the union and common served a neck where they pinch (the waist is spelled as the crossing).
 #[test]
 fn a_box_face_opened_from_a_torus_saddle_within_the_tolerance_pinches() {
     passes(

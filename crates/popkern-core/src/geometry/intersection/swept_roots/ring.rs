@@ -1,4 +1,4 @@
-//! A ring's circles run through a cylinder, a cone or a ball, the two
+//! A ring's circles run through a plane, a cylinder, a cone or a ball, the two
 //! standing anywhere.
 //!
 //! The circles round the tube are run first, and the ones about the axis
@@ -7,16 +7,18 @@
 
 use super::circles::{Circles, Family};
 use super::laying::Laying;
+use super::level_shift::{Shift, Shifts};
 use super::ring_branches::RingRoots;
 use super::ring_cells::Nearness;
 use super::runs::{EndKind, cut_at, joined};
-use super::{SweepDeclined, Window, gap};
+use super::{SweepDeclined, TOUCH_SHARE, Window, gap};
 use crate::geometry::Point3;
 use crate::geometry::chart::ChartDescriptor;
 use crate::geometry::intersection::surface_surface::SurfaceSurfaceIntersection;
 use crate::geometry::surface::SurfaceGeometry;
 use crate::geometry::surface_kind::SurfaceKind;
 use crate::tolerance::Tolerance;
+use popkern_math::periodic::angle_near;
 use std::f64::consts::TAU;
 
 /// The share of the resolution within which two branches are said to cross
@@ -26,8 +28,10 @@ const CROSS_SHARE: f64 = 0.01;
 /// The circles whose level places are followed to a flat one. The equation
 /// is of the second degree in either angle: it has few, and none is small.
 const LEVEL_CIRCLES: usize = 48;
+/// The share of a shift's width within which two places are on one circle.
+const SAME_CIRCLE: f64 = 1.0e-6;
 
-/// Every curve a ring meets a cylinder, a cone or a ball in, near both
+/// Every curve a ring meets a plane, a cylinder, a cone or a ball in, near both
 /// windows.
 pub(crate) fn sweep_ring(
     first: (&SurfaceGeometry, Window),
@@ -36,8 +40,8 @@ pub(crate) fn sweep_ring(
 ) -> Result<Vec<SurfaceSurfaceIntersection>, SweepDeclined> {
     use SurfaceKind as K;
     let (swept, other, swapped) = match (first.0.kind(), second.0.kind()) {
-        (K::Torus, K::Cylinder | K::Cone | K::Sphere) => (first, second, false),
-        (K::Cylinder | K::Cone | K::Sphere, K::Torus) => (second, first, true),
+        (K::Torus, K::Plane | K::Cylinder | K::Cone | K::Sphere) => (first, second, false),
+        (K::Plane | K::Cylinder | K::Cone | K::Sphere, K::Torus) => (second, first, true),
         (
             K::Plane
             | K::Cylinder
@@ -53,26 +57,32 @@ pub(crate) fn sweep_ring(
     if through_itself(swept.0, other.0, tolerance) {
         return Err(SweepDeclined::ThroughItself);
     }
-    if passes_by(swept.0, other.0, tolerance) {
-        return Err(SweepDeclined::NearTouch);
-    }
     let run = |family: Family| {
         let circles = Circles::of(family, swept.0, other.0).ok_or(SweepDeclined::NoRing)?;
-        curves(&circles, swept, other, tolerance, swapped)
+        curves(circles, swept, other, tolerance, swapped)
     };
     run(Family::RoundTheTube).or_else(|_| run(Family::AboutTheAxis))
 }
 
 fn curves(
-    circles: &Circles,
+    circles: Circles,
     swept: (&SurfaceGeometry, Window),
     other: (&SurfaceGeometry, Window),
     tolerance: &Tolerance,
     swapped: bool,
 ) -> Result<Vec<SurfaceSurfaceIntersection>, SweepDeclined> {
     let reach = tolerance.linear_reach();
+    let (circles, touches, shifted) = touching(circles, other.0, tolerance)?;
+    let circles = &circles;
     let near = Nearness {
-        gap: &|p| gap(other.0, p),
+        gap: &|p| {
+            let taken = |q: &Point3| q.distance_to(&p) <= reach;
+            if touches.iter().any(taken) {
+                0.0
+            } else {
+                gap(other.0, p)
+            }
+        },
         same: CROSS_SHARE * tolerance.linear(),
         reach,
     };
@@ -105,6 +115,7 @@ fn curves(
             [a, b]
         },
         keep_rows: true,
+        shifted,
         tolerance,
         swapped,
     };
@@ -117,19 +128,16 @@ fn curves(
     Ok(out)
 }
 
-/// Whether the two run level somewhere within the resolution of each other
-/// but not on each other. Their branches pass each other by there, a few
-/// microns apart with less than the resolution between the surfaces, and
-/// are cells apart: no cell is narrow enough to be asked about it.
-fn passes_by(ring: &SurfaceGeometry, other: &SurfaceGeometry, tolerance: &Tolerance) -> bool {
-    let Some(circles) = Circles::of(Family::RoundTheTube, ring, other) else {
-        return false;
-    };
-    let too_near = |(theta, phi): (f64, f64)| {
-        let off = gap(other, circles.point(theta, phi));
-        off > CROSS_SHARE * tolerance.linear() && off <= tolerance.linear_reach()
-    };
-    (0..LEVEL_CIRCLES)
+/// `circles` with the level shifted wherever they run level with `other` within
+/// the resolution of it but not on it, and the farthest it is from any such
+/// place. Unshifted, the branches pass each other by there, a few microns
+/// apart with less than the resolution between the surfaces (FT-V 10116236).
+fn touching(
+    mut circles: Circles,
+    other: &SurfaceGeometry,
+    tolerance: &Tolerance,
+) -> Result<(Circles, Vec<Point3>, f64), SweepDeclined> {
+    let flat: Vec<(f64, f64)> = (0..LEVEL_CIRCLES)
         .map(|k| TAU * k as f64 / LEVEL_CIRCLES as f64)
         .flat_map(|theta| {
             circles
@@ -138,7 +146,35 @@ fn passes_by(ring: &SurfaceGeometry, other: &SurfaceGeometry, tolerance: &Tolera
                 .map(move |phi| (theta, phi))
         })
         .filter_map(|at| circles.flat_beside(at))
-        .any(too_near)
+        .collect();
+    let (least, reach) = (TOUCH_SHARE * tolerance.linear(), tolerance.linear_reach());
+    let mut shifts = Shifts::default();
+    let (mut places, mut widest) = (Vec::new(), 0.0_f64);
+    for &(theta, phi) in &flat {
+        let place = circles.point(theta, phi);
+        let off = gap(other, place);
+        if !(off > least && off <= reach) {
+            continue;
+        }
+        let jet = circles.jet(theta, phi);
+        let [tt, tp, pp] = jet.second;
+        let shift = Shift::new(theta, jet.value, tt - tp * tp / pp);
+        let shift = shift.ok_or(SweepDeclined::NearTouch)?;
+        // They run level nowhere else in what the shift changes, but on the
+        // one circle.
+        let beside = |&(t, _): &(f64, f64)| {
+            shift.reaches(t, 0.0)
+                && (angle_near(t, theta) - theta).abs() > SAME_CIRCLE * shift.width
+        };
+        if flat.iter().any(beside) {
+            return Err(SweepDeclined::NearTouch);
+        }
+        shifts.with(shift).ok_or(SweepDeclined::NearTouch)?;
+        widest = widest.max(off);
+        places.push(place);
+    }
+    circles.shifts = shifts;
+    Ok((circles, places, widest))
 }
 
 fn singular_places(surface: &SurfaceGeometry, tolerance: &Tolerance) -> Vec<Point3> {

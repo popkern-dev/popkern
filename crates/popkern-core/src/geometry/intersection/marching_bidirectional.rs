@@ -2,13 +2,15 @@
 //! from `marching.rs` (500-line cap rule).
 
 use super::marching_crossing::Crossing;
+use super::marching_rules::{Holds, Rules};
 use super::{
-    MarchEnd, MarchSample, Marched, exits_window, march_one_direction, march_periods,
-    marching_span, principal_branch_seed,
+    MarchEnd, MarchSample, Marched, exits_window, follow, march_periods, marching_span,
+    principal_branch_seed,
 };
+#[cfg(test)]
 use crate::geometry::intersection::degeneracy::DegeneracyHandler;
 use crate::geometry::intersection::surface_surface_consumed::consumed_reach;
-use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
+use crate::geometry::surface::SurfaceGeometry;
 use crate::tolerance::Tolerance;
 
 /// March along a surface-surface intersection curve from a starting point.
@@ -24,7 +26,7 @@ pub(crate) fn march_both_ways(
     v2_range: (f64, f64),
     start: &MarchSample,
     tolerance: &Tolerance,
-    handler: &dyn DegeneracyHandler,
+    rules: &Rules<'_>,
 ) -> Marched {
     // The SEED must sit on the principal period branch every marched
     // step is wrapped onto — mechanism and measured rationale in
@@ -46,7 +48,8 @@ pub(crate) fn march_both_ways(
     // it closed beside its start (PK-1398); 1.8e-3 off a ball's, the loop
     // closed back over itself to reach it, a spike its face could not be
     // meshed with (FB-V).
-    let start = seed_on_curve((surface1, surface2), &start, tolerance).unwrap_or(start);
+    let start =
+        seed_on_curve((surface1, surface2), &start, rules.holds, tolerance).unwrap_or(start);
     // The solve may take it over a seam: named on the windows, as every
     // step's sample is. Past a prism's seam at its corner it stood 7e-4 off
     // the wall, on the last facet run on.
@@ -55,14 +58,30 @@ pub(crate) fn march_both_ways(
         [(u1_range, v1_range), (u2_range, v2_range)],
         march_periods(surface1, surface2),
         start,
-        tolerance.linear(),
+        (rules.holds, tolerance.linear()),
     );
     let start = &start;
+    let windows = (
+        (surface1, (u1_range, v1_range)),
+        (surface2, (u2_range, v2_range)),
+    );
+
+    // A seed in the zone of a touch is on no curve but the touch's own
+    // loops, each no deeper than the tolerance: found out only once
+    // followed, one loop 3e-4 round took 13,446 steps and three seconds,
+    // four times over (corpus QB-I 1377).
+    let looks = Crossing::new(
+        (surface1, (u1_range, v1_range)),
+        (surface2, (u2_range, v2_range)),
+        tolerance,
+    );
+    let crossing = rules.holds == Holds::Crossing;
+    if crossing && looks.round_a_touch(std::slice::from_ref(start)) {
+        return Marched::point(start.clone(), MarchEnd::Touch);
+    }
 
     // March in +T direction.
-    let (forward, forward_end) = march_one_direction(
-        surface1, u1_range, v1_range, surface2, u2_range, v2_range, start, 1.0, tolerance, handler,
-    );
+    let (forward, forward_end) = follow(windows.0, windows.1, (start, 1.0), tolerance, rules);
 
     // A forward trace that CLOSED already covers the whole loop —
     // the backward march would re-trace it lap-for-lap (measured on
@@ -79,10 +98,7 @@ pub(crate) fn march_both_ways(
     let (mut backward, backward_end) = if forward_closed {
         (Vec::new(), MarchEnd::Closed)
     } else {
-        march_one_direction(
-            surface1, u1_range, v1_range, surface2, u2_range, v2_range, start, -1.0, tolerance,
-            handler,
-        )
+        follow(windows.0, windows.1, (start, -1.0), tolerance, rules)
     };
 
     // Nothing but a touch: the surfaces meet there in a point, no curve.
@@ -103,12 +119,8 @@ pub(crate) fn march_both_ways(
     // So where every step ran off a window's edge beside the touch, or was
     // too short for the look at it: over 64 steps of 2e-6 the surfaces lie
     // within the tolerance and read as one.
-    let looks = Crossing::new(
-        (surface1, (u1_range, v1_range)),
-        (surface2, (u2_range, v2_range)),
-        tolerance,
-    );
-    if !forward_node && backward_end != MarchEnd::Node && looks.round_a_touch(&samples) {
+    if crossing && !forward_node && backward_end != MarchEnd::Node && looks.round_a_touch(&samples)
+    {
         return Marched::point(start.clone(), MarchEnd::Touch);
     }
 
@@ -159,7 +171,15 @@ pub(crate) fn march(
     handler: &dyn DegeneracyHandler,
 ) -> (Vec<MarchSample>, bool) {
     let marched = march_both_ways(
-        surface1, u1_range, v1_range, surface2, u2_range, v2_range, start, tolerance, handler,
+        surface1,
+        u1_range,
+        v1_range,
+        surface2,
+        u2_range,
+        v2_range,
+        start,
+        tolerance,
+        &Rules::crossing(handler),
     );
     (marched.samples, marched.is_closed)
 }
@@ -167,34 +187,15 @@ pub(crate) fn march(
 /// `seed` solved onto the surfaces' curve, in the plane through it across
 /// their curve's direction there, and refined; `None` where they are
 /// tangent or the solve gives out.
-fn seed_on_curve(
+pub(crate) fn seed_on_curve(
     (surface1, surface2): (&SurfaceGeometry, &SurfaceGeometry),
     seed: &MarchSample,
+    holds: Holds,
     tolerance: &Tolerance,
 ) -> Option<MarchSample> {
-    use super::marching_newton::march_project_with_iters;
-    use super::marching_settle::settled;
-    let along = surface1
-        .normal_at(seed.u1, seed.v1)
-        .cross(&surface2.normal_at(seed.u2, seed.v2))
-        .normalized()?;
-    let (on, _) = march_project_with_iters(
-        surface1,
-        seed.u1,
-        seed.v1,
-        surface2,
-        seed.u2,
-        seed.v2,
-        &seed.point,
-        &along,
-        tolerance,
-    )?;
-    Some(settled(
-        (surface1, surface2),
-        on,
-        &along,
-        tolerance.linear(),
-    ))
+    let surfaces = (surface1, surface2);
+    let along = holds.heading(surfaces, seed, (1.0, None))?.along;
+    holds.solve(surfaces, seed, (&seed.point, &along), tolerance)
 }
 
 /// One `march` trace line per directional trace naming WHY it ended —

@@ -39,6 +39,8 @@ struct SpanNets {
     nets: Vec<Net>,
     /// The highest order's range over the whole span, once asked for.
     last: Option<span_taylor::LastOrder>,
+    /// The place its partials were read at last, and what they are.
+    read_at: Option<((f64, f64), span_taylor::AtPlace)>,
 }
 
 impl SpanNets {
@@ -327,6 +329,7 @@ impl NurbsJetSource {
             v,
             nets,
             last: None,
+            read_at: None,
         }
     }
 }
