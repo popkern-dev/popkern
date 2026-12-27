@@ -4,8 +4,6 @@
 //! [`case_oblique`] for the shoulder-point construction notes.
 
 use super::*;
-use crate::answer::Answer;
-use crate::geometry::close_call::{ConicKind, conic_kind};
 use crate::geometry::curve_account::{CurveAccount, CurveMethod};
 use crate::geometry::line_past_cone::LinePastCone;
 use popkern_math::PortableMath;
@@ -58,9 +56,8 @@ fn oblique_point(
 /// cone by more than a millimetre on shallow countersink
 /// configurations — the PK-154 intersecting-wires defect.
 ///
-/// Returns `None` for hyperbola/parabola (the denominator can reach
-/// zero) and for degenerate arc geometry, signaling fallback to
-/// marching.
+/// Returns `None` for degenerate arc geometry. The open cuts are
+/// [`plane_cone_open`]'s.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn case_oblique(
     po: Point3,
@@ -82,14 +79,7 @@ pub(super) fn case_oblique(
     let b = perp1.dot(&pn) * tan_ha;
     let d = perp2.dot(&pn) * tan_ha;
 
-    // An ellipse where a² > b² + d² (the denominator is never zero), a
-    // nearly parabolic one too. The others, and one too near a parabola to
-    // tell, are marched.
-    let band = tol.angular() * tol.angular();
-    if conic_kind(&pn, &ca, half_angle, band) != Answer::Known(ConicKind::Ellipse) {
-        return None;
-    }
-
+    // An ellipse, a² > b² + d²: the denominator is never zero.
     // Check that v is positive for all u (intersection on the real cone half).
     // v(u) = c / (a + b*cos(u) + d*sin(u)).
     // The denominator ranges in [a - sqrt(b²+d²), a + sqrt(b²+d²)].

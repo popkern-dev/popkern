@@ -151,6 +151,13 @@ rungs: CloseCallRung crates/popkern-core/src/geometry/close_call.rs
 names: plain arithmetic; exact arithmetic; interval arithmetic
 tests: crates/popkern-core/src/geometry/close_call_tests.rs
 
+[surface pair]
+rungs: PairRung crates/popkern-core/src/geometry/intersection/surface_surface_table.rs
+names: plane section; rulings of two cylinders; circles about one axis;
+  lines through one tip; rows of a control net; level curve about an axis;
+  one place; swept lines; swept circles; march
+tests: crates/popkern-core/src/geometry/intersection/surface_surface_table_tests.rs
+
 [same place]
 rungs: SamePlaceRung crates/popkern-core/src/geometry/same_place/mod.rs
 names: from the numbers; from a bound; by measuring

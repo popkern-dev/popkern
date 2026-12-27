@@ -9,7 +9,8 @@ use crate::geometry::surface::SurfaceGeometry;
 #[path = "surface_surface_fit_samples.rs"]
 mod surface_surface_fit_samples;
 pub(crate) use surface_surface_fit_samples::{
-    close_marched_loop, distinct_samples, fit_march_samples, weld_closed_loop,
+    close_marched_loop, curve_through_samples, distinct_samples, fit_march_samples,
+    weld_closed_loop,
 };
 
 /// Segment a marched trace at UV period jumps, weld a closed loop's

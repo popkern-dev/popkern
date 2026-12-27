@@ -9,6 +9,7 @@ mod circle_of_revolution;
 #[cfg(test)]
 mod circle_records_tests;
 pub(crate) mod cone_cone_apex;
+mod cone_cone_coaxial;
 pub mod contact_classify;
 pub mod contact_discovery;
 pub mod contact_trace;
@@ -32,6 +33,9 @@ mod newton;
 mod nurbs_nurbs;
 mod nurbs_nurbs_span_tree;
 mod overlap;
+#[cfg(test)]
+#[path = "pair_oracle_tests.rs"]
+mod pair_oracle;
 mod plane_circle;
 pub(crate) mod plane_cone;
 pub(crate) mod plane_cylinder;
@@ -63,6 +67,7 @@ mod surface_surface_seam_dip;
 mod surface_surface_seam_split;
 mod surface_surface_through;
 pub mod surface_surface_typed;
+pub(crate) mod swept_roots;
 pub(crate) mod torus_coaxial;
 pub mod touch_ring;
 

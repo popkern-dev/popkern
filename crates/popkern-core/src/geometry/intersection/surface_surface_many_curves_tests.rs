@@ -146,7 +146,7 @@ fn a_curve_reaching_a_cones_tip_is_given_up_to_it() {
 }
 
 #[test]
-fn a_marched_curve_says_so() {
+fn a_marched_curve_says_so_and_how_near_it_is() {
     let plane = SurfaceGeometry::Plane {
         origin: Point3::new(0.0, 0.0, 0.0),
         normal: Vec3::new(0.0, 0.0, 1.0),
@@ -157,10 +157,10 @@ fn a_marched_curve_says_so() {
     let found = curves((&corrugated(3), ((0.0, 1.0), (0.0, 1.0))), (&plane, window));
     assert_eq!(found.len(), 3);
     for c in &found {
-        let CurveCertainty::Marched { error } = c.account.certainty else {
+        let CurveCertainty::Certified { within } = c.account.certainty else {
             panic!("{:?}", c.account);
         };
-        assert!(error <= Tolerance::default().linear(), "{error:e}");
+        assert!(within <= Tolerance::default().linear(), "{within:e}");
         assert_eq!(c.account.method, CurveMethod::March);
         assert_eq!(
             c.account.between,

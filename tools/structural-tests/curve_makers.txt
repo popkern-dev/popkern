@@ -27,6 +27,7 @@ popkern-core/src/geometry/intersection/iso_level_plane.rs try_iso_level_plane ex
 popkern-core/src/geometry/intersection/plane_cone.rs case_perpendicular exact 1
 popkern-core/src/geometry/intersection/plane_cone_apex.rs case_through_apex exact 1
 popkern-core/src/geometry/intersection/plane_cone_oblique.rs case_oblique exact 1
+popkern-core/src/geometry/intersection/plane_cone_open.rs case_open exact 1
 popkern-core/src/geometry/intersection/plane_cylinder.rs case_oblique exact 1
 popkern-core/src/geometry/intersection/plane_cylinder.rs case_parallel exact 1
 popkern-core/src/geometry/intersection/plane_cylinder.rs case_perpendicular exact 1
@@ -35,5 +36,5 @@ popkern-core/src/geometry/intersection/plane_sphere.rs intersect_plane_sphere ex
 popkern-core/src/geometry/intersection/revolved_nurbs.rs try_revolved_nurbs exact 1
 popkern-core/src/geometry/intersection/sphere_cone.rs circle_at exact 1
 popkern-core/src/geometry/intersection/sphere_sphere.rs try_sphere_sphere exact 1
-popkern-core/src/geometry/intersection/surface_surface_fit_samples.rs fit_march_samples fitted 1
+popkern-core/src/geometry/intersection/surface_surface_fit_samples.rs lay fitted 1
 popkern-core/src/geometry/intersection/surface_surface_through.rs curve_through marched 1

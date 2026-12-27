@@ -1,3 +1,4 @@
+use crate::attempt::with_forced_decline;
 use crate::geometry::curve::CurveEval;
 use crate::geometry::intersection::surface_surface::{
     SurfaceSurfaceIntersection, intersect_surfaces,
@@ -96,7 +97,9 @@ type Window = ((f64, f64), (f64, f64));
 /// seam split): no arm dangles.
 fn assert_arms_meet(a: (&SurfaceGeometry, Window), b: (&SurfaceGeometry, Window)) {
     let tol = Tolerance::default();
-    let result = intersect_surfaces(a.0, a.1.0, a.1.1, b.0, b.1.0, b.1.1, &tol)
+    // The march's own answer: the sweep of the rod's lines comes first.
+    let march = || intersect_surfaces(a.0, a.1.0, a.1.1, b.0, b.1.0, b.1.1, &tol);
+    let result = with_forced_decline(&[("surface pair", "swept lines")], march)
         .expect("the pair intersects");
     let ends: Vec<(usize, Point3)> = result
         .intersections

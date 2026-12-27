@@ -13,6 +13,7 @@ pub mod analytic_jet;
 pub mod bernstein;
 mod boundary_surrogate;
 pub mod chord;
+pub mod curve_bound;
 pub mod interval_vec;
 pub mod nurbs_jet;
 mod pcurve_affine;
@@ -25,6 +26,7 @@ pub mod seam_state;
 pub mod surface_jet;
 pub mod taylor;
 
+pub use curve_bound::{CurveBoundDecline, bound_curve};
 pub use interval_vec::{IntervalVec2, IntervalVec3};
 pub use pcurve_jet::{PcurveJet, PcurveJetSource};
 pub use popkern_math::interval::Interval;

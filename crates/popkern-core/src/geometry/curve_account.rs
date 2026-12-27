@@ -6,6 +6,7 @@
 //! the reason, so whoever reads it never takes a trace that gave out for one
 //! that ended.
 
+use super::certify::bound_curve;
 use super::chart::ChartDescriptor;
 use super::chart::ops::singular_point_near;
 use super::curve::CurveEval;
@@ -234,6 +235,24 @@ impl CurveOnSurface {
             CurveCertainty::Marched { .. } => CurveCertainty::Marched { error: gap() },
             CurveCertainty::Fitted { .. } => CurveCertainty::Fitted { error: gap() },
         };
+        self
+    }
+
+    /// A followed or fitted curve proved to lie on both surfaces, within the
+    /// resolution, where that can be proved: its account says so then.
+    pub(crate) fn certified(
+        mut self,
+        surfaces: (&SurfaceGeometry, &SurfaceGeometry),
+        tolerance: &Tolerance,
+    ) -> Self {
+        match self.account.certainty {
+            CurveCertainty::Exact | CurveCertainty::Certified { .. } => {}
+            CurveCertainty::Marched { .. } | CurveCertainty::Fitted { .. } => {
+                if let Ok(within) = bound_curve(&self, surfaces, tolerance.linear()) {
+                    self.account.certainty = CurveCertainty::Certified { within };
+                }
+            }
+        }
         self
     }
 

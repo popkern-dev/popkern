@@ -272,6 +272,18 @@ fn increments(
     (du, dv)
 }
 
+/// The position alone, as a series in the pcurve's own parameter.
+pub(super) fn image_series(jet: &SurfaceJet, pcurve: &super::pcurve_jet::PcurveJet) -> SeriesVec {
+    let (du, dv) = increments(pcurve, Interval::point(1.0));
+    let truncated = |d| Taylor::new(d).truncate::<SEAM_TERMS>();
+    let (du, dv) = (truncated(du), truncated(dv));
+    expand(
+        jet,
+        (0, 0),
+        &weights(&scaled_powers(du), &scaled_powers(dv)),
+    )
+}
+
 /// The side state from a surface jet and pcurve increments.
 fn assemble(
     jet: &SurfaceJet,
