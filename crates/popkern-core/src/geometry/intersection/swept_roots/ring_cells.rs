@@ -3,6 +3,7 @@
 
 use super::SweepDeclined;
 use super::circles::{Circles, Jet};
+use super::ring_boxes::Boxes;
 use super::wave::Wave;
 use crate::geometry::Point3;
 use popkern_math::PortableMath;
@@ -15,6 +16,8 @@ use std::f64::consts::{FRAC_PI_2, PI};
 /// cut.
 const PLACED: f64 = 2.0e-3;
 const NARROWEST: f64 = 1.0e-10;
+/// The widest cell looked at in small boxes.
+const BOXED: f64 = 0.25;
 /// How many cells off a place solved for may be.
 const BESIDE: f64 = 16.0;
 /// Where a circle's two halves are told apart, tried in turn until the
@@ -160,7 +163,7 @@ fn brackets(wave: &Wave) -> Option<Vec<Bracket>> {
     let whole = |start: f64| -> Option<Vec<Bracket>> {
         let mut out = Vec::new();
         for start in [start, start + PI] {
-            let equation = wave.from_angle(start).equation();
+            let equation = wave.seen_from(start).equation();
             let edge = |s: f64| {
                 let sum = |x: Interval, c: &Interval| x.scale(s) + *c;
                 !equation
@@ -210,14 +213,16 @@ fn steady(equation: &[Interval], span: Interval) -> bool {
 
 /// Cut `span` until each cell is settled, or what meets in it is known.
 pub(super) fn settle(
-    circles: &Circles,
+    boxes: &Boxes,
     near: &Nearness,
     (lo, hi): (f64, f64),
     out: &mut Vec<Cell>,
 ) -> Result<(), SweepDeclined> {
+    let circles = boxes.circles;
     let wide = hi - lo;
     let middle = 0.5 * (lo + hi);
     if let Some(found) = brackets(&circles.wave(Interval::spanning(lo, hi))) {
+        let found = told_apart(boxes, (lo, hi), found);
         let mut places = Vec::new();
         let mut open = false;
         for b in found.iter().filter(|b| !b.alone) {
@@ -238,8 +243,40 @@ pub(super) fn settle(
     if wide < NARROWEST {
         return Err(SweepDeclined::Unsettled);
     }
-    settle(circles, near, (lo, middle), out)?;
-    settle(circles, near, (middle, hi), out)
+    settle(boxes, near, (lo, middle), out)?;
+    settle(boxes, near, (middle, hi), out)
+}
+
+/// The brackets, each that holds more than one root taken with those beside
+/// it and looked at again in small boxes.
+fn told_apart(boxes: &Boxes, span: (f64, f64), mut found: Vec<Bracket>) -> Vec<Bracket> {
+    if span.1 - span.0 > BOXED {
+        return found;
+    }
+    found.sort_by(|a, b| a.lo.total_cmp(&b.lo));
+    let mut out: Vec<Bracket> = Vec::with_capacity(found.len());
+    let mut k = 0;
+    while k < found.len() {
+        // Those within a bracket's width of a doubtful one go with it.
+        let (mut lo, mut hi, mut doubt) = (found[k].lo, found[k].hi, !found[k].alone);
+        let mut next = k + 1;
+        while let Some(b) = found.get(next) {
+            let pad = (hi - lo).max(b.hi - b.lo);
+            if !(doubt || !b.alone) || b.lo - hi > pad {
+                break;
+            }
+            (lo, hi, doubt) = (lo.min(b.lo), hi.max(b.hi), true);
+            next += 1;
+        }
+        let pad = 0.5 * (hi - lo) + (span.1 - span.0);
+        let again = doubt.then(|| boxes.roots(span, (lo - pad, hi + pad)));
+        match again.flatten() {
+            Some(roots) => out.extend(roots),
+            None => out.extend_from_slice(&found[k..next]),
+        }
+        k = next;
+    }
+    out
 }
 
 /// Where the roots in `bracket` meet, if the cell is narrow enough to say.

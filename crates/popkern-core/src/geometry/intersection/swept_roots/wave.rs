@@ -40,7 +40,7 @@ impl Wave {
     }
 
     /// The wave as seen from the angle `start`.
-    pub(super) fn from_angle(&self, start: f64) -> Self {
+    pub(super) fn seen_from(&self, start: f64) -> Self {
         let [k0, c1, s1, c2, s2] = self.0;
         let turned = |c: Interval, s: Interval, by: f64| {
             let (sin, cos) = by.psin_cos();

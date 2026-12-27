@@ -14,6 +14,7 @@ mod circles;
 mod laying;
 mod lines;
 mod ring;
+mod ring_boxes;
 mod ring_branches;
 mod ring_cells;
 mod runs;

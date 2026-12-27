@@ -116,3 +116,22 @@ fn both_halves_of_a_cone_are_cut() {
     .expect("cut");
     assert_eq!(found.intersections.len(), 2);
 }
+
+/// A long ellipse is written as far as the rows go, or as its two halves.
+/// Recorded failing state: the whole of it took more than the 4,096 pieces a
+/// pcurve may have, and it was marched.
+#[test]
+fn a_long_ellipse_is_written_from_its_tips() {
+    let half_angle = 0.14057662_f64;
+    let cone = SurfaceGeometry::Cone {
+        apex: Point3::new(0.0, 0.0, 0.0),
+        axis: Vec3::new(0.0, 0.0, 1.0),
+        half_angle,
+    };
+    let lean = half_angle + 5.0e-5;
+    let normal = Vec3::new(lean.cos(), 0.0, lean.sin());
+    for (height, arcs) in [(1.0e-3, 2), (0.05, 1)] {
+        let origin = Point3::new(0.0, 0.0, height);
+        cut_exactly(&plane(origin, normal), &cone, (0.0, 2.5), arcs);
+    }
+}

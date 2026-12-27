@@ -140,13 +140,16 @@ fn intersect_impl(
     let circle_radius = station * half_angle.ptan();
     if cos_alpha > 1.0 - tol.angular() && circle_radius * sin_alpha <= tol.linear() {
         case_perpendicular(po, pn, pu, pv, apex, ca, half_angle, cvr, tol, swapped)
-    } else if conic_kind(&pn, &ca, half_angle, tol.angular() * tol.angular())
-        == Answer::Known(ConicKind::Ellipse)
-    {
-        case_oblique(po, pn, pu, pv, apex, ca, half_angle, cvr, tol, swapped)
     } else {
-        let cone = (apex, ca, half_angle);
-        case_open((po, pn, pu, pv), cone, cvr, tol, swapped)
+        // A long ellipse is written from its tips where the whole of it
+        // takes a pcurve of too many pieces.
+        let open = || case_open((po, pn, pu, pv), (apex, ca, half_angle), cvr, tol, swapped);
+        let band = tol.angular() * tol.angular();
+        if conic_kind(&pn, &ca, half_angle, band) == Answer::Known(ConicKind::Ellipse) {
+            case_oblique(po, pn, pu, pv, apex, ca, half_angle, cvr, tol, swapped).or_else(open)
+        } else {
+            open()
+        }
     }
 }
 

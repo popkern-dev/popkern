@@ -3,12 +3,13 @@
 //!
 //! From its vertex, with `x` along its axis and `y` across, each is
 //! `y² = 2p·x + k·x²`: `k` is zero for a parabola, above it for a hyperbola,
-//! and nothing happens as it passes zero. The arc in the window is written
+//! and nothing happens as it passes zero. A long ellipse is written
+//! the same way, from either tip as far as its middle. The arc in the window is written
 //! in rational quadratic pieces, each exact, and joined so that the speed
 //! runs on through.
 
 use super::*;
-use crate::geometry::curve_account::{CurveAccount, CurveMethod};
+use crate::geometry::curve_account::{CurveAccount, CurveEnd, CurveMethod, branch_ends};
 use popkern_math::PortableMath;
 
 /// How far past the cone's rows the arc is written, a share of their span.
@@ -52,42 +53,67 @@ pub(super) fn case_open(
         if far <= tol.linear() {
             continue;
         }
-        let curve_3d = open.arc(far)?;
-        let uv_plane = NurbsCurve {
-            control_points: curve_3d
-                .control_points
-                .iter()
-                .map(|p| plane_uv_pt(*p, po, pu, pv))
-                .collect(),
-            ..curve_3d.clone()
+        // An ellipse that ends within reach is two arcs, one from each of
+        // its tips to its middle.
+        let middle = open.middle().filter(|m| *m <= far);
+        let (arcs, ends) = match middle {
+            Some(middle) => (
+                vec![open.arc(middle)?, open.turned_about().arc(middle)?],
+                [CurveEnd::Continued; 2],
+            ),
+            None => (vec![open.arc(far)?], branch_ends(false)),
         };
-        // A point past the tip is its mirror's in the tip, its row negated.
-        let mirrored = |p: &Point3| if side > 0.0 { *p } else { apex + (apex - *p) };
-        let upright = NurbsCurve {
-            control_points: curve_3d.control_points.iter().map(mirrored).collect(),
-            ..curve_3d.clone()
-        };
-        let heights = (side * rows.0, side * rows.1);
-        let mut uv_cone = cone_uv_curve(&upright, apex, axis * side, half_angle, heights, tol)?;
-        for p in &mut uv_cone.control_points {
-            p.y *= side;
+        for curve_3d in arcs {
+            let uv_plane = NurbsCurve {
+                control_points: curve_3d
+                    .control_points
+                    .iter()
+                    .map(|p| plane_uv_pt(*p, po, pu, pv))
+                    .collect(),
+                ..curve_3d.clone()
+            };
+            let uv_cone = on_cone(&curve_3d, (apex, axis, half_angle), (side, rows), tol)?;
+            let (curve_uv1, curve_uv2) = if swapped {
+                (uv_cone, uv_plane)
+            } else {
+                (uv_plane, uv_cone)
+            };
+            out.push(SurfaceSurfaceIntersection::Curve(Box::new(
+                CurveOnSurface {
+                    curve_3d,
+                    curve_uv1,
+                    curve_uv2,
+                    is_closed: false,
+                    account: CurveAccount {
+                        ends,
+                        ..CurveAccount::exact(CurveMethod::Conic, false)
+                    },
+                },
+            )));
         }
-        let (curve_uv1, curve_uv2) = if swapped {
-            (uv_cone, uv_plane)
-        } else {
-            (uv_plane, uv_cone)
-        };
-        out.push(SurfaceSurfaceIntersection::Curve(Box::new(
-            CurveOnSurface {
-                curve_3d,
-                curve_uv1,
-                curve_uv2,
-                is_closed: false,
-                account: CurveAccount::exact(CurveMethod::Conic, false),
-            },
-        )));
     }
     Some(out)
+}
+
+/// An arc's pcurve on the cone, `axis` the way its half runs. A point past
+/// the tip is its mirror's in the tip, its row negated.
+fn on_cone(
+    curve: &NurbsCurve,
+    (apex, axis, half_angle): (Point3, Vec3, f64),
+    (side, rows): (f64, (f64, f64)),
+    tol: &Tolerance,
+) -> Option<NurbsCurve> {
+    let mirrored = |p: &Point3| if side > 0.0 { *p } else { apex + (apex - *p) };
+    let upright = NurbsCurve {
+        control_points: curve.control_points.iter().map(mirrored).collect(),
+        ..curve.clone()
+    };
+    let heights = (side * rows.0, side * rows.1);
+    let mut uv = cone_uv_curve(&upright, apex, axis * side, half_angle, heights, tol)?;
+    for p in &mut uv.control_points {
+        p.y *= side;
+    }
+    Some(uv)
 }
 
 impl Open {
@@ -143,7 +169,24 @@ impl Open {
         self.vertex + self.along * x + self.across * y
     }
 
-    /// The arc as far as `far` along its axis, both arms.
+    /// How far along its axis an ellipse's middle is.
+    fn middle(&self) -> Option<f64> {
+        (self.k < 0.0).then(|| -self.p / self.k)
+    }
+
+    /// The same ellipse from its other tip.
+    fn turned_about(&self) -> Self {
+        let long = -2.0 * self.p / self.k;
+        Self {
+            vertex: self.vertex + self.along * long,
+            along: self.along * -1.0,
+            across: self.across * -1.0,
+            ..*self
+        }
+    }
+
+    /// The arc as far as `far` along its axis, both arms, an ellipse's no
+    /// further than its middle.
     fn arc(&self, far: f64) -> Option<NurbsCurve> {
         let widest = (far * (2.0 * self.p + self.k * far)).max(0.0).sqrt();
         // Where the arc has turned most of the way to its arms.
@@ -154,11 +197,11 @@ impl Open {
             ys.push(y);
             y *= 2.0;
         }
-        ys.push(widest);
-        let arms: Vec<(f64, f64)> = ys
+        let mut arms: Vec<(f64, f64)> = ys
             .iter()
             .map(|&y| Some((self.x_at(y)?, y)))
             .collect::<Option<_>>()?;
+        arms.push((far, widest));
         let other = arms.iter().skip(1).rev().map(|&(x, y)| (x, -y));
         let ends: Vec<(f64, f64)> = other.chain(arms.iter().copied()).collect();
         let mut curve = NurbsCurve {

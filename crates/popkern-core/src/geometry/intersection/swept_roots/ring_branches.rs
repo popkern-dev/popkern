@@ -9,6 +9,7 @@
 
 use super::SweepDeclined;
 use super::circles::Circles;
+use super::ring_boxes::Boxes;
 use super::ring_cells::{Bracket, Cell, Meeting, Nearness, nearest, places_of, settle};
 use super::runs::{End, EndKind, Roots, Stretch};
 use crate::geometry::Point3;
@@ -43,10 +44,11 @@ impl<'a> RingRoots<'a> {
         circles: &'a Circles,
         near: &Nearness,
     ) -> Result<(Self, Vec<Stretch>), SweepDeclined> {
+        let boxes = Boxes::new(circles);
         let mut cells = Vec::new();
         for k in 0..FIRST_CELLS {
             let at = |k: usize| TAU * k as f64 / FIRST_CELLS as f64;
-            settle(circles, near, (at(k), at(k + 1)), &mut cells)?;
+            settle(&boxes, near, (at(k), at(k + 1)), &mut cells)?;
         }
         let mut all = Self {
             circles,
