@@ -5,7 +5,7 @@ popkern-analysis 22
 popkern-analysis-fixtures 2
 popkern-assembly 20
 popkern-blend 1093
-popkern-bool 258
+popkern-bool 257
 popkern-cli 5
 popkern-constraint 5
 popkern-core 651
