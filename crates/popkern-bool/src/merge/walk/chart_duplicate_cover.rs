@@ -92,18 +92,21 @@ pub(super) fn dedup_duplicate_covers(
             }
             let (sa, ma, ea) = seg(a);
             let (sb, mb, eb) = seg(b);
+            let ((na0, na1), (nb0, nb1)) = (ends(a), ends(b));
+            let same = at_singular(sa, sb, na0, nb0) && at_singular(ea, eb, na1, nb1);
+            let reversed = at_singular(sa, eb, na0, nb1) && at_singular(ea, sb, na1, nb0);
+            if !(same || reversed) {
+                continue;
+            }
             // Chords drawn between other points of one arc pass beside its
             // middle by their sag: the curves themselves decide where the
             // graph holds both (one ring of a wire cut along the joint of
             // two of its pieces, a record from each).
-            let apart = apart_in_space(graph, a, b, linear);
-            let middles =
-                near(ma, mb) || (on_polyline(ma, b) && on_polyline(mb, a)) || apart == Some(false);
-            let ((na0, na1), (nb0, nb1)) = (ends(a), ends(b));
-            let same = at_singular(sa, sb, na0, nb0) && at_singular(ea, eb, na1, nb1) && middles;
-            let reversed =
-                at_singular(sa, eb, na0, nb1) && at_singular(ea, sb, na1, nb0) && middles;
-            if !(same || reversed) || apart == Some(true) {
+            let one = match apart_in_space(graph, a, b, linear) {
+                Some(apart) => !apart,
+                None => near(ma, mb) || (on_polyline(ma, b) && on_polyline(mb, a)),
+            };
+            if !one {
                 continue;
             }
             match (is_record(a), is_record(b)) {
