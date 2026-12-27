@@ -47,6 +47,10 @@ pub struct RemediationContext<'a> {
     /// operation and returned another error. Suppresses
     /// `RetryWithPerturbation` suggestions so callers don't loop.
     pub perturbation_attempted: bool,
+    /// The widest gap between faces of the operands that nearly touch
+    /// ([`crate::gap_to_close`]), when there is one: the hint is then to
+    /// close it.
+    pub gap: Option<f64>,
 }
 
 /// Possible remediation actions suggested by the engine.
@@ -58,8 +62,9 @@ pub enum RemediationAction {
     DecreaseTolerance,
     /// Heal the input geometry before retrying.
     HealInput,
-    /// Use coincidence detection mode for the problematic face pair.
-    UseCoincidenceMode,
+    /// Ask for a looser fit ([`crate::Fit::Within`]) of at least the
+    /// distance given: faces of the two bodies nearly touch.
+    LooserFit,
     /// Simplify the input geometry.
     SimplifyGeometry,
     /// Retry with geometric perturbation.

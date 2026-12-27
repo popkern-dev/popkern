@@ -33,21 +33,18 @@ use popkern_core::geometry::close_call::nearer_parallel_than;
 use popkern_core::geometry::curve::{CurveEval, CurveGeometry, closest_point_in_window};
 use popkern_core::geometry::curve_account::{CurveAccount, CurveMethod};
 use popkern_core::geometry::curve_on_surface::CurveOnSurface;
-use popkern_core::geometry::intersection::coincident_analytic::are_surfaces_coincident_analytic;
 use popkern_core::geometry::intersection::surface_subdivision::Aabb;
-use popkern_core::geometry::nurbs_curve::NurbsCurve;
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use popkern_core::geometry::{Point3, Vec3};
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle, HalfEdgeHandle};
 
+use crate::coincidence::CoincidenceMap;
 use crate::intersect::IntersectionRecord;
 use crate::intersect_edge_in_face_spans::{PlaneChart, inside_spans};
 
 /// Samples along an edge for the on-face and coverage tests.
 const EDGE_SAMPLES: usize = 16;
-/// Samples for a uv image that is not an exact projection.
-const UV_SAMPLES: usize = 32;
 
 /// Append the records of every operand edge lying in the other
 /// operand's planar face that the solver did not deliver.
@@ -56,6 +53,7 @@ pub(crate) fn recover_edge_in_face_records(
     b: &BRep,
     aabbs_a: &[(FaceHandle, Aabb)],
     aabbs_b: &[(FaceHandle, Aabb)],
+    coincidence: &CoincidenceMap,
     records: &mut Vec<IntersectionRecord>,
     tolerance: &Tolerance,
 ) {
@@ -117,6 +115,19 @@ pub(crate) fn recover_edge_in_face_records(
                 let spans = inside_spans(&curve.geometry, window, y, *fh, &chart.chart, tolerance);
                 let faces = edge_faces(x, eh);
                 let pair = |g: FaceHandle| if x_is_a { (g, *fh) } else { (*fh, g) };
+                let one_place = |g: FaceHandle| {
+                    let (face_a, face_b) = pair(g);
+                    coincidence.holds(face_a, face_b)
+                };
+                // An edge between two faces that are both one place with `fh`
+                // still divides it: each of them shares its own part of
+                // `fh`. No other pair delivers that, so the first does.
+                let between = match faces.as_slice() {
+                    [(first, _), (second, _)] if one_place(*first) && one_place(*second) => {
+                        Some(*first)
+                    }
+                    _ => None,
+                };
                 for (span, &(g, he)) in spans
                     .iter()
                     .flat_map(|s| faces.iter().map(move |gh| (*s, gh)))
@@ -137,7 +148,7 @@ pub(crate) fn recover_edge_in_face_records(
                         covered(records, fa, fb, &span_samples, tolerance)
                             || covered(&found, fa, fb, &span_samples, tolerance)
                     });
-                    if coincident_faces(x, g, y, *fh, tolerance) || delivered {
+                    if delivered || (one_place(g) && between != Some(g)) {
                         continue;
                     }
                     let Some(record) =
@@ -306,21 +317,10 @@ fn edge_faces(brep: &BRep, eh: EdgeHandle) -> Vec<(FaceHandle, HalfEdgeHandle)> 
     out
 }
 
-/// Whether faces `g` of `x` and `f` of `y` lie on one surface.
-fn coincident_faces(x: &BRep, g: FaceHandle, y: &BRep, f: FaceHandle, tol: &Tolerance) -> bool {
-    match (
-        x.faces.get(g).and_then(|f| f.surface.as_ref()),
-        y.faces.get(f).and_then(|f| f.surface.as_ref()),
-    ) {
-        (Some(sg), Some(sf)) => are_surfaces_coincident_analytic(&sg.geometry, &sf.geometry, tol),
-        _ => false,
-    }
-}
-
 /// Whether a record of the pair already runs along every sample. Read
 /// on the record's curve, not a polyline of it: a chord of a circle's
 /// 64-gon sags far past tolerance (1.6e-3 at radius 1.3).
-fn covered(
+pub(crate) fn covered(
     records: &[IntersectionRecord],
     face_a: FaceHandle,
     face_b: FaceHandle,
@@ -346,7 +346,7 @@ fn covered(
 
 /// The record (g, f) along the edge, oriented as the edge's curve.
 #[allow(clippy::too_many_arguments)]
-fn edge_record(
+pub(crate) fn edge_record(
     x: &BRep,
     g: FaceHandle,
     he: HalfEdgeHandle,
@@ -364,10 +364,17 @@ fn edge_record(
     let curve_3d = curve.geometry.to_nurbs_in_range((t0, t1));
     let surf_g = &x.faces.get(g)?.surface.as_ref()?.geometry;
     let surf_f = &y.faces.get(f)?.surface.as_ref()?.geometry;
-    let uv_f = plane_image(surf_f, &curve_3d)?;
+    let uv_f = match plane_image(surf_f, &curve_3d) {
+        Some(uv) => uv,
+        None => chart_image(y, f, surf_f, &curve_3d, tolerance)?,
+    };
     let uv_g = match plane_image(surf_g, &curve_3d) {
         Some(uv) => uv,
-        None => pcurve_image(x, he, surf_g, &curve.geometry, window, (t0, t1), tolerance)?,
+        // The edge's own image names the side of a seam and holds at a pole;
+        // resampled it may stray between its samples (a dome's rim), and is
+        // fitted then.
+        None => pcurve_image(x, he, surf_g, &curve.geometry, window, (t0, t1), tolerance)
+            .or_else(|| chart_image(x, g, surf_g, &curve_3d, tolerance))?,
     };
     let mid = curve_3d.point_at(0.5 * (t0 + t1));
     let (ug, vg) = surf_g.closest_point(&mid)?;
@@ -400,92 +407,10 @@ fn edge_record(
     })
 }
 
-/// A 3D NURBS curve's uv image on a plane: the plane chart is affine,
-/// so projecting the control points (same knots, same weights) is the
-/// exact image.
-fn plane_image(surf: &SurfaceGeometry, c: &NurbsCurve) -> Option<NurbsCurve> {
-    let SurfaceGeometry::Plane {
-        origin,
-        u_axis,
-        v_axis,
-        ..
-    } = surf
-    else {
-        return None;
-    };
-    Some(NurbsCurve {
-        degree: c.degree,
-        knots: c.knots.clone(),
-        control_points: c
-            .control_points
-            .iter()
-            .map(|p| {
-                let d = *p - *origin;
-                Point3::new(d.dot(u_axis), d.dot(v_axis), 0.0)
-            })
-            .collect(),
-        weights: c.weights.clone(),
-    })
-}
-
-/// The edge's own pcurve on `g` (half-edge `he`), resampled on the 3D
-/// curve's parameter and verified to image the curve within
-/// tolerance; `None` when it does not.
-fn pcurve_image(
-    x: &BRep,
-    he: HalfEdgeHandle,
-    surf: &SurfaceGeometry,
-    c: &popkern_core::geometry::CurveGeometry,
-    (w0, w1): (f64, f64),
-    (t0, t1): (f64, f64),
-    tolerance: &Tolerance,
-) -> Option<NurbsCurve> {
-    let pc = x.half_edges.get(he)?.pcurve.as_ref()?;
-    let start = c.point_at(w0);
-    // The pcurve spans the whole edge window, either way along it.
-    let at = |s: f64| pc.point_at(pc.t_start + s * (pc.t_end - pc.t_start));
-    let image = |q: Point3| surf.point_at(q.x, q.y);
-    let forward = image(at(0.0)).distance_to(&start) <= image(at(1.0)).distance_to(&start);
-    let uv_at = |t: f64| {
-        let s = (t - w0) / (w1 - w0);
-        if forward { at(s) } else { at(1.0 - s) }
-    };
-    let n = if c.is_line() { 1 } else { UV_SAMPLES };
-    let params: Vec<f64> = (0..=n)
-        .map(|k| t0 + (t1 - t0) * k as f64 / n as f64)
-        .collect();
-    let pts: Vec<Point3> = params
-        .iter()
-        .map(|&t| {
-            let q = uv_at(t);
-            Point3::new(q.x, q.y, 0.0)
-        })
-        .collect();
-    // The polyline's image must follow the 3D curve, at its samples and
-    // between them.
-    for k in 0..n {
-        for s in [0.0, 0.5] {
-            let t = params[k] + s * (params[k + 1] - params[k]);
-            let q = pts[k] + (pts[k + 1] - pts[k]) * s;
-            if image(q).distance_to(&c.point_at(t)) > tolerance.linear() {
-                return None;
-            }
-        }
-    }
-    if image(pts[n]).distance_to(&c.point_at(t1)) > tolerance.linear() {
-        return None;
-    }
-    let mut knots = vec![params[0]];
-    knots.extend(params.iter().copied());
-    knots.push(params[n]);
-    Some(NurbsCurve {
-        degree: 1,
-        knots,
-        control_points: pts,
-        weights: vec![1.0; n + 1],
-    })
-}
-
 #[cfg(test)]
 #[path = "intersect_edge_in_face_tests.rs"]
 mod tests;
+
+#[path = "intersect_edge_in_face_images.rs"]
+mod images;
+use images::{chart_image, pcurve_image, plane_image};

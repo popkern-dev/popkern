@@ -1,11 +1,8 @@
-//! Data types for the coincidence engine.
-//!
-//! The [`CoincidenceMap`] stores all detected coincidences between two bodies
-//! and is consumed during classification and assembly to handle ON-face rules.
+//! Which faces of two bodies are one place.
 
 use popkern_core::answer::Answer;
-use popkern_core::geometry::Point3;
-use popkern_core::topology::{EdgeHandle, FaceHandle, VertexHandle};
+use popkern_core::geometry::same_place::SamePlaceRung;
+use popkern_core::topology::FaceHandle;
 
 /// Orientation relationship between two coincident faces.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -16,7 +13,7 @@ pub enum CoincidenceOrientation {
     Opposite,
 }
 
-/// A detected coincidence between two faces.
+/// Two faces that are one place over the area both cover.
 #[derive(Debug, Clone)]
 pub struct FaceOverlap {
     /// Face from body A.
@@ -26,96 +23,30 @@ pub struct FaceOverlap {
     /// Normal orientation relationship; undecided when nothing tells a
     /// face's material side.
     pub orientation: Answer<CoincidenceOrientation>,
-    /// Whether face A entirely contains face B (or vice versa).
-    pub full_overlap: bool,
-    /// Approximate center of the overlap region (for diagnostics).
-    pub overlap_center: Point3,
+    /// The widest gap between them: a bound, or the widest measured.
+    pub gap: f64,
+    /// How that was found.
+    pub found: SamePlaceRung,
 }
 
-/// A detected overlap between two edges.
-#[derive(Debug, Clone)]
-pub struct EdgeOverlap {
-    /// Edge from body A.
-    pub edge_a: EdgeHandle,
-    /// Edge from body B.
-    pub edge_b: EdgeHandle,
-    /// Whether the edge directions are reversed relative to each other.
-    pub reversed: bool,
-}
-
-/// A pair of vertices that should be merged.
-#[derive(Debug, Clone)]
-pub struct VertexMerge {
-    /// Vertex from body A.
-    pub vertex_a: VertexHandle,
-    /// Vertex from body B.
-    pub vertex_b: VertexHandle,
-    /// Distance between the two vertices.
-    pub distance: f64,
-}
-
-/// Complete coincidence map between two bodies.
-///
-/// Computed during the intersection phase and consumed during classification
-/// and assembly. Stores all vertex merges, edge overlaps, and face overlaps
-/// detected between the two input bodies.
+/// The pairs of faces of two bodies that are one place, decided once before
+/// any pair is solved and read by every stage after.
 #[derive(Debug, Clone, Default)]
 pub struct CoincidenceMap {
-    /// Vertex pairs to merge.
-    pub vertex_merges: Vec<VertexMerge>,
-    /// Overlapping edge pairs.
-    pub edge_overlaps: Vec<EdgeOverlap>,
-    /// Overlapping face pairs.
+    /// The pairs.
     pub face_overlaps: Vec<FaceOverlap>,
-    /// Coincidence detection mode used (spec §3.5).
-    pub mode: CoincidenceMode,
 }
 
 impl CoincidenceMap {
-    /// Returns true if no coincidences were detected.
+    /// Whether no two faces are one place.
     pub fn is_empty(&self) -> bool {
-        self.vertex_merges.is_empty()
-            && self.edge_overlaps.is_empty()
-            && self.face_overlaps.is_empty()
-    }
-}
-
-/// Configurable coincidence detection mode (spec §3.5).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum CoincidenceMode {
-    /// Full geometric detection (default): for every face pair, compute
-    /// proximity metric and classify as transversal/coincident/near-coincident.
-    #[default]
-    FullGeometric,
-    /// Caller asserts certain face pairs are fully coincident.
-    /// Skips geometric detection for those pairs.
-    AssumedFull,
-    /// Caller asserts certain face pairs are partially coincident.
-    /// The engine refines the overlap boundary rather than computing from scratch.
-    AssumedPartial,
-    /// Automatic tolerance escalation: when the intersection algorithm
-    /// detects near-tangent conditions, automatically widen to coincidence handling.
-    ToleranceEscalation,
-}
-
-impl CoincidenceMap {
-    /// Total number of coincidences across all levels.
-    pub fn total(&self) -> usize {
-        self.vertex_merges.len() + self.edge_overlaps.len() + self.face_overlaps.len()
+        self.face_overlaps.is_empty()
     }
 
-    /// Look up the coincidence orientation for a face pair, if any.
-    pub fn face_orientation(
-        &self,
-        face_a: FaceHandle,
-        face_b: FaceHandle,
-    ) -> Option<Answer<CoincidenceOrientation>> {
+    /// Whether a face of A and a face of B are one place.
+    pub fn holds(&self, face_a: FaceHandle, face_b: FaceHandle) -> bool {
         self.face_overlaps
             .iter()
-            .find(|fo| {
-                (fo.face_a == face_a && fo.face_b == face_b)
-                    || (fo.face_a == face_b && fo.face_b == face_a)
-            })
-            .map(|fo| fo.orientation)
+            .any(|o| o.face_a == face_a && o.face_b == face_b)
     }
 }

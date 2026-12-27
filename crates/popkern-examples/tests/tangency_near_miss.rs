@@ -64,6 +64,7 @@ fn run(
     std::thread::spawn(move || {
         let options = BoolOptions {
             non_manifold: NonManifoldPolicy::Decline,
+            ..BoolOptions::default()
         };
         let _ = send.send(boolean_with_options(op, a, b, &options));
     });

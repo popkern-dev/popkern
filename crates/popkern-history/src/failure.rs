@@ -37,6 +37,10 @@ pub enum FeatureFailure {
         detail: String,
         /// Merge sub-stage, when the kernel reported one.
         stage: Option<String>,
+        /// How far apart faces of the bodies stand that nearly touch, in
+        /// metres: a `fit` of that much would join them.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        gap: Option<f64>,
     },
     /// An extrude, revolve, sweep, loft, or pipe failed.
     SweepFailed {
@@ -172,6 +176,7 @@ impl FeatureFailure {
             BoolError::MembershipUndecided { .. } => ("MembershipUndecided", None),
             BoolError::HalfCutCurves { .. } => ("HalfCutCurves", None),
             BoolError::CurveGaveOut { .. } => ("CurveGaveOut", None),
+            BoolError::FitTooLarge { .. } => ("FitTooLarge", None),
             BoolError::UndecidedContact { .. } => ("UndecidedContact", None),
             BoolError::VertexIdentityDefect { .. } => ("VertexIdentityDefect", None),
         };
@@ -180,7 +185,17 @@ impl FeatureFailure {
             bool_kind: bool_kind.to_string(),
             detail: error.to_string(),
             stage,
+            gap: None,
         }
+    }
+
+    /// This failure of a boolean over `bodies`, which declined with
+    /// `error`: where faces of theirs nearly touch, it says how far apart.
+    pub fn over(mut self, error: &BoolError, bodies: &[&BRep]) -> Self {
+        if let FeatureFailure::BooleanFailed { gap, .. } = &mut self {
+            *gap = popkern_bool::gap_to_close(error, bodies).map(|near| near.gap);
+        }
+        self
     }
 
     /// A sweep-family failure (extrude, revolve, sweep, loft, pipe).
@@ -260,6 +275,15 @@ impl std::fmt::Display for FeatureFailure {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             FeatureFailure::BlendDeclined(b) => f.write_str(&b.message),
+            FeatureFailure::BooleanFailed {
+                detail,
+                gap: Some(gap),
+                ..
+            } => write!(
+                f,
+                "{detail}; faces of the bodies stand {gap:.1e} m apart, which a looser `fit` \
+                 would close"
+            ),
             FeatureFailure::BooleanFailed { detail, .. }
             | FeatureFailure::SweepFailed { detail, .. }
             | FeatureFailure::ShellFailed { detail, .. }

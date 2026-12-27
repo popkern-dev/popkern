@@ -96,13 +96,13 @@ pub(super) fn decide(
     ix: &IntersectionResult,
     mut records: Vec<IntersectionRecord>,
     tolerance: &Tolerance,
-    partial_overlaps: bool,
+    shared_areas: bool,
 ) -> (Vec<IntersectionRecord>, VertexIdentity) {
     let mut climb = Climb::new(&IdentityRung::ALL);
     while let Some(rung) = climb.next_rung() {
         match rung {
             IdentityRung::Table => {
-                match by_table(operands, ix, &mut records, tolerance, partial_overlaps) {
+                match by_table(operands, ix, &mut records, tolerance, shared_areas) {
                     Ok(identity) => {
                         climb.served();
                         return (records, identity);
@@ -126,7 +126,7 @@ fn by_table(
     ix: &IntersectionResult,
     records: &mut [IntersectionRecord],
     tolerance: &Tolerance,
-    partial_overlaps: bool,
+    shared_areas: bool,
 ) -> Result<VertexIdentity, Option<crate::tolerance_zone::resolve::ResolutionDecline>> {
     use crate::tolerance_zone::{candidates, table};
     let linear = tolerance.linear();
@@ -158,7 +158,7 @@ fn by_table(
         vertex_anchors: table.operand_vertex_anchors(),
         operand_paves: table.operand_edge_paves(),
         hit_paves: table.hit_edge_paves(),
-        common_blocks: if partial_overlaps {
+        common_blocks: if shared_areas {
             table.record_edge_blocks(
                 crate::tolerance_zone::operands::Operands::two([a, b]),
                 records,

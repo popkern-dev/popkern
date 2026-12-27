@@ -9,8 +9,8 @@
 #   open      not audited yet.
 # The table matches the code exactly; the limits are the open and
 # fillet rows' counts and only fall.
-open_limit 0
 fillets_limit 218
+open_limit 0
 popkern-assembly/src/document_migration.rs rescale_mates number_default 1 data A mate without an offset has none to scale.
 popkern-assembly/src/interference.rs check_pair bool_default 1 data The caller's containment table has an entry for every body pair.
 popkern-assembly/src/interference_refine.rs refine bool_default 1 harmless As material_side_near_boundary: the polygon's verdict stands.
@@ -338,10 +338,9 @@ popkern-bool/src/clip_retrim_on_source.rs drag_bends bail 1 harmless a point tha
 popkern-bool/src/clip_retrim_on_source.rs retrim_on_source bail 1 harmless declined: the piece is untouched
 popkern-bool/src/clip_triple_junction.rs refine_to_triple_point bool_default 1 harmless not converged: the seed is returned unchanged
 popkern-bool/src/closed_source_window.rs exact_seam_retrim bail 1 harmless declined: the piece is untouched
-popkern-bool/src/coincidence/detect.rs detect_edge_overlaps known_only 2 harmless stored places in the size box are always told; no overlap is claimed of others
-popkern-bool/src/coincidence/detect.rs detect_vertex_merges known_only 1 harmless stored places in the size box are always told; others merge with nothing
-popkern-bool/src/coincidence/detect.rs is_near_coincident known_only 1 harmless a sample that is no number does not count as within; three quarters must
-popkern-bool/src/coincidence/detect.rs planes_meet_over_faces bail 1 harmless a test of planes; other pairs are decided by their own
+popkern-bool/src/coincidence/shared_area.rs ends_shared_area bail 1 harmless a record whose edge cannot be read stays where the tangent reading put it
+popkern-bool/src/coincidence/shared_area.rs is_plane bail 1 harmless a face without a surface is in no overlap
+popkern-bool/src/coincidence/fit.rs room known_only 1 harmless a depth not told to be inside is counted as past the wall, and a larger fit is refused
 popkern-bool/src/complex/lift.rs is_degenerate_key bail 1 harmless a curveless pair between one place's nodes is a stub by the assembler's rule
 popkern-bool/src/complex/lift.rs lift_fragments bool_default 2 data an operand without a face; an operand not listed is no sheet
 popkern-bool/src/complex/lift.rs same_outward option_bool 1 harmless None: no normal there; the next point is asked, else the lift declines
@@ -450,7 +449,7 @@ popkern-bool/src/postprocess/spur_edge.rs excise_one_self_twin_stub number_defau
 popkern-bool/src/postprocess/spur_edge.rs is_degenerate_self_twin bail 1 harmless a curveless self-twinned stub is the assembly's residue
 popkern-bool/src/postprocess/spur_edge.rs tip_at_chart_singularity bail 1 data a face without a surface has no pole
 popkern-bool/src/record_side_witness_gates.rs segment_is_obstructed bail 1 harmless unknown counts as obstructed: the witness abstains
-popkern-bool/src/sheet/lamina.rs opposite_planes bail 1 harmless a test of planes; not told opposite is not a lamina, and the body is refused as one
+popkern-bool/src/sheet/lamina.rs back_to_back bail 1 harmless faces without a plane or a boundary are not the two sides of a lamina
 popkern-bool/src/split_helpers.rs is_planar_face bail 1 data a face without a surface is topology alone
 popkern-bool/src/split_helpers.rs point_on_segment known_only 1 harmless stored places are always told; a point that is no number is on no segment
 popkern-bool/src/split_inner_loop.rs hole_contour_contains bail 1 harmless true or false is measured; the early answer is the box's
@@ -477,6 +476,7 @@ popkern-core/src/euler/corner_apex_diagnostics_live_primitives.rs has_multiple_s
 popkern-core/src/euler/corner_apex_diagnostics_live_primitives.rs has_singular_tangency_normal bail 1 data A face without a surface has no normal to vanish; diagnostics only.
 popkern-core/src/euler/corner_apex_diagnostics_live_primitives.rs is_line_edge bail 1 data An edge without a curve is no line; diagnostics only.
 popkern-core/src/euler/cylinder_mediated_support_apply_segment_authoring.rs selected_owner_face bool_default 1 data A request index outside the plan owns no face.
+popkern-core/src/euler/face_merge.rs one_plane_carries bail 1 harmless a face without a surface has none to disagree with: the merge is of topology alone
 popkern-core/src/euler/nonmanifold/glue_edge.rs curve_distance number_default 1 harmless Infinitely far where an end is missing: the glue declines.
 popkern-core/src/euler/nonmanifold/glue_edge.rs glue_edges number_default 2 data An edge without its own tolerance has none.
 popkern-core/src/euler/nonmanifold/glue_face.rs surface_gap number_default 1 harmless Infinitely far where the surfaces cannot be measured: the glue declines.
@@ -506,7 +506,6 @@ popkern-core/src/geometry/gregory/kp20_bi6_s0_solve.rs solve_kp20_s0_projection 
 popkern-core/src/geometry/gregory/kp20_bi9_sector_seam.rs fit_sector_seam number_default 1 harmless No singular values, no rank.
 popkern-core/src/geometry/gregory/kp20_paper_tau_measure.rs kp20_paper_tau_jet_delta bool_default 1 harmless The first candidate is the best so far.
 popkern-core/src/geometry/gregory/rectangular_binonic_dual_jet_to_nurbs.rs to_nurbs_exact bool_default 1 data A cell no corner owns is a plain cell.
-popkern-core/src/geometry/intersection/coincident_analytic.rs are_surfaces_coincident_analytic known_only 1 harmless stored planes are always told; others are no pair to call one
 popkern-core/src/geometry/intersection/contact_classify.rs classify_contact_at number_default 1 harmless No bending read: the gap on the widest ring decides, or it is undecided.
 popkern-core/src/geometry/intersection/marching_crossing.rs approach nearer 1 harmless accepts a step only where it comes nearer
 popkern-core/src/geometry/intersection/marching_crossing.rs project_pair nearer 1 harmless accepts a projection only where it comes nearer
@@ -530,6 +529,8 @@ popkern-core/src/geometry/intersection/touch_ring.rs is_touch_ring_of bail 1 dat
 popkern-core/src/geometry/intersection/touch_ring.rs points_in_touch_band bail 1 harmless No touch found: the points stand as a crossing.
 popkern-core/src/geometry/nurbs_curve/exact_derivatives.rs derivatives number_default 1 data A control point without a weight weighs one, as everywhere.
 popkern-core/src/geometry/polyhedral_spline/complex_weld.rs weld_clean_surface_complex_boundaries number_default 1 data A stage that did not run reports no actions.
+popkern-core/src/geometry/same_place/mod.rs holds_beside bail 1 harmless where a surface has no normal the point is no evidence, as where a foot is missing
+popkern-core/src/geometry/same_place/without_faces.rs carries_both bail 1 harmless without a point there is no area, and nothing is merged
 popkern-core/src/geometry/variational_cap/corner_patch.rs thin_sides number_default 1 harmless The number an error message carries where there is no side.
 popkern-core/src/geometry/variational_cap/nullspace_basis.rs admissible_separators number_default 1 harmless No singular values, no rank.
 popkern-core/src/geometry/variational_cap/nullspace_basis.rs nested_basis number_default 1 harmless No singular values, no rank.
@@ -586,6 +587,7 @@ popkern-core/src/topology/radial_order/brep_order.rs fin_sense option_bool 1 har
 popkern-core/src/topology/radial_order/brep_order.rs fin_sense_by_pcurve option_bool 1 harmless As fin_sense.
 popkern-core/src/topology/radial_order/brep_order.rs new nearer 1 harmless a closed edge is excluded and keeps its curve's own way
 popkern-core/src/topology/radial_order/brep_order.rs pcurve_sense option_bool 1 harmless As fin_sense.
+popkern-core/src/topology/same_place.rs covers bail 1 harmless a trim that cannot be read is no evidence either way
 popkern-core/src/topology/split_inner_loop.rs match_inner_loop_cut bool_default 1 harmless The first candidate is the best so far.
 popkern-core/src/topology/split_inner_loop.rs nearest_loop_vertex_within_band bool_default 1 harmless The first candidate is the best so far; a vertex without its own tolerance has none.
 popkern-core/src/topology/split_inner_loop.rs nearest_loop_vertex_within_band number_default 1 harmless The first candidate is the best so far; a vertex without its own tolerance has none.

@@ -231,7 +231,28 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   tolerances) and the body's tolerance, and answered again without
   marching, still counted in the pair budget (`self_intersection_pair_memo`,
   PK-1405; `self_intersection_memo_stats`). Only "apart" is remembered.
-- **`find_starting_points` queue cap** — capped at 50k pairs. Near-coincident NURBS surfaces may produce incomplete results (missing branches). The coincident fast path in `intersect_surfaces` handles the common case.
+- **`find_starting_points` queue cap** — capped at 50k pairs. Near-coincident NURBS surfaces may produce incomplete results (missing branches); faces that are one place are found first and never reach it.
+- **One place (PK-1428)** — whether two faces lie within the reach of
+  each other over the area both cover has one answer,
+  `BRep` faces through `topology/same_place.rs` (`FaceArea::lies_with`,
+  `continues`) and surfaces through `geometry/same_place`
+  (`surfaces_lie`: the numbers, a bound, then measuring; the same, apart,
+  or the same over a part only). `structural_same_place` refuses another
+  test of it; `same_surface_tests.txt` lists the exceptions. A boolean
+  asks once, before any curve is solved (`coincidence/detect.rs`): being
+  near does not chain, so each group of faces has a leader none of the
+  others stands apart from, and the widest link is cut until it has
+  (`groups.rs`; `Mechanism::SamePlaces`). A looser fit
+  (`BoolOptions::fit`, Rhai `#{ fit: d }`, never the default) moves no
+  threshold: faces of a later body within it are brought onto the
+  earlier body's before the boolean (`coincidence/fit.rs`,
+  `BRep::bring_faces_onto`), the joined edges of the result stamped with
+  the gap, each gap a `GapClosed` record and report warning; more than a
+  quarter of an edge or wall beside such a face is
+  `BoolError::FitTooLarge`. A decline where faces stand up to a hundred
+  resolutions apart says so (`gap_to_close`). A vertex ball a body
+  brought in wider than the vertex table's growth cap is no growth
+  (`ResolutionOptions::allowed`).
 - **Non-manifold boolean results decline** — operands touching only
   along an edge, a line or at a point make a result with zero-thickness
   contacts. `boolean()` returns `BoolError::NonManifoldResult` with the

@@ -124,6 +124,7 @@ fn save_load_all_feature_types() {
             operation: BoolOpKind::Subtraction,
             tool_body: BodyId(1),
             non_manifold: Default::default(),
+            fit: Default::default(),
         },
         "Boolean",
     );
@@ -317,6 +318,7 @@ fn a_boolean_saves_its_non_manifold_policy_only_when_not_the_default() {
         operation: BoolOpKind::Union,
         tool_body: BodyId(1),
         non_manifold,
+        fit: Default::default(),
     };
     let declined = serde_json::to_string(&feature(NonManifoldPolicy::Decline)).expect("save");
     assert!(!declined.contains("non_manifold"), "{declined}");
@@ -334,6 +336,29 @@ fn a_boolean_saves_its_non_manifold_policy_only_when_not_the_default() {
             ..
         }
     ));
+}
+
+/// A looser fit is saved, and left out when it is the default, as it is in
+/// every document from before there was one.
+#[test]
+fn a_boolean_saves_its_fit_only_when_not_the_default() {
+    use crate::feature::{BoolOpKind, Fit, NonManifoldPolicy};
+    let feature = |fit| Feature::Boolean {
+        operation: BoolOpKind::Union,
+        tool_body: crate::node::BodyId(1),
+        non_manifold: NonManifoldPolicy::Decline,
+        fit,
+    };
+    let old = serde_json::to_string(&feature(Fit::Resolution)).expect("save");
+    assert!(!old.contains("fit"), "{old}");
+    let read = |s: &str| serde_json::from_str::<Feature>(s).expect("load");
+    let fit = |f: Feature| match f {
+        Feature::Boolean { fit, .. } => fit,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(fit(read(&old)), Fit::Resolution);
+    let loose = serde_json::to_string(&feature(Fit::Within(5e-6))).expect("save");
+    assert_eq!(fit(read(&loose)), Fit::Within(5e-6));
 }
 
 /// A thicken's side is written only when it is not both (so a two-sided

@@ -76,11 +76,18 @@ pub enum Mechanism {
     /// exit and by validation (`topology/brep_extent.rs`). Off, it is
     /// served as if the resolution held there.
     SizeBox,
+    /// Faces of two bodies that are one place are told before any pair is
+    /// solved (popkern-bool `coincidence/detect.rs`). Off, no two are.
+    SamePlaces,
+    /// An edge bounding an area two bodies share is found where it lies in
+    /// the other's face, whatever its curve, though the faces beside it
+    /// only touch there (popkern-bool `coincidence/shared_area.rs`).
+    SharedAreaEnds,
 }
 
 impl Mechanism {
     /// Every mechanism, for audits.
-    pub const ALL: [Mechanism; 14] = [
+    pub const ALL: [Mechanism; 16] = [
         Mechanism::RecordMeetings,
         Mechanism::ContactCandidates,
         Mechanism::ClassifierRing,
@@ -95,6 +102,8 @@ impl Mechanism {
         Mechanism::CapBoundaryConformance,
         Mechanism::ExactIsoEdges,
         Mechanism::SizeBox,
+        Mechanism::SamePlaces,
+        Mechanism::SharedAreaEnds,
     ];
 
     /// The mechanism's name (its variant's), as audits and the corpus
@@ -115,6 +124,8 @@ impl Mechanism {
             Mechanism::CapBoundaryConformance => "CapBoundaryConformance",
             Mechanism::ExactIsoEdges => "ExactIsoEdges",
             Mechanism::SizeBox => "SizeBox",
+            Mechanism::SamePlaces => "SamePlaces",
+            Mechanism::SharedAreaEnds => "SharedAreaEnds",
         }
     }
 

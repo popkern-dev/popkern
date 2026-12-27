@@ -166,6 +166,60 @@ fn a_two_body_boolean_records_its_non_manifold_policy() {
     );
 }
 
+/// Two blocks 0.005 mm apart in a document in millimetres: apart by default,
+/// one with a looser fit, which the report says, the script keeps and the
+/// document stores in its own unit.
+#[test]
+fn a_looser_fit_joins_what_stands_apart_and_says_so() {
+    let source = r#"let m = model();
+let a = m.profile(xy()).rect(10.0, 10.0).at(5.0, 5.0).sketch("a").extrude(blind(10.0));
+let b = m.tool(|m| m.profile(xy()).rect(6.0, 6.0).at(13.005, 5.0).sketch("b").extrude(blind(6.0)));
+a.union(b, #{ fit: 0.01 });
+m"#;
+    let mut host = ScriptHost::new();
+    let mut m = run(&mut host, source, "loose");
+    let joined: Vec<String> = m
+        .report()
+        .warnings()
+        .map(|(_, w)| w.message.clone())
+        .filter(|w| w.contains("5.0e-6 m apart were joined"))
+        .collect();
+    assert_eq!(joined.len(), 1, "{joined:?}");
+    let part = m.to_part_all().expect("part");
+    assert_eq!(part.brep().solid_regions().len(), 1);
+    let emitted = to_rhai(&mut m).expect("emit");
+    assert!(emitted.contains("fit: 0.01"), "{emitted}");
+    let mut again = run(&mut host, &emitted, "loose again");
+    assert_eq!(signature(&mut m), signature(&mut again));
+
+    let apart = source.replace(", #{ fit: 0.01 }", "");
+    let mut m = run(&mut host, &apart, "apart");
+    assert_eq!(
+        m.to_part_all().expect("part").brep().solid_regions().len(),
+        2
+    );
+    let too_wide = source.replace("fit: 0.01", "fit: 4.0");
+    let refused = host
+        .run(&too_wide, "too wide")
+        .expect_err("too large a fit");
+    assert!(
+        refused.render().contains("too large"),
+        "{}",
+        refused.render()
+    );
+}
+
+/// A point in a piece rule is spelled in the document's unit, as it was
+/// written (it was written back in metres, and named another piece).
+#[test]
+fn a_piece_named_by_a_point_is_spelled_in_the_documents_unit() {
+    let source = SCRIPTS[6].1.replace("#{ unit: `m` }", "");
+    let mut host = ScriptHost::new();
+    let mut m = run(&mut host, &source, "pieces in mm");
+    let emitted = to_rhai(&mut m).expect("emit");
+    assert!(emitted.contains("containing([1.0, 0.0, 0.2])"), "{emitted}");
+}
+
 #[test]
 fn piece_features_spell_their_rules_and_the_separated_body() {
     let mut host = ScriptHost::new();

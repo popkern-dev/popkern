@@ -160,17 +160,15 @@ impl ScriptBody {
         op: BoolOpKind,
         options: &Dynamic,
     ) -> Result<ScriptBody, Box<EvalAltResult>> {
-        let options = Options::parse("boolean", options, &["non_manifold", "label"])?;
-        let non_manifold = options
-            .with("non_manifold", crate::partition_api::non_manifold)?
-            .unwrap_or_default();
+        let options = Options::parse("boolean", options, crate::partition_api::BOOLEAN_OPTIONS)?;
+        let how = crate::partition_api::boolean_options(&options)?;
         let body = self
             .body
             .boolean_under(
                 &mut self.model.borrow_mut(),
                 op,
                 tool.body,
-                non_manifold,
+                how,
                 &options.label()?,
             )
             .script()?;

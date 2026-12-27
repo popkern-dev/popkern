@@ -6,7 +6,7 @@
 //! inside agreed, and the cut was served empty, with no error (found by
 //! the generated corpus, LL-O 10107153).
 
-use popkern_bool::{BoolError, BoolOperation, boolean};
+use popkern_bool::{BoolOperation, boolean};
 use popkern_core::geometry::Transform3;
 use popkern_core::topology::BRep;
 use popkern_measure::body_volume;
@@ -39,10 +39,9 @@ fn rounded_volume(length: f64) -> f64 {
         + 4.0 / 3.0 * pi * r.powi(3)
 }
 
-/// Whatever is served has the right volume; a decline is an error, never
-/// an empty body.
+/// Every one is served, with the right volume.
 #[test]
-fn a_slid_copy_is_served_right_or_declined() {
+fn a_slid_copy_is_served_right() {
     let a = rounded_box();
     let whole = rounded_volume(SIZE[0]);
     assert!((body_volume(&a).expect("volume") - whole).abs() < 1e-6);
@@ -68,8 +67,7 @@ fn a_slid_copy_is_served_right_or_declined() {
                         wrong.push(format!("{op:?} slid {slide}: {got}, not {want}"));
                     }
                 }
-                Err(BoolError::RelationUndecided { .. }) => {}
-                Err(e) => println!("{op:?} slid {slide}: {e}"),
+                Err(e) => wrong.push(format!("{op:?} slid {slide}: {e}")),
             }
         }
     }
@@ -78,7 +76,7 @@ fn a_slid_copy_is_served_right_or_declined() {
 
 /// The same copies through the N-body boolean.
 #[test]
-fn a_slid_copy_among_many_bodies_is_served_right_or_declined() {
+fn a_slid_copy_among_many_bodies_is_served_right() {
     use popkern_bool::{BoolOptions, SetExpr, nary_boolean};
     let a = rounded_box();
     let whole = rounded_volume(SIZE[0]);
@@ -104,7 +102,7 @@ fn a_slid_copy_among_many_bodies_is_served_right_or_declined() {
                         wrong.push(format!("{name} slid {slide}: {got}, not {want}"));
                     }
                 }
-                Err(e) => println!("{name} slid {slide}: {e}"),
+                Err(e) => wrong.push(format!("{name} slid {slide}: {e}")),
             }
         }
     }

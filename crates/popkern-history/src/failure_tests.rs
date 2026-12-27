@@ -16,7 +16,9 @@ fn boolean_projection_carries_kind_and_merge_stage() {
             bool_kind,
             stage,
             detail,
+            gap,
         } => {
+            assert_eq!(*gap, None);
             assert_eq!(operation, "union");
             assert_eq!(bool_kind, "MergeFailed");
             assert_eq!(stage.as_deref(), Some("stitch"));

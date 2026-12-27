@@ -129,6 +129,7 @@ fn into_error_fallback_when_no_error_set() {
         entries: Vec::new(),
         phase_metrics: Vec::new(),
         contacts: Vec::new(),
+        ..BoolDiagnostics::default()
     };
     let err = diag.into_error();
     assert!(

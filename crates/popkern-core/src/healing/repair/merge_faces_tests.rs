@@ -226,49 +226,6 @@ fn parallel_but_offset_planes_not_coplanar() {
 }
 
 #[test]
-fn surfaces_coplanar_same_plane_returns_true() {
-    let plane = SurfaceGeometry::Plane {
-        origin: Point3::new(0.0, 0.0, 0.0),
-        normal: Vec3::new(0.0, 0.0, 1.0),
-        u_axis: Vec3::new(1.0, 0.0, 0.0),
-        v_axis: Vec3::new(0.0, 1.0, 0.0),
-    };
-    assert!(surfaces_coplanar(&plane, &plane, 1e-6));
-}
-
-#[test]
-fn surfaces_coplanar_anti_parallel_normals() {
-    let plane_a = SurfaceGeometry::Plane {
-        origin: Point3::new(0.0, 0.0, 0.0),
-        normal: Vec3::new(0.0, 0.0, 1.0),
-        u_axis: Vec3::new(1.0, 0.0, 0.0),
-        v_axis: Vec3::new(0.0, 1.0, 0.0),
-    };
-    let plane_b = SurfaceGeometry::Plane {
-        origin: Point3::new(1.0, 0.0, 0.0),
-        normal: Vec3::new(0.0, 0.0, -1.0),
-        u_axis: Vec3::new(1.0, 0.0, 0.0),
-        v_axis: Vec3::new(0.0, -1.0, 0.0),
-    };
-    assert!(surfaces_coplanar(&plane_a, &plane_b, 1e-6));
-}
-
-#[test]
-fn surfaces_coplanar_non_planar_always_true() {
-    let cyl_a = SurfaceGeometry::Cylinder {
-        origin: Point3::new(0.0, 0.0, 0.0),
-        axis: Vec3::new(0.0, 0.0, 1.0),
-        radius: 1.0,
-    };
-    let cyl_b = SurfaceGeometry::Cylinder {
-        origin: Point3::new(0.0, 0.0, 5.0),
-        axis: Vec3::new(0.0, 0.0, 1.0),
-        radius: 2.0,
-    };
-    assert!(surfaces_coplanar(&cyl_a, &cyl_b, 1e-6));
-}
-
-#[test]
 fn surface_types_compatible_all_same_types() {
     let sphere_a = SurfaceGeometry::Sphere {
         center: Point3::new(0.0, 0.0, 0.0),
@@ -340,4 +297,28 @@ fn merge_preserves_remaining_topology() {
 
     assert_eq!(brep.faces.len(), 1);
     assert_eq!(brep.edges.len(), initial_edges - 1);
+}
+
+/// Two cylinders, one inside the other, that touch along the edge the two
+/// faces share: their normals agree there and nowhere else are they one.
+/// Recorded failing state: every pair of cylinders with parallel normals at
+/// the edge was a pair to merge, whatever their radii.
+#[test]
+fn cylinders_that_touch_along_a_line_are_not_one() {
+    let mut brep = make_coplanar_pair();
+    let faces: Vec<FaceHandle> = brep.faces.keys().collect();
+    let round = |radius: f64| SurfaceOnFace {
+        geometry: SurfaceGeometry::Cylinder {
+            origin: Point3::new(1.0, 0.0, -radius),
+            axis: Vec3::new(0.0, 1.0, 0.0),
+            radius,
+        },
+        orientation: true,
+    };
+    let tol = Tolerance::default();
+    brep.set_face_surface(faces[0], Some(round(1.0)));
+    brep.set_face_surface(faces[1], Some(round(1.0)));
+    assert_eq!(detect_coplanar_pairs(&brep, &tol).len(), 1);
+    brep.set_face_surface(faces[1], Some(round(2.0)));
+    assert!(detect_coplanar_pairs(&brep, &tol).is_empty());
 }

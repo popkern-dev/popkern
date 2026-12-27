@@ -50,9 +50,37 @@ impl NonManifoldPolicy {
     }
 }
 
+/// How near two faces of two bodies must be to be taken for one.
+#[derive(Debug, Clone, Copy, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+pub enum Fit {
+    /// As near as the kernel tells two places apart
+    /// (`popkern_core::resolution`).
+    #[default]
+    Resolution,
+    /// Within this many metres, for bodies made or imported a little apart:
+    /// a face of a later body lying so near one of an earlier is brought
+    /// onto it, its walls lengthened or shortened by the gap, before the
+    /// boolean, and its edges carry the gap as their tolerance. The gaps
+    /// closed are reported ([`crate::BoolDiagnostics::fitted`],
+    /// [`crate::decision::BoolDecision::GapClosed`]). A distance that would
+    /// swallow an edge or a wall beside such a face is refused
+    /// ([`crate::BoolError::FitTooLarge`]).
+    Within(f64),
+}
+
+impl Fit {
+    /// Whether this is the default, [`Fit::Resolution`] (a recorded fit is
+    /// left out of a saved document when it is).
+    pub fn is_resolution(&self) -> bool {
+        *self == Fit::Resolution
+    }
+}
+
 /// Options for [`crate::boolean_with_options`].
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct BoolOptions {
     /// Non-manifold result handling.
     pub non_manifold: NonManifoldPolicy,
+    /// How near two faces must be to be one.
+    pub fit: Fit,
 }

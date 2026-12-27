@@ -7,7 +7,7 @@ use popkern_core::topology::BRep;
 
 use super::{BodySet, SetExpr, partition};
 use crate::error::BoolError;
-use crate::options::BoolOptions;
+use crate::options::NonManifoldPolicy;
 
 fn block(lo: [f64; 3], hi: [f64; 3]) -> BRep {
     BRep::prism(
@@ -65,7 +65,7 @@ fn eight_octant_cubes_meet_at_one_vertex() {
     want.sort();
     assert_eq!(got, want);
     let union = p
-        .select(&SetExpr::Any, &BoolOptions::default())
+        .select(&SetExpr::Any, NonManifoldPolicy::default())
         .expect("union");
     assert!(
         union.validate_all().is_empty(),
@@ -90,7 +90,7 @@ fn opposite_octants_touch_at_one_vertex() {
     let refs: Vec<&BRep> = cubes.iter().collect();
     let p = partition(&refs).expect("partition");
     let corners = SetExpr::Body(0).or(SetExpr::Body(7));
-    match p.select(&corners, &BoolOptions::default()) {
+    match p.select(&corners, NonManifoldPolicy::default()) {
         Err(BoolError::NonManifoldResult { contacts }) => {
             assert!(!contacts.is_empty());
             assert!(
@@ -136,7 +136,7 @@ fn nested_cubes_share_a_corner_and_its_faces() {
     assert!((vol(&[0, 1]) - (0.421875 - 0.125)).abs() < 1e-9);
     assert!((vol(&[0]) - (1.0 - 0.421875)).abs() < 1e-9);
     let union = p
-        .select(&SetExpr::Any, &BoolOptions::default())
+        .select(&SetExpr::Any, NonManifoldPolicy::default())
         .expect("union");
     assert_eq!(union.faces.len(), 6);
 }
@@ -163,7 +163,7 @@ fn permutation_invariant(bodies: &[BRep]) {
             .collect();
         regions.sort();
         let union = p
-            .select(&SetExpr::Any, &BoolOptions::default())
+            .select(&SetExpr::Any, NonManifoldPolicy::default())
             .expect("union");
         (
             regions,

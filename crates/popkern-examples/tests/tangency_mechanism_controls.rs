@@ -90,6 +90,7 @@ fn run(name: &str) -> Result<(), String> {
             };
             let options = BoolOptions {
                 non_manifold: policy,
+                ..BoolOptions::default()
             };
             let identity = popkern_core::geometry::Transform3::identity();
             let judged = (expect.clone(), glued.clone());

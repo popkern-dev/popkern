@@ -43,6 +43,7 @@ use postprocess::log_validation_issues;
 use popkern_core::{tolerance::Tolerance, topology::BRep};
 
 use crate::cancellation::CancellationToken;
+use crate::coincidence::shared_area::ends_shared_area;
 use crate::error::{BoolDiagnostics, BoolError, BoolOperation, PhaseMetric, Stage};
 use crate::intersect::find_intersections_with_aabbs;
 use crate::progress::{ProgressEvent, ProgressReporter};
@@ -257,9 +258,15 @@ pub(super) fn execute_boolean_pipeline(
 
     // Stage 1: Intersect — compute face-face intersection curves.
     let t_intersect = popkern_core::time::Stopwatch::start();
-    let mut intersection_result =
-        find_intersections_with_aabbs(a, b, boxes.map(|x| x[0]), boxes.map(|x| x[1]), tolerance)
-            .map_err(|diag| diag.into_error())?;
+    let mut intersection_result = find_intersections_with_aabbs(
+        a,
+        b,
+        boxes.map(|x| x[0]),
+        boxes.map(|x| x[1]),
+        None,
+        tolerance,
+    )
+    .map_err(|diag| diag.into_error())?;
     let elapsed_intersect = t_intersect.elapsed();
     let count_intersect = intersection_result.records.len();
     metrics.push(PhaseMetric {
@@ -294,7 +301,10 @@ pub(super) fn execute_boolean_pipeline(
     // itself along it).
     let (tangent, crossing): (Vec<_>, Vec<_>) = std::mem::take(&mut intersection_result.records)
         .into_iter()
-        .partition(|r| crate::contact_curves::is_contact_curve(r, (a, b), tolerance));
+        .partition(|r| {
+            crate::contact_curves::is_contact_curve(r, (a, b), tolerance)
+                && !ends_shared_area(r, (a, b), &intersection_result.coincidence, tolerance)
+        });
     let (tangent, crossing) =
         crate::contact_curves::beside_crossings(tangent, crossing, (a, b), tolerance);
     intersection_result.records = crossing;

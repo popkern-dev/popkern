@@ -61,6 +61,7 @@ fn run(op: BoolOperation, policy: NonManifoldPolicy) -> Result<BRep, BoolError> 
         rod,
         &BoolOptions {
             non_manifold: policy,
+            ..BoolOptions::default()
         },
     )
 }
@@ -133,6 +134,7 @@ fn the_kilometre_common_with_the_rods_seam_at_the_double_point_measures_exactly(
     .expect("rod");
     let options = BoolOptions {
         non_manifold: NonManifoldPolicy::Decline,
+        ..BoolOptions::default()
     };
     let v = popkern_core::resolution::with_scale(10, || {
         let larger = Transform3::scale_uniform(1024.0);

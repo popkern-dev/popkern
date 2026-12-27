@@ -64,6 +64,7 @@ fn a_turned_ball_off_the_middle_of_a_face_touches_it() {
                     }
                     let general = BoolOptions {
                         non_manifold: NonManifoldPolicy::General,
+                        ..BoolOptions::default()
                     };
                     match boolean_with_options(BoolOperation::Union, cube, ball, &general) {
                         Ok(b)

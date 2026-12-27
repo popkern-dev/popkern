@@ -18,6 +18,7 @@ use popkern_core::topology::{BRep, VertexHandle};
 
 const GENERAL: BoolOptions = BoolOptions {
     non_manifold: NonManifoldPolicy::General,
+    fit: popkern_bool::Fit::Resolution,
 };
 
 /// A ball of radius `r` turned so no pole or seam lies at its bottom,

@@ -1,7 +1,7 @@
 //! Parts split by tools, imprinted, and partitioned into regions
 //! (design: operations on the cell complex, 5.3).
 
-use popkern_bool::{BodySet, BoolOptions, FaceClass, SetExpr};
+use popkern_bool::{BodySet, FaceClass, NonManifoldPolicy, SetExpr};
 use popkern_core::geometry::Point3;
 use popkern_core::topology::FaceHandle;
 
@@ -111,11 +111,15 @@ impl PartPartition {
     /// # Errors
     ///
     /// [`PartError::Boolean`] with the kernel diagnostics.
-    pub fn select(&self, expr: &SetExpr, options: &BoolOptions) -> Result<Part, PartError> {
+    pub fn select(
+        &self,
+        expr: &SetExpr,
+        non_manifold: NonManifoldPolicy,
+    ) -> Result<Part, PartError> {
         crate::part_decisions::recorded_part(move || {
             let body = self
                 .partition
-                .select(expr, options)
+                .select(expr, non_manifold)
                 .map_err(boolean_error("partition select"))?;
             self.part_of(body, "partition select")
         })
@@ -131,11 +135,11 @@ impl PartPartition {
     pub fn select_bodies(
         &self,
         expr: &SetExpr,
-        options: &BoolOptions,
+        non_manifold: NonManifoldPolicy,
     ) -> Result<Vec<Part>, PartError> {
         crate::part_decisions::recorded_part(move || {
             self.partition
-                .select_bodies(expr, options)
+                .select_bodies(expr, non_manifold)
                 .map_err(boolean_error("partition select"))?
                 .into_iter()
                 .map(|body| self.part_of(body, "partition select"))

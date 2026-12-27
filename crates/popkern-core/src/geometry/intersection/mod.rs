@@ -8,8 +8,6 @@ mod circle_cylinder;
 mod circle_of_revolution;
 #[cfg(test)]
 mod circle_records_tests;
-pub mod coincident;
-pub mod coincident_analytic;
 pub(crate) mod cone_cone_apex;
 pub mod contact_classify;
 pub mod contact_discovery;

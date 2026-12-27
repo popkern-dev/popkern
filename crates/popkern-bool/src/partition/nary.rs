@@ -15,10 +15,12 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use super::{BodySet, SetExpr, partition};
+use crate::coincidence::fit::{Joined, close_gaps};
 use crate::decision::BoolDecision;
 use crate::error::{BoolError, BoolOperation, ContactKind, NonManifoldContact};
 use crate::options::BoolOptions;
 use crate::split_serve::Pieces;
+use std::borrow::Cow;
 
 /// The most bodies a counting expression's fallback expands over (its
 /// disjunctive form has up to 2ⁿ terms).
@@ -87,6 +89,10 @@ fn nary_pieces(
     tolerance: Tolerance,
     options: &BoolOptions,
 ) -> Result<Pieces, BoolError> {
+    let mut joined = Joined::default();
+    let fitted = fitted(bodies, options.fit, &mut joined)?;
+    let refs: Vec<&BRep> = fitted.iter().map(|b| b.as_ref()).collect();
+    let bodies = refs.as_slice();
     let held = held_contacts(bodies, options);
     let given = bodies;
     let pieces = general_operands(bodies, options)?;
@@ -103,10 +109,30 @@ fn nary_pieces(
     let served = evaluate(
         &work,
         Some(expr),
-        |p| p.select_pieces(expr, options),
+        |p| p.select_pieces(expr, options.non_manifold),
         |budget| fold(&work, expr, budget),
     );
-    of_the_given(served, given, &bodies)
+    of_the_given(served, given, &bodies).map(|pieces| pieces.stamped(&joined))
+}
+
+/// The bodies, each brought onto the ones before it where a looser fit asks,
+/// and the edges that joined.
+fn fitted<'a>(
+    bodies: &[&'a BRep],
+    fit: crate::Fit,
+    joined: &mut Joined,
+) -> Result<Vec<Cow<'a, BRep>>, BoolError> {
+    let mut out: Vec<Cow<'a, BRep>> = Vec::with_capacity(bodies.len());
+    for &body in bodies {
+        let next = if fit.is_resolution() {
+            Cow::Borrowed(body)
+        } else {
+            let kept: Vec<&BRep> = out.iter().map(|b| b.as_ref()).collect();
+            Cow::Owned(close_gaps(&kept, body.clone(), fit, joined)?)
+        };
+        out.push(next);
+    }
+    Ok(out)
 }
 
 /// Under the general policy, where the bodies touch themselves
@@ -315,6 +341,10 @@ fn nary_where_pieces(
     tolerance: Tolerance,
     options: &BoolOptions,
 ) -> Result<Pieces, BoolError> {
+    let mut joined = Joined::default();
+    let fitted = fitted(bodies, options.fit, &mut joined)?;
+    let refs: Vec<&BRep> = fitted.iter().map(|b| b.as_ref()).collect();
+    let bodies = refs.as_slice();
     let held = held_contacts(bodies, options);
     let given = bodies;
     let pieces = general_operands(bodies, options)?;
@@ -331,12 +361,12 @@ fn nary_where_pieces(
     let served = evaluate(
         &work,
         None,
-        |p| p.select_where_pieces(&keep, options),
+        |p| p.select_where_pieces(&keep, options.non_manifold),
         |budget| {
             (bodies.len() <= FALLBACK_COUNTING_LIMIT).then(|| disjunctive(&work, &keep, budget))
         },
     );
-    of_the_given(served, given, &bodies)
+    of_the_given(served, given, &bodies).map(|pieces| pieces.stamped(&joined))
 }
 
 /// `a op b` with an empty body as the identity it is. The contacts

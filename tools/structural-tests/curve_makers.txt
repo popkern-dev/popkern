@@ -13,7 +13,6 @@ popkern-bool/src/clip/clip_dispatch.rs clip_curve_to_faces_cached piece 1
 popkern-bool/src/clip/clip_line.rs clip_curve_to_single_face piece 1
 popkern-bool/src/clip/clip_residue_reach.rs dropped_side_residues piece 1
 popkern-bool/src/clip/clip_windows.rs clip_curve_uv_space_tuned piece 2
-popkern-bool/src/coincidence/overlap_boundary.rs make_line_curve_on_surface shared 1
 popkern-bool/src/intersect_band_lattice.rs split_records_at_band_lattice piece 1
 popkern-bool/src/intersect_edge_in_face.rs edge_record shared 1
 popkern-bool/src/intersect_residue_split.rs restrict piece 1

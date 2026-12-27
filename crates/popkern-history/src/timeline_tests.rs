@@ -50,6 +50,7 @@ fn add_three_features_timeline_order() {
             operation: crate::feature::BoolOpKind::Union,
             tool_body: BodyId(1),
             non_manifold: Default::default(),
+            fit: Default::default(),
         },
         "Union",
     );
@@ -259,6 +260,7 @@ fn feature_entity_names_extracts_all_variants() {
         operation: crate::feature::BoolOpKind::Union,
         tool_body: BodyId(1),
         non_manifold: Default::default(),
+        fit: Default::default(),
     };
     assert!(feature_entity_names(&f).is_empty());
 

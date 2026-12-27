@@ -206,12 +206,13 @@ fn three_cubes_select_every_expression() {
     let p = partition(&bodies).expect("partition");
     let split = crate::BoolOptions {
         non_manifold: crate::NonManifoldPolicy::SplitToManifold,
+        ..crate::BoolOptions::default()
     };
     // Odd keeps regions that meet only along edges (the pieces of a ⊕
     // touch where the bodies' boundaries cross): it declines by
     // default and serves as manifold pieces under the split policy.
     assert!(matches!(
-        p.select(&SetExpr::Odd, &crate::BoolOptions::default()),
+        p.select(&SetExpr::Odd, crate::NonManifoldPolicy::default()),
         Err(crate::BoolError::NonManifoldResult { .. })
     ));
     let plain = crate::BoolOptions::default();
@@ -236,7 +237,7 @@ fn three_cubes_select_every_expression() {
         // Split, the touching pieces are separate bodies, each valid;
         // side by side they hold the selected material.
         let served = p
-            .select_bodies(&expr, &options)
+            .select_bodies(&expr, options.non_manifold)
             .unwrap_or_else(|e| panic!("{expr:?}: {e}"));
         let mut body = BRep::new();
         for one in &served {
@@ -386,7 +387,7 @@ fn a_block_resting_on_a_plate_partitions_with_its_contact() {
     check(&bodies, &[&[0], &[1]]);
     let p = partition(&bodies).expect("partition");
     let union = p
-        .select(&super::SetExpr::Any, &crate::BoolOptions::default())
+        .select(&super::SetExpr::Any, crate::NonManifoldPolicy::default())
         .expect("union");
     assert!(
         union.validate_all().is_empty(),

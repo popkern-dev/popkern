@@ -169,7 +169,10 @@ pub fn boolean_bodies(
 ) -> Result<Vec<BRep>, BoolError> {
     popkern_core::kept_report!({
         let tol = popkern_core::tolerance::Tolerance::default();
-        let pieces = boolean_under(op, a, b, tol, None, options.non_manifold);
+        let mut joined = crate::coincidence::fit::Joined::default();
+        let b = crate::coincidence::fit::close_gaps(&[&a], b, options.fit, &mut joined)?;
+        let pieces = boolean_under(op, a, b, tol, None, options.non_manifold)
+            .map(|pieces| pieces.stamped(&joined));
         crate::split_serve::serve_bodies(pieces, options.non_manifold)
     })
 }
@@ -183,6 +186,9 @@ pub(crate) fn boolean_one(
     tol: Tolerance,
     options: &crate::BoolOptions,
 ) -> Result<BRep, BoolError> {
-    let pieces = boolean_under(op, a, b, tol, None, options.non_manifold);
+    let mut joined = crate::coincidence::fit::Joined::default();
+    let b = crate::coincidence::fit::close_gaps(&[&a], b, options.fit, &mut joined)?;
+    let pieces = boolean_under(op, a, b, tol, None, options.non_manifold)
+        .map(|pieces| pieces.stamped(&joined));
     crate::split_serve::serve_one(pieces, options.non_manifold)
 }

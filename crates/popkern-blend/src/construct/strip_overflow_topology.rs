@@ -4,8 +4,10 @@
 //! the splice makes.
 
 use popkern_core::geometry::curve::{CurveEval, CurveGeometry, CurveOnEdge};
+use popkern_core::geometry::same_place::carries_both;
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{NurbsCurve, Point3};
+use popkern_core::resolution;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle, HalfEdgeHandle, VertexHandle};
 
@@ -43,80 +45,18 @@ pub(super) fn surface_of(b: &BRep, face: FaceHandle) -> Option<&SurfaceGeometry>
 
 pub(super) fn faces_with_surface(b: &BRep, surface: &SurfaceGeometry) -> Vec<FaceHandle> {
     b.faces
-        .iter()
-        .filter(|(_, f)| {
-            f.surface
-                .as_ref()
-                .is_some_and(|s| same_surface(&s.geometry, surface, SAME_SURFACE_REACH))
-        })
-        .map(|(h, _)| h)
+        .keys()
+        .filter(|&f| lies_on(b, f, surface, resolution::linear()))
         .collect()
 }
 
-/// How far apart two descriptions of one surface may sit (the apply
-/// phase re-anchors a strip's cylinder along its axis and may flip it).
-pub(super) const SAME_SURFACE_REACH: f64 = 1e-9;
-
-/// Whether two surfaces are one: a cylinder or torus with the same axis
-/// line either way and the same radii, a plane with the same normal line
-/// and offset, anything else by value.
-pub(super) fn same_surface(a: &SurfaceGeometry, c: &SurfaceGeometry, reach: f64) -> bool {
-    let reach = reach.max(SAME_SURFACE_REACH);
-    let parallel = |u: &popkern_core::geometry::Vec3, v: &popkern_core::geometry::Vec3| {
-        u.cross(v).length() <= reach
-    };
-    let on_line = |p: &Point3, o: &Point3, axis: &popkern_core::geometry::Vec3| {
-        let d = *p - *o;
-        (d - *axis * d.dot(axis)).length() <= reach
-    };
-    match (a, c) {
-        (
-            SurfaceGeometry::Cylinder {
-                origin: o1,
-                axis: a1,
-                radius: r1,
-            },
-            SurfaceGeometry::Cylinder {
-                origin: o2,
-                axis: a2,
-                radius: r2,
-            },
-        ) => (r1 - r2).abs() <= reach && parallel(a1, a2) && on_line(o2, o1, a1),
-        (
-            SurfaceGeometry::Torus {
-                center: c1,
-                axis: a1,
-                major_radius: m1,
-                minor_radius: n1,
-                ..
-            },
-            SurfaceGeometry::Torus {
-                center: c2,
-                axis: a2,
-                major_radius: m2,
-                minor_radius: n2,
-                ..
-            },
-        ) => {
-            c1.distance_to(c2) <= reach
-                && parallel(a1, a2)
-                && (m1 - m2).abs() <= reach
-                && (n1 - n2).abs() <= reach
-        }
-        (
-            SurfaceGeometry::Plane {
-                origin: o1,
-                normal: n1,
-                ..
-            },
-            SurfaceGeometry::Plane {
-                origin: o2,
-                normal: n2,
-                ..
-            },
-        ) => parallel(n1, n2) && (*o2 - *o1).dot(n1).abs() <= reach,
-        _ => a == c,
-    }
+/// Whether `face` lies on `surface`: one simple surface carries it (the
+/// apply phase re-anchors a strip's cylinder along its axis and may flip
+/// it), or a spline is that very one.
+pub(super) fn lies_on(b: &BRep, face: FaceHandle, surface: &SurfaceGeometry, reach: f64) -> bool {
+    surface_of(b, face).is_some_and(|s| {
+        s == surface || carries_both(s, surface, &b.face_outer_loop_positions(face), reach)
+    })
 }
 
 /// The shared support face in the applied body: the face on the support

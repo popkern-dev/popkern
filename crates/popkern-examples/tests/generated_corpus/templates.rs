@@ -96,6 +96,7 @@ pub fn run_templates(seed: u64, random: usize) -> (Vec<(String, String)>, usize,
                     b,
                     &BoolOptions {
                         non_manifold: policy,
+                        ..BoolOptions::default()
                     },
                 );
                 match judge(&outcome, &expect, &place, scale, &tol) {

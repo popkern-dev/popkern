@@ -1,12 +1,12 @@
 //! Coplanar face merging: detect and merge adjacent faces on the same surface.
 //!
 //! Two faces are coplanar candidates if they share an edge and their
-//! surface normals are parallel at the shared edge midpoint.  For planar
-//! faces an additional distance-from-origin check ensures the planes
-//! are truly coincident (not just parallel).
+//! surface normals are parallel at the shared edge midpoint, and one surface
+//! carries both over their whole extent (`geometry::same_place`).
 
 use popkern_math::hash::FastHashSet as HashSet;
 
+use crate::geometry::same_place::carries_both;
 use crate::geometry::surface::SurfaceEval;
 use crate::geometry::surface::SurfaceGeometry;
 use crate::tolerance::Tolerance;
@@ -27,14 +27,12 @@ pub struct FaceMergeResult {
 ///
 /// Two faces are coplanar if they share an edge and their surface normals
 /// are parallel (angle < `tolerance.angular()`) at the shared edge midpoint,
-/// and their surface types match.  For planes, an additional check verifies
-/// they are truly coplanar (same normal direction **and** same signed
-/// distance from the origin within `tolerance.linear()`).
+/// their surface types match, and one surface carries both faces within
+/// `tolerance.linear_reach()`.
 ///
 /// Returns deduplicated pairs sorted by handle order.
 pub fn detect_coplanar_pairs(brep: &BRep, tolerance: &Tolerance) -> Vec<(FaceHandle, FaceHandle)> {
     let angular_tol = tolerance.angular();
-    let linear_tol = tolerance.linear();
     let mut seen = HashSet::default();
 
     for (_edge_handle, edge_data) in &brep.edges {
@@ -124,9 +122,19 @@ pub fn detect_coplanar_pairs(brep: &BRep, tolerance: &Tolerance) -> Vec<(FaceHan
             continue;
         }
 
-        // For planes, additionally check they are coplanar (same signed
-        // distance from origin).
-        if !surfaces_coplanar(&sof_a.geometry, &sof_b.geometry, linear_tol) {
+        // Parallel at one edge is not one surface: two cylinders of
+        // different radius touch along a line with their normals together.
+        let points = [
+            brep.face_outer_loop_positions(face_a),
+            brep.face_outer_loop_positions(face_b),
+        ]
+        .concat();
+        if !carries_both(
+            &sof_a.geometry,
+            &sof_b.geometry,
+            &points,
+            tolerance.linear_reach(),
+        ) {
             continue;
         }
 
@@ -352,45 +360,6 @@ fn surface_types_compatible(a: &SurfaceGeometry, b: &SurfaceGeometry) -> bool {
             )
             | (SurfaceGeometry::Torus { .. }, SurfaceGeometry::Torus { .. })
     )
-}
-
-/// Additional coplanarity check for planar surfaces.
-///
-/// Two planes are coplanar if their normals are parallel (already checked
-/// by the caller) **and** they have the same signed distance from the
-/// origin.  For non-planar surfaces this always returns `true` (the
-/// normal-parallelism check is sufficient).
-fn surfaces_coplanar(a: &SurfaceGeometry, b: &SurfaceGeometry, linear_tol: f64) -> bool {
-    match (a, b) {
-        (
-            SurfaceGeometry::Plane {
-                origin: origin_a,
-                normal: normal_a,
-                ..
-            },
-            SurfaceGeometry::Plane {
-                origin: origin_b,
-                normal: normal_b,
-                ..
-            },
-        ) => {
-            // Signed distance from origin for each plane: d = origin . normal.
-            let da = origin_a.x * normal_a.x + origin_a.y * normal_a.y + origin_a.z * normal_a.z;
-            let db = origin_b.x * normal_b.x + origin_b.y * normal_b.y + origin_b.z * normal_b.z;
-            // Account for anti-parallel normals: the signed distances would
-            // have opposite sign when normals point in opposite directions.
-            // Compare absolute distances when normals are anti-parallel.
-            let dot = normal_a.dot(normal_b);
-            if dot >= 0.0 {
-                (da - db).abs() < linear_tol
-            } else {
-                (da + db).abs() < linear_tol
-            }
-        }
-        // For non-planar surfaces the normal-parallelism + type check is
-        // sufficient; no extra distance check needed.
-        _ => true,
-    }
 }
 
 #[cfg(test)]

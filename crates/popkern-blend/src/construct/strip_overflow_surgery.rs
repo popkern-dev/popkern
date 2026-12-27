@@ -44,7 +44,7 @@ pub(crate) fn splice_overflow(
         let found: Vec<FaceHandle> = neighbours
             .iter()
             .copied()
-            .filter(|&n| surface_of(&b, n).is_some_and(|s| same_surface(s, surface, reach)))
+            .filter(|&n| lies_on(&b, n, surface, reach))
             .filter(|&n| edge_through(&b, n, f, &plan.p1, reach))
             .collect();
         match found.as_slice() {

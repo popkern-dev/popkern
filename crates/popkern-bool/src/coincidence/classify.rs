@@ -15,6 +15,9 @@ use crate::error::PointClassification;
 
 use super::types::CoincidenceOrientation;
 
+/// Points a boundary edge gives where the middles are not shared.
+const ROUND: usize = 8;
+
 /// Classify the orientation relationship between two coincident faces.
 ///
 /// Reads each face's outward side (see [`outward_side`]) and compares
@@ -24,7 +27,7 @@ use super::types::CoincidenceOrientation;
 /// material lies on, so it is correct regardless of how the cap plane's
 /// normal and `orientation` flag were stored at construction.
 ///
-/// The two are compared at ONE point, the middle of face A: each face's
+/// The two are compared at ONE point ([`normals_agree`]): each face's
 /// outward normal is known at its own middle, which on a curved surface
 /// says nothing about the other's (two half balls of one sphere about
 /// perpendicular axes have outward normals at their middles a right
@@ -53,11 +56,11 @@ pub(crate) fn classify_face_orientation(
         (Answer::Known(a), Answer::Known(b)) => (a, b),
         (Answer::Undecided(r), _) | (_, Answer::Undecided(r)) => return Some(Answer::Undecided(r)),
     };
-    let normal = |s: &SurfaceGeometry| {
-        s.closest_point(&side_a.at)
-            .and_then(|(u, v)| s.normal_at(u, v).normalized())
-    };
-    let along = normal(sa)?.dot(&normal(sb)?);
+    let along = normals_agree(sa, sb, [side_a.at, side_b.at], tolerance, || {
+        let mut round = a.face_outer_loop_sample_positions(face_a, ROUND);
+        round.extend(b.face_outer_loop_sample_positions(face_b, ROUND));
+        round
+    })?;
     // Coincident surfaces' normals are parallel.
     if along.abs() < std::f64::consts::FRAC_1_SQRT_2 {
         return Some(Answer::Undecided(UndecidedReason::SidesAlike));
@@ -69,6 +72,46 @@ pub(crate) fn classify_face_orientation(
             CoincidenceOrientation::Opposite
         },
     ))
+}
+
+/// The cosine between the two surfaces' normals at a point they both reach:
+/// the first of `middles` within the resolution of both, else the one of
+/// those and of `round` (points round both faces) nearest to both.
+///
+/// A spline surface ends, and past its end goes its own way: the normal at
+/// the nearest point of it says nothing there of how the two lie.
+fn normals_agree(
+    sa: &SurfaceGeometry,
+    sb: &SurfaceGeometry,
+    middles: [Point3; 2],
+    tolerance: &Tolerance,
+    round: impl FnOnce() -> Vec<Point3>,
+) -> Option<f64> {
+    let read = |p: &Point3| {
+        let (fa, fb) = (sa.closest_point(p)?, sb.closest_point(p)?);
+        let off = |s: &SurfaceGeometry, (u, v): (f64, f64)| s.point_at(u, v).distance_to(p);
+        let normal = |s: &SurfaceGeometry, (u, v): (f64, f64)| s.normal_at(u, v).normalized();
+        Some((
+            off(sa, fa).max(off(sb, fb)),
+            normal(sa, fa)?.dot(&normal(sb, fb)?),
+        ))
+    };
+    let mut best: Option<(f64, f64)> = None;
+    for p in &middles {
+        let Some(found) = read(p) else { continue };
+        if tolerance.within_linear(found.0) {
+            return Some(found.1);
+        }
+        best = best
+            .into_iter()
+            .chain([found])
+            .min_by(|x, y| x.0.total_cmp(&y.0));
+    }
+    let round = round();
+    best.into_iter()
+        .chain(round.iter().filter_map(read))
+        .min_by(|x, y| x.0.total_cmp(&y.0))
+        .map(|(_, along)| along)
 }
 
 fn surface_of(brep: &BRep, face: FaceHandle) -> Option<&SurfaceGeometry> {
@@ -171,3 +214,7 @@ fn material_side(
         _ => Answer::Undecided(UndecidedReason::SidesAlike),
     }
 }
+
+#[cfg(test)]
+#[path = "classify_tests.rs"]
+mod tests;

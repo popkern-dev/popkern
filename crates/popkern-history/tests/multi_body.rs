@@ -218,6 +218,7 @@ fn boolean_union_of_two_bodies() {
             operation: BoolOpKind::Union,
             tool_body: body1,
             non_manifold: Default::default(),
+            fit: Default::default(),
         },
         "BoolUnion",
     );
@@ -259,6 +260,7 @@ fn boolean_missing_tool_body_produces_failed() {
             operation: BoolOpKind::Subtraction,
             tool_body: BodyId(99),
             non_manifold: Default::default(),
+            fit: Default::default(),
         },
         "BadBool",
     );

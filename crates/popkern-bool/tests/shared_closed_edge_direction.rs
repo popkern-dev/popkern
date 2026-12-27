@@ -46,6 +46,7 @@ fn a_ring_on_a_disc_keeps_each_fins_way_through_a_turn() {
     let ring = at(BRep::torus(2.0, 0.5).unwrap(), 0.5);
     let options = BoolOptions {
         non_manifold: NonManifoldPolicy::General,
+        ..BoolOptions::default()
     };
     let body =
         boolean_with_options(BoolOperation::Union, disc, ring, &options).expect("a general body");

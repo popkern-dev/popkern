@@ -43,6 +43,7 @@ pub fn boolean_with_remediation(
                 let ctx = crate::error::RemediationContext {
                     tolerance: Some(&tol),
                     perturbation_attempted,
+                    gap: crate::gap_to_close(&err, &[a, b]).map(|near| near.gap),
                 };
                 let hint = err.remediation_hint_with_context(&ctx);
                 Err(crate::error::RemediatedError { error: err, hint })

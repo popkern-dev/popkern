@@ -59,18 +59,22 @@ pub fn boolean_bodies_by_matching(
     popkern_core::kept_report!({
         let tol = Tolerance::default();
         let policy = options.non_manifold;
+        let mut joined = crate::coincidence::fit::Joined::default();
+        let b = crate::coincidence::fit::close_gaps(&[&a], b, options.fit, &mut joined)?;
         if policy == NonManifoldPolicy::General && minting.scheme >= 6 {
             // Scheme 6 (PK-1160) names a general result once its pieces
             // are glued, so what the glue makes (a contact point, the
             // pieces of an edge split there) is named with the rest;
             // scheme 5 named the pieces and left those unnamed.
             let (target, tool) = (a.clone(), b.clone());
-            let pieces = boolean_under(op, a, b, tol, None, policy);
+            let pieces =
+                boolean_under(op, a, b, tol, None, policy).map(|pieces| pieces.stamped(&joined));
             let mut body = crate::split_serve::serve_one(pieces, policy)?;
             name_result(&mut body, &target, &[&tool], minting, &tol);
             return Ok(vec![body]);
         }
-        let pieces = boolean_under(op, a, b, tol, Some(minting), policy);
+        let pieces = boolean_under(op, a, b, tol, Some(minting), policy)
+            .map(|pieces| pieces.stamped(&joined));
         crate::split_serve::serve_bodies(pieces, policy)
     })
 }

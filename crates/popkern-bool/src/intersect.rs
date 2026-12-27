@@ -10,6 +10,8 @@ use popkern_core::{
     topology::{BRep, FaceHandle},
 };
 
+use crate::coincidence::CoincidenceMap;
+use crate::coincidence::detect::detect_coincidences;
 use crate::error::BoolDiagnostics;
 use crate::intersect_edge_face::{EdgeFaceHit, detect_edge_face_intersections};
 
@@ -82,9 +84,8 @@ pub(crate) struct IntersectionResult {
     pub contact_curves: Vec<popkern_core::geometry::curve::CurveOnEdge>,
     /// Where faces are tangent and their surfaces cross.
     pub crossings: Vec<crate::parallel::ff_parallel::ff_parallel_contacts::FaceCrossing>,
-    /// Coincidence map: vertex merges, edge overlaps, and face overlaps.
-    #[allow(dead_code)]
-    pub coincidence: crate::coincidence::CoincidenceMap,
+    /// The faces that are one place, decided before any pair was solved.
+    pub coincidence: CoincidenceMap,
 }
 
 #[cfg(test)]
@@ -112,12 +113,13 @@ pub(crate) fn compute_face_aabbs(brep: &BRep) -> Vec<(FaceHandle, Aabb)> {
 /// * `a` — the first (left-hand) solid.
 /// * `b` — the second (right-hand) solid.
 /// * `tolerance` — geometric tolerance for all distance and coincidence tests.
+#[cfg(test)]
 pub(crate) fn find_intersections(
     a: &BRep,
     b: &BRep,
     tolerance: &Tolerance,
 ) -> Result<IntersectionResult, BoolDiagnostics> {
-    find_intersections_with_aabbs(a, b, None, None, tolerance)
+    find_intersections_with_aabbs(a, b, None, None, None, tolerance)
 }
 
 /// Find intersections with optional precomputed AABBs.
@@ -125,11 +127,14 @@ pub(crate) fn find_intersections(
 /// When `pre_aabbs_a` or `pre_aabbs_b` is Some, uses the provided AABBs
 /// instead of recomputing. This avoids redundant work in multi-body
 /// operations where the same body's AABBs are needed multiple times.
+/// `coincidence` is the faces of the two found to be one place, by a caller
+/// that decided it over more bodies; found here when not given.
 pub(crate) fn find_intersections_with_aabbs(
     a: &BRep,
     b: &BRep,
     pre_aabbs_a: Option<&[(FaceHandle, Aabb)]>,
     pre_aabbs_b: Option<&[(FaceHandle, Aabb)]>,
+    coincidence: Option<CoincidenceMap>,
     tolerance: &Tolerance,
 ) -> Result<IntersectionResult, BoolDiagnostics> {
     let owned_aabbs_a;
@@ -271,6 +276,9 @@ pub(crate) fn find_intersections_with_aabbs(
         }
     }
 
+    let coincidence =
+        coincidence.unwrap_or_else(|| detect_coincidences(a, b, aabbs_a, aabbs_b, tolerance));
+
     // Resolve BVH index pairs into face-pair tasks, in BVH order. The
     // task list is a deterministic pure function of the two solids, and
     // ff_parallel::process_pairs returns outcomes in task order, so the
@@ -289,6 +297,10 @@ pub(crate) fn find_intersections_with_aabbs(
             let (face_a, box_a) = &aabbs_a[a_idx];
             let (face_b, box_b) = &aabbs_b[b_idx];
             let (face_a, face_b) = (*face_a, *face_b);
+            // Faces that are one place meet in an area, not a curve.
+            if coincidence.holds(face_a, face_b) {
+                return None;
+            }
             Some(crate::parallel::ff_parallel::FacePairTask {
                 face_a,
                 face_b,
@@ -324,6 +336,13 @@ pub(crate) fn find_intersections_with_aabbs(
         b,
         aabbs_a,
         aabbs_b,
+        &coincidence,
+        &mut records,
+        tolerance,
+    );
+    crate::coincidence::shared_area::recover_curved_ends(
+        (a, b),
+        &coincidence,
         &mut records,
         tolerance,
     );
@@ -384,11 +403,6 @@ pub(crate) fn find_intersections_with_aabbs(
         (a, b),
         tolerance,
     );
-
-    // Build the coincidence map from dedicated coincidence detection.
-    let bool_tol2 = crate::tolerance::BoolTolerance::from(*tolerance);
-    let coincidence =
-        crate::coincidence::detect::detect_coincidences(a, b, aabbs_a, aabbs_b, &bool_tol2);
 
     Ok(IntersectionResult {
         records,

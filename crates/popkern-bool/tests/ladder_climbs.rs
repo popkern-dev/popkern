@@ -37,7 +37,10 @@ fn block(at: [f64; 3], size: [f64; 3]) -> BRep {
 }
 
 fn under(non_manifold: NonManifoldPolicy) -> BoolOptions {
-    BoolOptions { non_manifold }
+    BoolOptions {
+        non_manifold,
+        ..BoolOptions::default()
+    }
 }
 
 fn volume(body: &BRep) -> f64 {

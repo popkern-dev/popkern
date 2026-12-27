@@ -285,14 +285,8 @@ fn overlap_cubes_sub_debug() {
             }
             for ov in &result.coincidence.face_overlaps {
                 eprintln!(
-                    "  coincident: a={:?} b={:?} orient={:?} full={} center=({:.2},{:.2},{:.2})",
-                    ov.face_a,
-                    ov.face_b,
-                    ov.orientation,
-                    ov.full_overlap,
-                    ov.overlap_center.x,
-                    ov.overlap_center.y,
-                    ov.overlap_center.z,
+                    "  coincident: a={:?} b={:?} orient={:?} gap={:.1e} {:?}",
+                    ov.face_a, ov.face_b, ov.orientation, ov.gap, ov.found,
                 );
             }
         }

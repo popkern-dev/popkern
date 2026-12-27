@@ -27,6 +27,7 @@ pub(crate) fn execute_boolean(
         operation,
         tool_body,
         non_manifold,
+        fit,
     } = feature
     else {
         return Err(failed_with("boolean", "not a boolean feature".into()));
@@ -39,24 +40,27 @@ pub(crate) fn execute_boolean(
     })?;
     let options = BoolOptions {
         non_manifold: *non_manifold,
+        fit: *fit,
     };
     // The boolean's decisions go to the replay step's scope around this
     // feature (docs/architecture/decision-records.md §8).
     let operation_of_set = crate::replay::replay_fns::to_bool_operation(*operation);
     let target = brep.clone();
+    let tool = tool_brep.clone();
     let bodies = match minting.by_matching() {
         Some(minting) => popkern_bool::boolean_bodies_by_matching(
             operation_of_set,
             target,
-            tool_brep,
+            tool,
             &options,
             minting,
         ),
-        None => popkern_bool::boolean_bodies(operation_of_set, target, tool_brep, &options),
+        None => popkern_bool::boolean_bodies(operation_of_set, target, tool, &options),
     }
     .map_err(|e| {
         let op = format!("{operation:?}").to_lowercase();
-        failed_with("boolean", FeatureFailure::boolean(&op, &e).into())
+        let failure = FeatureFailure::boolean(&op, &e).over(&e, &[brep, &tool_brep]);
+        failed_with("boolean", failure.into())
     })?;
     Ok(ExecuteSideEffects {
         consumed_bodies: vec![*tool_body],
@@ -98,15 +102,22 @@ pub(crate) fn execute(
         let (result, touching_pieces) = match feature {
             Feature::Split { keep, .. } => (split(brep, &refs, keep, tolerance)?, false),
             Feature::NaryBoolean {
-                expr, non_manifold, ..
+                expr,
+                non_manifold,
+                fit,
+                ..
             } => {
                 let mut bodies = vec![&*brep];
                 bodies.extend_from_slice(&refs);
                 let options = BoolOptions {
                     non_manifold: *non_manifold,
+                    fit: *fit,
                 };
-                let served = popkern_bool::nary_boolean_bodies(&bodies, expr, &options)
-                    .map_err(|e| failed(label, &e))?;
+                let served =
+                    popkern_bool::nary_boolean_bodies(&bodies, expr, &options).map_err(|e| {
+                        let failure = FeatureFailure::boolean(label, &e).over(&e, &bodies);
+                        failed_with(label, failure.into())
+                    })?;
                 all_solids(label, served)?
             }
             _ => {

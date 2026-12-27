@@ -90,7 +90,7 @@ fn every_bool_error_variant_has_a_remediation_hint() {
             RemediationAction::IncreaseTolerance
             | RemediationAction::DecreaseTolerance
             | RemediationAction::HealInput
-            | RemediationAction::UseCoincidenceMode
+            | RemediationAction::LooserFit
             | RemediationAction::SimplifyGeometry
             | RemediationAction::RetryWithPerturbation
             | RemediationAction::NoAction
@@ -116,14 +116,14 @@ fn remediation_hint_for_cancelled_is_no_action() {
 }
 
 #[test]
-fn remediation_hint_for_coincident_faces_suggests_coincidence_mode() {
+fn remediation_hint_for_coincident_faces_suggests_precheck() {
     use crate::error::RemediationAction;
     let hint = BoolError::CoincidentFaces {
         face_a: FaceHandle::default(),
         face_b: FaceHandle::default(),
     }
     .remediation_hint();
-    assert_eq!(hint.action, RemediationAction::UseCoincidenceMode);
+    assert_eq!(hint.action, RemediationAction::Precheck);
 }
 
 #[test]
@@ -202,6 +202,7 @@ fn context_aware_hint_fills_suggested_value_from_tolerance() {
     let ctx = RemediationContext {
         tolerance: Some(&tol),
         perturbation_attempted: false,
+        gap: None,
     };
 
     // SplitFailed is a tolerance-bump case; the suggested value
@@ -243,6 +244,7 @@ fn context_aware_hint_avoids_perturbation_loop() {
     let ctx = RemediationContext {
         tolerance: None,
         perturbation_attempted: true,
+        gap: None,
     };
     let hint = pair_failed().remediation_hint_with_context(&ctx);
     assert_eq!(hint.action, RemediationAction::IncreaseTolerance);
@@ -270,6 +272,7 @@ fn context_aware_hint_coincidence_tolerance_scales_correctly() {
     let ctx = RemediationContext {
         tolerance: Some(&tol),
         perturbation_attempted: false,
+        gap: None,
     };
 
     // ClassificationFailed suggests coincidence × 2. In the helper

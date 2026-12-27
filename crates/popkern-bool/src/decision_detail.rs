@@ -68,6 +68,9 @@ impl DecisionDetail for BoolDecision {
             Self::ContactCurveUnmarked { .. } => "ContactCurveUnmarked",
             Self::CurveGaveOut { .. } => "CurveGaveOut",
             Self::TraceInSharedArea { .. } => "TraceInSharedArea",
+            Self::SamePlaceInPart { .. } => "SamePlaceInPart",
+            Self::SamePlaceCut { .. } => "SamePlaceCut",
+            Self::GapClosed(_) => "GapClosed",
             Self::MissedContact { .. } => "MissedContact",
             Self::ContactSidesDecided { .. } => "ContactSidesDecided",
             Self::ContactSidesContradicted { .. } => "ContactSidesContradicted",
@@ -111,6 +114,7 @@ impl DecisionDetail for BoolDecision {
             | Self::IdentityRepair { .. }
             | Self::PerturbationServed { .. }
             | Self::SheetFlattened { .. }
+            | Self::GapClosed(_)
             | Self::SubTolerance(_) => Resolved,
             Self::TangentPinchUnmet { .. }
             | Self::ContactCurveUnmarked { .. }
@@ -161,6 +165,8 @@ impl DecisionDetail for BoolDecision {
             },
             Self::MissedContact { .. }
             | Self::TraceInSharedArea { .. }
+            | Self::SamePlaceInPart { .. }
+            | Self::SamePlaceCut { .. }
             | Self::TouchesDisagree { .. }
             | Self::ComplexShadow(_)
             | Self::ResolutionShadow(_)
@@ -202,6 +208,24 @@ impl DecisionDetail for BoolDecision {
                     faces.0, faces.1
                 )
             }
+            Self::SamePlaceInPart {
+                faces,
+                within,
+                beyond,
+            } => format!(
+                "SamePlaceInPart faces {:?} {:?} one at {within:?} apart at {beyond:?}",
+                faces.0, faces.1
+            ),
+            Self::SamePlaceCut { faces, gap } => {
+                format!(
+                    "SamePlaceCut faces {:?} {:?} gap {gap:.3e}",
+                    faces.0, faces.1
+                )
+            }
+            Self::GapClosed(f) => format!(
+                "GapClosed faces {:?} {:?} gap {:.3e} at {:?}",
+                f.kept, f.brought, f.gap, f.at
+            ),
             Self::MissedContact { search, contacts } => match contacts.first() {
                 Some(c) => format!(
                     "MissedContact {search} {} at {:?}",

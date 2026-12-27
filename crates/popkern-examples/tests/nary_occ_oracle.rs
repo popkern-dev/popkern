@@ -64,6 +64,7 @@ fn agrees(name: &str, bodies: &[BRep], expr: &SetExpr, op: &str) {
     let refs: Vec<&BRep> = bodies.iter().collect();
     let options = BoolOptions {
         non_manifold: NonManifoldPolicy::SplitToManifold,
+        ..BoolOptions::default()
     };
     let served =
         nary_boolean_bodies(&refs, expr, &options).unwrap_or_else(|e| panic!("{name}: {e}"));

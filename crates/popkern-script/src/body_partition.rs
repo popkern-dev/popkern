@@ -8,6 +8,7 @@ use popkern_core::naming::EntityName;
 use popkern_history::feature::{
     BoolOpKind, FaceClass, Feature, NonManifoldPolicy, PieceRule, SetExpr,
 };
+use popkern_history::feature::{BoolOptions, Fit};
 use popkern_history::node::BodyId;
 
 use crate::body::Body;
@@ -31,8 +32,9 @@ pub enum PartitionOp {
         tools: Vec<Body>,
         /// The regions kept.
         expr: SetExpr,
-        /// Kept regions touching only along edges or at points.
-        non_manifold: NonManifoldPolicy,
+        /// Kept regions touching only along edges or at points, and how
+        /// near two faces must be to be one, in the document's unit.
+        options: BoolOptions,
     },
     /// The body's faces split where `tool` crosses them.
     Imprint {
@@ -59,6 +61,14 @@ fn in_kernel_units(rule: PieceRule, unit: popkern_history::unit::Unit) -> PieceR
     match rule {
         PieceRule::Containing(p) => PieceRule::Containing(p.map(|c| unit.to_si(c))),
         rule => rule,
+    }
+}
+
+/// A fit given in `unit`, in metres.
+pub(crate) fn fit_in_kernel_units(fit: Fit, unit: popkern_history::unit::Unit) -> Fit {
+    match fit {
+        Fit::Resolution => Fit::Resolution,
+        Fit::Within(d) => Fit::Within(unit.to_si(d)),
     }
 }
 
@@ -129,7 +139,7 @@ impl Body {
             PartitionOp::Nary {
                 tools,
                 expr,
-                non_manifold,
+                options,
             } => {
                 let tools = self.tool_ids(model, &tools)?;
                 if let Some(i) = expr.max_body()
@@ -146,7 +156,8 @@ impl Body {
                 Feature::NaryBoolean {
                     tools,
                     expr,
-                    non_manifold,
+                    non_manifold: options.non_manifold,
+                    fit: fit_in_kernel_units(options.fit, unit),
                 }
             }
             PartitionOp::Imprint { tool } => Feature::Imprint {
@@ -221,7 +232,10 @@ impl Body {
         let op = PartitionOp::Nary {
             tools: tools.to_vec(),
             expr,
-            non_manifold,
+            options: BoolOptions {
+                non_manifold,
+                ..BoolOptions::default()
+            },
         };
         self.partition_with(model, op, "")
     }
@@ -244,7 +258,9 @@ impl Body {
     }
 
     /// Boolean `operation` with `tool` (consumed), labelled; a result
-    /// touching only along edges or at points follows `non_manifold`.
+    /// touching only along edges or at points follows
+    /// `options.non_manifold`, and faces within `options.fit`, a distance
+    /// in the document's unit, are joined.
     ///
     /// # Errors
     ///
@@ -254,10 +270,10 @@ impl Body {
         model: &mut Model,
         operation: BoolOpKind,
         tool: Body,
-        non_manifold: NonManifoldPolicy,
+        options: BoolOptions,
         label: &str,
     ) -> Result<Body, ScriptError> {
-        self.boolean_labeled(model, operation, tool, non_manifold, label)
+        self.boolean_labeled(model, operation, tool, options, label)
     }
 
     /// This body with only the pieces (solids) `rule` selects.

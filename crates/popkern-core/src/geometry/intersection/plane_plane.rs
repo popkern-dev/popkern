@@ -11,9 +11,10 @@ use crate::geometry::curve_account::{CurveAccount, CurveMethod};
 use crate::geometry::curve_on_surface::CurveOnSurface;
 use crate::geometry::intersection::surface_surface::SurfaceSurfaceIntersection;
 use crate::geometry::nurbs_curve::NurbsCurve;
+use crate::geometry::same_place::windows_are_one;
+use crate::geometry::surface::SurfaceGeometry;
 use crate::geometry::{Point3, Vec3};
 use crate::tolerance::Tolerance;
-use popkern_math::PortableMath;
 
 /// Try to analytically intersect two planes.
 ///
@@ -42,36 +43,27 @@ pub(crate) fn try_plane_plane(
     // d = n1 × n2
     let d = normal1.cross(&normal2);
 
-    // Coincident: within the linear tolerance of each other over both
-    // parameter boxes. Decided by distance, not by the angle between
-    // the normals: planes 1e-4 rad apart through a common line sit
-    // 5e-4 apart across a face 10 wide, yet passed the angular
-    // tolerance (1e-4) as parallel and, sharing a point, as coincident:
-    // a wedge a ten-thousandth steep lost its cut along the top face
-    // and declined, and a millionth steep served EMPTY (PK-1137).
-    let gap_over =
-        |o: Point3, u: Vec3, v: Vec3, ur: (f64, f64), vr: (f64, f64), on: Point3, n: Vec3| {
-            [(ur.0, vr.0), (ur.0, vr.1), (ur.1, vr.0), (ur.1, vr.1)]
-                .iter()
-                .map(|&(a, b)| (o + u * a + v * b - on).dot(&n).abs())
-                .fold(0.0, f64::max)
-        };
-    let bounded = [u1_range, v1_range, u2_range, v2_range]
-        .iter()
-        .all(|r| r.0.is_finite() && r.1.is_finite());
-    let coincident = if bounded {
-        tolerance.within_linear(gap_over(
-            origin1, u_axis1, v_axis1, u1_range, v1_range, origin2, normal2,
-        )) && tolerance.within_linear(gap_over(
-            origin2, u_axis2, v_axis2, u2_range, v2_range, origin1, normal1,
-        ))
-    } else {
-        // Unbounded boxes: the old reading, parallel within the angular
-        // tolerance and one origin on the other plane.
-        let sin_tol = tolerance.angular().psin();
-        d.length_squared() < sin_tol * sin_tol
-            && tolerance.within_linear((origin2 - origin1).dot(&normal1).abs())
+    // One place is told by distance over the area, not by the angle between
+    // the normals: planes 1e-4 rad apart through a common line sit 5e-4
+    // apart across a face 10 wide, yet passed the angular tolerance as
+    // parallel (PK-1137).
+    let plane = |origin, normal, u_axis, v_axis| SurfaceGeometry::Plane {
+        origin,
+        normal,
+        u_axis,
+        v_axis,
     };
+    let coincident = windows_are_one(
+        (
+            &plane(origin1, normal1, u_axis1, v_axis1),
+            (u1_range, v1_range),
+        ),
+        (
+            &plane(origin2, normal2, u_axis2, v_axis2),
+            (u2_range, v2_range),
+        ),
+        tolerance.linear_reach(),
+    );
     if coincident {
         return Ok(vec![SurfaceSurfaceIntersection::CoincidentRegion {
             u1_range,

@@ -33,7 +33,10 @@ fn block(lo: (f64, f64, f64), hi: (f64, f64, f64), _tol: Tolerance) -> BRep {
 }
 
 fn options(non_manifold: NonManifoldPolicy) -> BoolOptions {
-    BoolOptions { non_manifold }
+    BoolOptions {
+        non_manifold,
+        ..BoolOptions::default()
+    }
 }
 
 /// The stepped block (volume 290) and the rod (radius 1, x from −4 to

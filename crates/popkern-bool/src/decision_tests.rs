@@ -11,6 +11,9 @@ use popkern_core::decision::{DecisionDetail, DecisionKind};
 use popkern_core::geometry::Point3;
 use popkern_core::topology::FaceHandle;
 
+#[path = "decision_same_place_tests.rs"]
+mod same_place_tests;
+
 fn error() -> BoolError {
     BoolError::ValidationFailed("open shell".into())
 }
@@ -24,6 +27,12 @@ fn contact(x: f64) -> NonManifoldContact {
 
 /// (record, the line the site wrote before).
 pub(super) fn cases() -> Vec<(BoolDecision, String)> {
+    let mut cases = operation_cases();
+    cases.extend(same_place_tests::cases());
+    cases
+}
+
+fn operation_cases() -> Vec<(BoolDecision, String)> {
     let e = error();
     let face = FaceHandle::default();
     let op = BoolOperation::Union;
@@ -92,18 +101,6 @@ pub(super) fn cases() -> Vec<(BoolDecision, String)> {
             format!(
                 "ContactCurveUnmarked {}",
                 EulerError::UnknownEdge(popkern_core::topology::EdgeHandle::default())
-            ),
-        ),
-        (
-            BoolDecision::TraceInSharedArea {
-                faces: Default::default(),
-                at: at.location,
-            },
-            format!(
-                "TraceInSharedArea faces {:?} {:?} at {:?}",
-                popkern_core::topology::FaceHandle::default(),
-                popkern_core::topology::FaceHandle::default(),
-                at.location
             ),
         ),
         (
@@ -468,31 +465,5 @@ pub(super) fn every_site() -> Vec<BoolDecision> {
     all
 }
 
-/// Sites that wrote no shadow line before render a line beginning with
-/// their site name.
-#[test]
-fn sites_new_to_the_shadow_file_lead_with_their_name() {
-    for r in sites_new_to_the_shadow_file() {
-        assert!(r.render().starts_with(r.site()), "{}", r.render());
-    }
-}
-
-/// The contact discovery's solve time is a measurement of the run: two
-/// runs that decided alike compare equal.
-#[test]
-fn a_solve_time_does_not_make_two_logs_differ() {
-    let at = |ms: f64| {
-        popkern_core::decision::record(|| {
-            popkern_core::decision::emit(BoolDecision::ContactDiscovery {
-                pairs: 4,
-                searched: 3,
-                contacts: 2,
-                kept: 1,
-                solve_ms: ms,
-            })
-        })
-        .1
-    };
-    assert_eq!(at(1.0), at(250.0));
-    assert_ne!(at(1.0).rendered(), at(250.0).rendered());
-}
+#[path = "decision_log_tests.rs"]
+mod log;

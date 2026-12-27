@@ -69,6 +69,7 @@ fn volume(b: &BRep) -> f64 {
 fn symmetric_difference_splits_into_the_two_differences() {
     let split = BoolOptions {
         non_manifold: NonManifoldPolicy::SplitToManifold,
+        ..BoolOptions::default()
     };
     let a = cube_at(0.0, 0.0, 0.0);
     let b = cube_at(0.5, 0.5, 0.5);

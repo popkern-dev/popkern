@@ -218,6 +218,34 @@ fn a_chain_grows_within_the_cap_and_declines_past_it() {
     }
 }
 
+/// A vertex its body stamped wider than the cap joins an exact one at the
+/// same place: its own ball is no growth. Past the cap beyond that ball it
+/// declines as any other.
+#[test]
+fn a_ball_wider_than_the_cap_is_no_growth() {
+    let c = cube();
+    let ctx = ResolutionContext {
+        operands: super::operands::Operands::two([&c, &c]),
+        records: &[],
+    };
+    let pair = |off: f64, radii: [f64; 2]| {
+        [0, 1].map(|k| {
+            let mut end = record_end(k, 0.0, false, Point3::new(off * k as f64, 0.0, 0.0));
+            (end.radius, end.zone) = (radii[k], radii[k]);
+            end
+        })
+    };
+    let (exact, loose) = (0.5 * TOL, 50.0 * TOL);
+    let one = resolve(&pair(0.0, [exact, loose]), &ctx, options(10.0 * TOL)).expect("one place");
+    assert_eq!(one.groups.len(), 1);
+    assert!((one.groups[0].tolerance - loose).abs() < 1e-12);
+    let far = resolve(&pair(70.0 * TOL, [loose, loose]), &ctx, options(10.0 * TOL));
+    assert!(
+        matches!(far, Err(ResolutionDecline::ToleranceGrowthExceeded { .. })),
+        "{far:?}"
+    );
+}
+
 /// The resolution of a real boolean's candidates does not depend on
 /// the order they arrive in: shuffled, re-sorted by key, the vertex
 /// table is the same.

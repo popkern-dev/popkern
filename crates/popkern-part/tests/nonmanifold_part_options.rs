@@ -15,6 +15,7 @@ fn cube() -> Part {
 
 const SPLIT: BoolOptions = BoolOptions {
     non_manifold: NonManifoldPolicy::SplitToManifold,
+    fit: popkern_bool::Fit::Resolution,
 };
 
 #[test]
@@ -44,6 +45,7 @@ fn edge_touching_parts_decline_then_split_on_request() {
             BoolOperation::Union,
             &BoolOptions {
                 non_manifold: NonManifoldPolicy::General,
+                ..BoolOptions::default()
             },
         )
         .expect("one general part");

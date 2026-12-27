@@ -13,7 +13,7 @@
 //! the pieces of a face parted at a pinch, whose boxes overlap).
 
 use crate::geometry::Point3;
-use crate::geometry::intersection::coincident_analytic::are_surfaces_coincident_analytic;
+use crate::geometry::same_place::carries_both;
 use crate::geometry::surface::SurfaceGeometry;
 use crate::tolerance::Tolerance;
 
@@ -25,7 +25,8 @@ pub(super) fn same_surface_domains_disjoint(
     (positions_i, positions_j): (&[Point3], &[Point3]),
     tolerance: &Tolerance,
 ) -> bool {
-    if !are_surfaces_coincident_analytic(geom_i, geom_j, tolerance) {
+    let points = [positions_i, positions_j].concat();
+    if !carries_both(geom_i, geom_j, &points, tolerance.linear_reach()) {
         return false;
     }
     let (pu, pv) = crate::geometry::chart::ChartDescriptor::evaluation_periods_of(geom_i);

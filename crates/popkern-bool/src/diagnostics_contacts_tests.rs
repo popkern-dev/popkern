@@ -20,6 +20,7 @@ fn an_inscribed_ball_touches_each_face_at_its_middle() {
         BoolOperation::Intersection,
         &cube(10.0, (0.0, 0.0, 0.0)),
         &ball,
+        crate::Fit::Resolution,
     )
     .expect("serves the ball");
     let mut at: Vec<Point3> = diag.contacts.iter().map(|c| c.location).collect();
@@ -49,6 +50,7 @@ fn crossing_cubes_touch_nowhere() {
         BoolOperation::Union,
         &cube(1.0, (0.0, 0.0, 0.0)),
         &cube(1.0, (0.5, 0.5, 0.5)),
+        crate::Fit::Resolution,
     )
     .expect("unites");
     assert!(diag.contacts.is_empty(), "{:?}", diag.contacts);

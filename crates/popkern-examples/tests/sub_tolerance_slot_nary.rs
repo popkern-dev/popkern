@@ -95,7 +95,8 @@ fn an_nary_selection_reports_each_gap_it_closes() {
                     any.err()
                 ));
             }
-            let selected = partition(&refs).and_then(|p| p.select(&SetExpr::Any, &options));
+            let selected =
+                partition(&refs).and_then(|p| p.select(&SetExpr::Any, options.non_manifold));
             let got = slots(&mut decisions);
             if selected.is_err() || got.len() != want {
                 problems.push(format!(

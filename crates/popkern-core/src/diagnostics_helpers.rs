@@ -6,7 +6,7 @@
 use crate::geometry::Point3;
 use crate::geometry::curve::CurveEval;
 use crate::geometry::nurbs_curve::NurbsCurve;
-use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
+use crate::geometry::surface::SurfaceGeometry;
 use crate::topology::{BRep, EdgeHandle, FaceHandle};
 
 use super::NurbsKind;
@@ -186,84 +186,6 @@ pub(super) fn aabb_overlap(a: &(Point3, Point3), b: &(Point3, Point3), margin: f
         || b.1.y + margin < a.0.y
         || a.1.z + margin < b.0.z
         || b.1.z + margin < a.0.z)
-}
-
-/// True when two surface-geometries are the same surface within
-/// tolerance. Analytic surfaces use parameter equality where available; bounded
-/// patch surfaces need sampled geometric coincidence so adjacent Gregory/NURBS
-/// sectors are not reported as duplicate faces merely because their AABBs touch.
-pub(super) fn surfaces_match(a: &SurfaceGeometry, b: &SurfaceGeometry, tol: f64) -> bool {
-    use SurfaceGeometry::*;
-    match (a, b) {
-        (
-            Plane {
-                origin: o1,
-                normal: n1,
-                ..
-            },
-            Plane {
-                origin: o2,
-                normal: n2,
-                ..
-            },
-        ) => {
-            let n_aligned = (n1.x * n2.x + n1.y * n2.y + n1.z * n2.z).abs();
-            let n_norm = (n1.x.powi(2) + n1.y.powi(2) + n1.z.powi(2)).sqrt()
-                * (n2.x.powi(2) + n2.y.powi(2) + n2.z.powi(2)).sqrt();
-            if (n_aligned - n_norm).abs() > tol {
-                return false;
-            }
-            let dx = o2.x - o1.x;
-            let dy = o2.y - o1.y;
-            let dz = o2.z - o1.z;
-            (dx * n1.x + dy * n1.y + dz * n1.z).abs() < tol
-        }
-        (
-            Cylinder {
-                origin: o1,
-                axis: a1,
-                radius: r1,
-            },
-            Cylinder {
-                origin: o2,
-                axis: a2,
-                radius: r2,
-            },
-        ) => {
-            (r1 - r2).abs() < tol
-                && o1.distance_to(o2) < tol
-                && (a1.x - a2.x).abs() < tol
-                && (a1.y - a2.y).abs() < tol
-                && (a1.z - a2.z).abs() < tol
-        }
-        _ if std::mem::discriminant(a) == std::mem::discriminant(b) => {
-            sampled_surfaces_coincident(a, b, tol)
-        }
-        _ => false,
-    }
-}
-
-fn sampled_surfaces_coincident(a: &SurfaceGeometry, b: &SurfaceGeometry, tol: f64) -> bool {
-    let ((a_u0, a_u1), (a_v0, a_v1)) = a.parameter_range();
-    let ((b_u0, b_u1), (b_v0, b_v1)) = b.parameter_range();
-    if ![a_u0, a_u1, a_v0, a_v1, b_u0, b_u1, b_v0, b_v1]
-        .iter()
-        .all(|value| value.is_finite())
-    {
-        return false;
-    }
-    for u_step in [0.0, 0.5, 1.0] {
-        for v_step in [0.0, 0.5, 1.0] {
-            let a_u = a_u0 + u_step * (a_u1 - a_u0);
-            let a_v = a_v0 + v_step * (a_v1 - a_v0);
-            let b_u = b_u0 + u_step * (b_u1 - b_u0);
-            let b_v = b_v0 + v_step * (b_v1 - b_v0);
-            if a.point_at(a_u, a_v).distance_to(&b.point_at(b_u, b_v)) > tol {
-                return false;
-            }
-        }
-    }
-    true
 }
 
 /// Validate a `NurbsCurve`'s knot/cp/weight invariants and finite-ness.

@@ -1,0 +1,16 @@
+# Functions that say whether two surfaces are one, other than
+# popkern_core::geometry::same_place, and why each stays
+# (tests/structural_same_place.rs).
+# <file under crates/> <function> <reason>
+popkern-bool/src/history_check.rs one_surface it checks what the builder said, so it must not share the builder's answer
+popkern-bool/src/postprocess/merge_rechart.rs same_chart it asks whether two charts run alike, not whether two places are one
+popkern-bool/src/postprocess/merge_rechart.rs faces_coincide it asks same_place, of simple surfaces of one kind
+popkern-core/src/geometry/edge_triple/levin/rational.rs surfaces_are_coincident it picks a formula, and asks about whole quadrics
+popkern-core/src/validation/self_intersection_same_surface.rs same_surface_domains_disjoint it asks same_place, then whether the two charts' boxes are apart
+popkern-core/src/validation/self_intersection_same_surface_pieces.rs same_surface_apart it puts the one above to two faces
+popkern-blend/src/apex_construction/exact_boundary_cap/commit_helpers.rs surface_matches_prepared_support a cap looks up the support it was prepared for; goes with the fillet rebuild (PK-1430)
+popkern-blend/src/apex_construction/exact_boundary_cap/commit_surface_equivalence.rs equivalent_surface the same look-up (PK-1430)
+popkern-blend/src/apex_construction/exact_boundary_cap/ribbon_surface_identity.rs equivalent_surface the same look-up (PK-1430)
+popkern-blend/src/apex_construction/repeated_apex_partition_cylinder_geometry.rs cylinder_surfaces_match a strip is found by the cylinder planned for it (PK-1430)
+popkern-blend/src/apex_construction/side_support_cell_solve_geometry.rs same_carrier two cells of one support (PK-1430)
+popkern-blend/src/construct/sliver_absorb_classifiers.rs surfaces_equal a strip's scrap joins the strip it came from (PK-1430)

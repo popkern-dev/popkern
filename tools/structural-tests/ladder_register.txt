@@ -150,3 +150,8 @@ task: PK-1432
 rungs: CloseCallRung crates/popkern-core/src/geometry/close_call.rs
 names: plain arithmetic; exact arithmetic; interval arithmetic
 tests: crates/popkern-core/src/geometry/close_call_tests.rs
+
+[same place]
+rungs: SamePlaceRung crates/popkern-core/src/geometry/same_place/mod.rs
+names: from the numbers; from a bound; by measuring
+tests: crates/popkern-core/src/geometry/same_place/same_place_tests.rs

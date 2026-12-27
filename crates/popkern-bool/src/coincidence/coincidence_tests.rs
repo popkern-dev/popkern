@@ -2,14 +2,14 @@
 
 use popkern_core::answer::Answer;
 use popkern_core::geometry::Vec3;
+use popkern_core::geometry::same_place::SamePlaceRung;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use crate::intersect::compute_face_aabbs;
-use crate::tolerance::BoolTolerance;
 
-use super::detect::detect_coincidences;
-use super::types::CoincidenceOrientation;
+use super::detect::{among, detect_coincidences};
+use super::types::{CoincidenceMap, CoincidenceOrientation};
 
 fn tol() -> Tolerance {
     Tolerance::default()
@@ -26,11 +26,10 @@ fn identical_cubes_have_face_overlaps() {
     let a = BRep::unit_cube().unwrap();
     let b = BRep::unit_cube().unwrap();
 
-    let bt = BoolTolerance::from(tol());
     let aabbs_a = compute_face_aabbs(&a);
     let aabbs_b = compute_face_aabbs(&b);
 
-    let map = detect_coincidences(&a, &b, &aabbs_a, &aabbs_b, &bt);
+    let map = detect_coincidences(&a, &b, &aabbs_a, &aabbs_b, &tol());
 
     // Two identical cubes: all 6 face pairs should be coincident
     assert!(
@@ -54,11 +53,10 @@ fn disjoint_cubes_have_no_coincidences() {
     let a = BRep::unit_cube().unwrap();
     let b = translate(BRep::unit_cube().unwrap(), Vec3::new(5.0, 0.0, 0.0));
 
-    let bt = BoolTolerance::from(tol());
     let aabbs_a = compute_face_aabbs(&a);
     let aabbs_b = compute_face_aabbs(&b);
 
-    let map = detect_coincidences(&a, &b, &aabbs_a, &aabbs_b, &bt);
+    let map = detect_coincidences(&a, &b, &aabbs_a, &aabbs_b, &tol());
 
     assert!(
         map.face_overlaps.is_empty(),
@@ -73,11 +71,10 @@ fn touching_cubes_have_one_face_overlap() {
     let a = BRep::unit_cube().unwrap();
     let b = translate(BRep::unit_cube().unwrap(), Vec3::new(1.0, 0.0, 0.0));
 
-    let bt = BoolTolerance::from(tol());
     let aabbs_a = compute_face_aabbs(&a);
     let aabbs_b = compute_face_aabbs(&b);
 
-    let map = detect_coincidences(&a, &b, &aabbs_a, &aabbs_b, &bt);
+    let map = detect_coincidences(&a, &b, &aabbs_a, &aabbs_b, &tol());
 
     // Should have at least 1 face overlap (the shared face at x=1)
     assert!(
@@ -97,101 +94,92 @@ fn touching_cubes_have_one_face_overlap() {
     );
 }
 
-#[test]
-fn vertex_merges_for_touching_cubes() {
+/// The map of two unit cubes, the second moved by `offset`.
+fn cubes(offset: Vec3) -> CoincidenceMap {
     let a = BRep::unit_cube().unwrap();
-    let b = translate(BRep::unit_cube().unwrap(), Vec3::new(1.0, 0.0, 0.0));
-
-    let bt = BoolTolerance::from(tol());
-    let aabbs_a = compute_face_aabbs(&a);
-    let aabbs_b = compute_face_aabbs(&b);
-
-    let map = detect_coincidences(&a, &b, &aabbs_a, &aabbs_b, &bt);
-
-    // 4 vertices at x=1 on A should merge with 4 vertices at x=0 on B
-    assert!(
-        map.vertex_merges.len() >= 4,
-        "expected >= 4 vertex merges, got {}",
-        map.vertex_merges.len()
-    );
+    let b = translate(BRep::unit_cube().unwrap(), offset);
+    let (boxes_a, boxes_b) = (compute_face_aabbs(&a), compute_face_aabbs(&b));
+    detect_coincidences(&a, &b, &boxes_a, &boxes_b, &tol())
 }
 
 #[test]
-fn vertex_merge_at_exact_snap_threshold_is_deterministic() {
-    // Two cubes translated
-    // by exactly `snap * 0.5` in X should NOT merge any vertices
-    // (half the snap distance is well inside the tolerance).
-    // Before the hardening a naive f64 compare at the edge of the
-    // margin could produce different results on different ABI /
-    // compiler combinations.
-    let base_tol = tol();
-    let bt = BoolTolerance::from(base_tol);
-    let half_snap = bt.snap * 0.5;
-
-    let a = BRep::unit_cube().unwrap();
-    let b = translate(BRep::unit_cube().unwrap(), Vec3::new(half_snap, 0.0, 0.0));
-    let aabbs_a = compute_face_aabbs(&a);
-    let aabbs_b = compute_face_aabbs(&b);
-    let map = detect_coincidences(&a, &b, &aabbs_a, &aabbs_b, &bt);
-
-    // Half-snap displacement: every (va, vb) pair has
-    // dist² = (half_snap)² = snap² / 4 < snap². So EVERY pair
-    // with sufficiently close other-axis alignment merges.
-    // For a unit cube at (0..1) and its translate, the 8 corner
-    // pairs at the same (y, z) coords should merge — 8 merges.
-    assert_eq!(
-        map.vertex_merges.len(),
-        8,
-        "half-snap translation should merge 8 corner pairs, got {}",
-        map.vertex_merges.len()
-    );
+fn faces_within_the_resolution_are_one_place_and_past_it_two() {
+    let r = tol().linear();
+    // Beside each other, `gap` between them: the faces across it, and the
+    // four pairs of sides that run on.
+    let count = |gap: f64| cubes(Vec3::new(1.0 + gap, 0.0, 0.0)).face_overlaps.len();
+    assert_eq!(count(0.9 * r), 5);
+    assert_eq!(count(3.0 * r), 0);
+    // One inside the other but for a skin: the skin's faces are apart.
+    let skin = |gap: f64| cubes(Vec3::new(gap, 0.0, 0.0)).face_overlaps.len();
+    assert_eq!(skin(0.9 * r), 6);
+    assert_eq!(skin(3.0 * r), 4);
+    let map = cubes(Vec3::new(1.0 + 0.5 * r, 0.0, 0.0));
+    let across = map
+        .face_overlaps
+        .iter()
+        .find(|o| o.orientation == Answer::Known(CoincidenceOrientation::Opposite))
+        .unwrap();
+    assert!((across.gap - 0.5 * r).abs() < 0.1 * r, "{:e}", across.gap);
+    assert_eq!(across.found, SamePlaceRung::Numbers);
 }
 
 #[test]
-fn vertex_merge_just_beyond_snap_is_deterministic() {
-    // Pin the other edge: 2× the snap distance must NOT merge any
-    // vertex. The old naive path could report spurious merges when
-    // the f64 subtraction produced a dist² marginally below snap²
-    // due to rounding.
-    let base_tol = tol();
-    let bt = BoolTolerance::from(base_tol);
-    let beyond_snap = bt.snap * 2.0;
-
-    let a = BRep::unit_cube().unwrap();
-    let b = translate(BRep::unit_cube().unwrap(), Vec3::new(beyond_snap, 0.0, 0.0));
-    let aabbs_a = compute_face_aabbs(&a);
-    let aabbs_b = compute_face_aabbs(&b);
-    let map = detect_coincidences(&a, &b, &aabbs_a, &aabbs_b, &bt);
-    assert_eq!(
-        map.vertex_merges.len(),
-        0,
-        "2×snap translation must NOT produce any vertex merges, got {}",
-        map.vertex_merges.len()
-    );
-}
-
-#[test]
-fn coincidence_map_lookup() {
-    let mut map = super::types::CoincidenceMap::default();
-    assert!(map.is_empty());
-    assert_eq!(map.total(), 0);
-
-    let fa = popkern_core::topology::FaceHandle::default();
-    let fb = popkern_core::topology::FaceHandle::default();
-
-    map.face_overlaps.push(super::types::FaceOverlap {
-        face_a: fa,
-        face_b: fb,
-        orientation: Answer::Known(CoincidenceOrientation::Same),
-        full_overlap: true,
-        overlap_center: popkern_core::geometry::Point3::new(0.0, 0.0, 0.0),
-    });
-
+fn a_map_answers_for_its_pairs_only() {
+    let map = cubes(Vec3::new(1.0, 0.0, 0.0));
+    let o = map.face_overlaps[0].clone();
     assert!(!map.is_empty());
-    assert_eq!(map.total(), 1);
+    assert!(map.holds(o.face_a, o.face_b));
+    assert!(!CoincidenceMap::default().holds(o.face_a, o.face_b));
+}
 
-    let orient = map.face_orientation(fa, fb);
-    assert_eq!(orient, Some(Answer::Known(CoincidenceOrientation::Same)));
+/// Plates one above another, each 0.8 of the resolution off the last and
+/// sharing the far side of their tops; which pairs are one place, as their
+/// places in `heights`.
+fn stack(order: &[usize]) -> Vec<(usize, usize)> {
+    let step = 0.8 * tol().linear();
+    let plates: Vec<BRep> = order
+        .iter()
+        .map(|&k| {
+            translate(
+                BRep::unit_cube().unwrap(),
+                Vec3::new(0.1 * k as f64, 0.1 * k as f64, step * k as f64),
+            )
+        })
+        .collect();
+    let boxes: Vec<_> = plates.iter().map(compute_face_aabbs).collect();
+    let bodies: Vec<_> = plates
+        .iter()
+        .zip(&boxes)
+        .map(|(b, x)| (b, &x[..]))
+        .collect();
+    let mut maps = among(&bodies, &tol()).into_iter();
+    let mut out = Vec::new();
+    for x in 0..order.len() {
+        for y in x + 1..order.len() {
+            if !maps.next().unwrap().is_empty() {
+                out.push((order[x].min(order[y]), order[x].max(order[y])));
+            }
+        }
+    }
+    out.sort_unstable();
+    out
+}
+
+#[test]
+fn a_row_of_faces_groups_the_same_way_in_every_order() {
+    // Three have the middle one for leader: two pairs, the outer two apart.
+    assert_eq!(stack(&[0, 1, 2]), vec![(0, 1), (1, 2)]);
+    let first = stack(&[0, 1, 2, 3, 4]);
+    assert!(first.len() < 4, "a row of five is not one place: {first:?}");
+    for order in [
+        [4, 3, 2, 1, 0],
+        [2, 0, 4, 1, 3],
+        [1, 4, 0, 3, 2],
+        [3, 1, 4, 2, 0],
+    ] {
+        assert_eq!(stack(&order), first, "{order:?}");
+    }
 }
 
 /// The half of a ball of radius 5 above z = 0, turned by `turn`.
@@ -222,7 +210,6 @@ fn half_balls_of_one_sphere_are_same_oriented_on_it() {
     use popkern_core::geometry::SurfaceGeometry;
     use popkern_core::geometry::{Point3, Transform3};
     let a = half_ball(&Transform3::identity());
-    let bt = BoolTolerance::from(tol());
     let aabbs_a = compute_face_aabbs(&a);
     let o = Point3::new(0.0, 0.0, 0.0);
     for (axis, angle) in [
@@ -233,7 +220,7 @@ fn half_balls_of_one_sphere_are_same_oriented_on_it() {
     ] {
         let b = half_ball(&Transform3::rotation_around_axis(o, axis, angle).unwrap());
         let aabbs_b = compute_face_aabbs(&b);
-        let map = detect_coincidences(&a, &b, &aabbs_a, &aabbs_b, &bt);
+        let map = detect_coincidences(&a, &b, &aabbs_a, &aabbs_b, &tol());
         let sphere = |brep: &BRep, f| {
             matches!(
                 brep.faces[f].surface.as_ref().map(|s| &s.geometry),
@@ -277,9 +264,8 @@ fn a_half_ball_and_its_hollow_are_opposite_on_the_sphere() {
     let slab = BRep::polygon_frustum(&rect(0.0), &rect(10.0)).unwrap();
     let ball = BRep::sphere(5.0).unwrap();
     let b = crate::boolean(crate::BoolOperation::Subtraction, slab, ball).unwrap();
-    let bt = BoolTolerance::from(tol());
     let (aabbs_a, aabbs_b) = (compute_face_aabbs(&a), compute_face_aabbs(&b));
-    let map = detect_coincidences(&a, &b, &aabbs_a, &aabbs_b, &bt);
+    let map = detect_coincidences(&a, &b, &aabbs_a, &aabbs_b, &tol());
     let sphere = |brep: &BRep, f| {
         matches!(
             brep.faces[f].surface.as_ref().map(|s| &s.geometry),

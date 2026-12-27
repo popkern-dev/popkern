@@ -47,6 +47,7 @@ fn united(delta: f64, turn: f64) -> (Result<BRep, BoolError>, Transform3) {
     let fused = popkern_bool::boolean(BoolOperation::Union, ball, rod).expect("ball and rod");
     let options = BoolOptions {
         non_manifold: NonManifoldPolicy::Decline,
+        ..BoolOptions::default()
     };
     let (cube, fused) = (
         cube.transform(&spin).expect("turn"),
@@ -130,6 +131,7 @@ fn united_poles_on_z(delta: f64, seam: f64) -> Result<BRep, BoolError> {
     let fused = popkern_bool::boolean(BoolOperation::Union, ball, rod).expect("ball and rod");
     let options = BoolOptions {
         non_manifold: NonManifoldPolicy::Decline,
+        ..BoolOptions::default()
     };
     boolean_with_options(BoolOperation::Union, cube, fused, &options)
 }

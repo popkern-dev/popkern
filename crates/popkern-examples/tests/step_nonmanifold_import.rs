@@ -145,6 +145,7 @@ fn a_boolean_bridges_an_imported_contact() {
         &SetExpr::Any,
         &BoolOptions {
             non_manifold: NonManifoldPolicy::General,
+            ..BoolOptions::default()
         },
     )
     .expect("union");
