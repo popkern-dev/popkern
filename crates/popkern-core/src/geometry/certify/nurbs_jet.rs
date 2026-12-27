@@ -10,6 +10,7 @@
 use super::CertifyDecline;
 use super::bernstein::{self, Coef};
 use super::interval_vec::IntervalVec3;
+use super::span_find::{span_holding, spans_meeting};
 use super::surface_jet::{JET_ORDERS, MAX_JET_ORDER, SurfaceJet, jet_slot, jet_slots};
 use crate::geometry::nurbs_surface::NurbsSurface;
 use popkern_math::hash::FastHashMap as HashMap;
@@ -223,21 +224,8 @@ impl NurbsJetSource {
         if !u.is_finite() || !v.is_finite() {
             return Err(CertifyDecline::NonFinite);
         }
-        let touching = |knots: &[f64], degree: usize, num: usize, x: Interval| -> Vec<usize> {
-            let spans: Vec<usize> = (degree..num).filter(|&k| knots[k] < knots[k + 1]).collect();
-            let (first, last) = (spans.first().copied(), spans.last().copied());
-            spans
-                .iter()
-                .copied()
-                .filter(|&k| {
-                    let lo_ok = x.hi() >= knots[k] || Some(k) == first;
-                    let hi_ok = x.lo() <= knots[k + 1] || Some(k) == last;
-                    lo_ok && hi_ok
-                })
-                .collect()
-        };
-        let su = touching(&self.knots_u, self.degree.0, self.num.0, u);
-        let sv = touching(&self.knots_v, self.degree.1, self.num.1, v);
+        let su = spans_meeting(self.degree.0, &self.knots_u, self.num.0, u);
+        let sv = spans_meeting(self.degree.1, &self.knots_v, self.num.1, v);
         Ok(su
             .iter()
             .flat_map(|&a| sv.iter().map(move |&b| (a, b)))
@@ -370,27 +358,7 @@ fn span_of(knots: &[f64], degree: usize, num: usize, x: Interval) -> Result<usiz
     if !x.is_finite() {
         return Err(CertifyDecline::NonFinite);
     }
-    let spans: Vec<usize> = (degree..num).filter(|&k| knots[k] < knots[k + 1]).collect();
-    let Some(&last) = spans.last() else {
-        return Err(CertifyDecline::MalformedNurbs);
-    };
-    let locate = |t: f64| {
-        spans
-            .iter()
-            .copied()
-            .find(|&k| t < knots[k + 1])
-            .unwrap_or(last)
-    };
-    let (a, b) = (locate(x.lo()), locate(x.hi()));
-    if a == b {
-        return Ok(a);
-    }
-    // x.hi sitting exactly on the knot that closes x.lo's span belongs
-    // to x.lo's span (closed span).
-    if x.hi() == knots[a + 1] {
-        return Ok(a);
-    }
-    Err(CertifyDecline::SpanStraddle)
+    Ok(span_holding(degree, knots, num, x)?)
 }
 
 /// Euclidean partials from homogeneous ones by the Leibniz quotient:

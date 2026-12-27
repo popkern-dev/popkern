@@ -6,6 +6,7 @@
 use super::bernstein::{self, Coef};
 use super::interval_vec::IntervalVec2;
 use super::pcurve_affine::AffinePolyline;
+use super::span_find::{span_holding, spans_meeting};
 use super::taylor::{SEAM_TAYLOR_ORDER, Taylor};
 use super::{CertifyDecline, UnsupportedGeometry};
 use crate::geometry::nurbs_curve::NurbsCurve;
@@ -197,7 +198,7 @@ impl PcurveJetSource {
                 degree,
                 knots,
                 homogeneous,
-            } => nurbs_spans_touching(*degree, knots, homogeneous.len(), t)
+            } => spans_meeting(*degree, knots, homogeneous.len(), t)
                 .into_iter()
                 .map(Some)
                 .collect(),
@@ -412,35 +413,8 @@ fn nurbs_jet(
     t: Interval,
 ) -> Result<[IntervalVec2; PCURVE_JET_TERMS], CertifyDecline> {
     let n = homogeneous.len();
-    let spans: Vec<usize> = (degree..n).filter(|&k| knots[k] < knots[k + 1]).collect();
-    let last = *spans.last().ok_or(CertifyDecline::MalformedNurbs)?;
-    let locate = |x: f64| {
-        spans
-            .iter()
-            .copied()
-            .find(|&k| x < knots[k + 1])
-            .unwrap_or(last)
-    };
-    let (a, b) = (locate(t.lo()), locate(t.hi()));
-    let span = if a == b || t.hi() == knots[a + 1] {
-        a
-    } else {
-        return Err(CertifyDecline::SpanStraddle);
-    };
+    let span = span_holding(degree, knots, n, t)?;
     nurbs_jet_in_span(degree, knots, homogeneous, t, span)
-}
-
-/// The NURBS pcurve's knot spans whose closed intervals meet `t`.
-fn nurbs_spans_touching(degree: usize, knots: &[f64], n: usize, t: Interval) -> Vec<usize> {
-    let spans: Vec<usize> = (degree..n).filter(|&k| knots[k] < knots[k + 1]).collect();
-    let (first, last) = (spans.first().copied(), spans.last().copied());
-    spans
-        .iter()
-        .copied()
-        .filter(|&k| {
-            (t.hi() >= knots[k] || Some(k) == first) && (t.lo() <= knots[k + 1] || Some(k) == last)
-        })
-        .collect()
 }
 
 /// Jet of span `span`'s polynomial over `t`, extended beyond the span

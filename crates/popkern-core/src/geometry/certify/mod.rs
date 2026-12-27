@@ -23,6 +23,7 @@ mod seam_interval;
 pub mod seam_projection;
 mod seam_refine;
 pub mod seam_state;
+mod span_find;
 pub mod surface_jet;
 pub mod taylor;
 
