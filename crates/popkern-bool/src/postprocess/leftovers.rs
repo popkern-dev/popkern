@@ -7,8 +7,8 @@
 //! the repairs are gone; one that turns up again is recorded here, and is a
 //! fault of whatever made it.
 
-use popkern_core::geometry::chart::ChartDescriptor;
 use popkern_core::geometry::curve::CurveEval;
+use popkern_core::geometry::surface::SurfaceEval;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, Edge, EdgeHandle};
 
@@ -23,16 +23,15 @@ pub(crate) fn record_leftovers(body: &BRep, tolerance: &Tolerance, region: &Serv
         let edges = body.edges.iter().filter(|(e, _)| touched(e));
         edges.filter(|(_, d)| bounds_nothing(d)).count()
     };
-    let slits = count(&|d| is_slit(body, d));
+    let slits = count(&|d| is_slit(body, d, tolerance.linear_reach()));
     let points = count(&|d| is_point(body, d, tolerance.linear()));
     crate::complex_shadow::result_repaired("slit_left", slits);
     crate::complex_shadow::result_repaired("point_loop_left", points);
 }
 
 /// Whether both sides of `edge` lie on one face, in one place of its chart.
-/// A seam's lie a period apart, and an outline of a whole closed surface is
-/// made of its seams.
-fn is_slit(body: &BRep, edge: &Edge) -> bool {
+/// An outline of a whole closed surface is made of its seams.
+fn is_slit(body: &BRep, edge: &Edge, reach: f64) -> bool {
     let side = |h| {
         let d = body.half_edges.get(h)?;
         Some((d.loop_, d.pcurve.as_ref()?, d.mate()?))
@@ -54,10 +53,12 @@ fn is_slit(body: &BRep, edge: &Edge) -> bool {
         let (t0, t1) = c.parameter_range();
         c.point_at(0.5 * (t0 + t1))
     };
+    // A seam's sides stand a turn apart, and half way between them is the
+    // far side of the surface.
     let (p, q) = (middle(there), middle(back));
-    let (round_u, round_v) = ChartDescriptor::evaluation_periods_of(&surface.geometry);
-    let here = |d: f64, period: Option<f64>| period.is_none_or(|p| d.abs() < 0.25 * p);
-    here(p.x - q.x, round_u) && here(p.y - q.y, round_v) && !bounds_whole_chart(body, face, ring)
+    let on = |u: f64, v: f64| surface.geometry.point_at(u, v);
+    let between = on(0.5 * (p.x + q.x), 0.5 * (p.y + q.y));
+    between.distance_to(&on(p.x, p.y)) <= reach && !bounds_whole_chart(body, face, ring)
 }
 
 /// Whether `edge` starts and ends at one vertex and its curve never leaves
