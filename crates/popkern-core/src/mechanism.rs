@@ -50,7 +50,7 @@ pub enum Mechanism {
     /// classifiers on one cut selects it.
     ComplexPrimary,
     /// Plane × torus and coaxial × torus pairs intersect in closed form
-    /// (`geometry/intersection/surface_surface_fastpath.rs`). Off, they
+    /// (`geometry/intersection/surface_surface_table.rs`). Off, they
     /// march: a test measuring the arms against marching selects it.
     AnalyticTorusIntersection,
     /// In builds with debug assertions, a journal mark keeps the body's

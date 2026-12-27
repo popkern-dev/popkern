@@ -9,15 +9,16 @@ mod circle_of_revolution;
 #[cfg(test)]
 mod circle_records_tests;
 pub(crate) mod cone_cone_apex;
+mod cone_cone_coaxial;
 pub mod contact_classify;
 pub mod contact_discovery;
 pub mod contact_trace;
+pub mod crossing_between;
 pub(crate) mod cylinder_cone;
 pub(crate) mod cylinder_cylinder;
-mod cylinder_cylinder_singular;
 pub(crate) mod cylinder_sphere;
-mod cylinder_sphere_pierce;
-mod cylinder_sphere_singular;
+#[cfg(test)]
+mod cylinder_sphere_pierce_tests;
 pub mod degeneracy;
 pub(crate) mod iso_level_plane;
 mod line_circle;
@@ -32,6 +33,9 @@ mod newton;
 mod nurbs_nurbs;
 mod nurbs_nurbs_span_tree;
 mod overlap;
+#[cfg(test)]
+#[path = "pair_oracle_tests.rs"]
+mod pair_oracle;
 mod plane_circle;
 pub(crate) mod plane_cone;
 pub(crate) mod plane_cylinder;
@@ -40,13 +44,14 @@ mod plane_cylinder_pcurve;
 pub(crate) mod plane_plane;
 pub(crate) mod plane_sphere;
 pub(crate) mod plane_torus;
-mod plane_torus_spiric;
-mod plane_torus_spiric_frame;
+#[cfg(test)]
+mod plane_torus_spiric_crossing_tests;
+#[cfg(test)]
+mod plane_torus_spiric_tests;
 pub(crate) mod radial_level_curve;
 mod radial_separation;
 mod rational_bezier;
 pub(crate) mod revolved_nurbs;
-mod ruling_pierce;
 pub(crate) mod sphere_cone;
 pub(crate) mod sphere_sphere;
 pub mod starting_points;
@@ -63,6 +68,7 @@ mod surface_surface_seam_dip;
 mod surface_surface_seam_split;
 mod surface_surface_through;
 pub mod surface_surface_typed;
+pub(crate) mod swept_roots;
 pub(crate) mod torus_coaxial;
 pub mod touch_ring;
 

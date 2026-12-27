@@ -182,11 +182,24 @@ fn a_lens_wedge_under_the_tolerance_leaves_no_pinch_at_the_touch() {
 /// at the edge was read along its bisector alone
 /// (`operation_tangent_pinch.rs`), and the general policy lost the crossing
 /// where three fits rounded off the corner its two passes make: the
-/// section's (`plane_torus_spiric_frame.rs`), and the clip's as it moved
+/// section's, and the clip's as it moved
 /// their ends on to the edge (`clip_reauthor::reauthor_moved_end`).
 #[test]
 fn a_crossing_beside_a_boxs_edge_is_kept() {
     passes(
         r#"{"cell":{"a":"P","b":"T","config":"V"},"seed":1,"index":10111191,"variant_a":0,"variant_b":0,"b_scale":1.0,"place_b":[[-0.9900245335780324,0.14015329601531012,-0.014438716343370211,0.4694535559024012],[0.08393444097972493,0.504365637919706,-0.8594011362008251,0.5864326564526695],[-0.11316550945858249,-0.8520401146083987,-0.5110980439867547,0.43465414673680136],[0.0,0.0,0.0,1.0]],"scene":[[-0.00041706152759357856,-0.00042826852360803593,0.0008016518907156048,0.002290528112648156],[0.00090664464007822,-0.00013424005657774668,0.000399968878573619,-0.0017346319320928048],[-0.00006368028595056519,0.0008936250214136781,0.00044427372450400195,-0.0012459504752063086],[0.0,0.0,0.0,1.0]],"scale":0.001,"offset":-0.5,"rung":{"offset":-0.5,"scale":0.001,"steer_a":"Free","steer_b":"Free"},"aligned":false,"shift":0.0,"contact":[0.0012863105070074524,-0.0016812679844732923,-0.0008239739425861997],"curve":[],"curve_closed":false,"third":null}"#,
+    );
+}
+
+/// Failed until PK-1428 (generated corpus YT-V 18165): a rod crossing a ring
+/// at their touch, 1e-3 from the edge between two of the ring's patches. One
+/// of the four arms was drawn 1.2e-3 along itself to that edge, as a curve's
+/// end is where a clip cut it a little off the edge; it cut the ring's patch
+/// and not the rod (`ff_junction_refine`: an end at a tangent place is the
+/// curve's own).
+#[test]
+fn a_rod_crossing_a_ring_beside_its_patches_edge_closes() {
+    passes(
+        r#"{"cell":{"a":"Y","b":"T","config":"V"},"seed":1,"index":18165,"variant_a":0,"variant_b":0,"b_scale":1.0,"place_b":[[0.871606143966304,0.0029401182370297515,-0.49019800642693667,-1.4459105272337553],[0.41997508714230114,0.511276549589601,0.7498114536465609,-0.5001533415803322],[0.2528312796708653,-0.8594112202807831,0.44439700547538374,-1.2958991061549778],[0.0,0.0,0.0,1.0]],"scene":[[-0.03811588489859023,-0.3815302513761489,-0.923570163335331,0.07839542103376251],[0.25805476006007805,0.8891334560666182,-0.3779542804538222,0.7521569614889234],[0.9653781228765923,-0.2527377387488533,0.0645655890036124,-0.4840617855477758],[0.0,0.0,0.0,1.0]],"scale":1.0,"offset":0.0,"rung":{"offset":0.0,"scale":1.0,"steer_a":"Free","steer_b":{"Seam":0.001}},"aligned":true,"shift":0.0,"contact":[1.0220520955590557,0.9258895721146684,-1.3219099010934903],"curve":[],"curve_closed":false,"third":null}"#,
     );
 }

@@ -8,17 +8,21 @@ mod marching_linalg;
 pub mod marching_newton;
 use marching_helpers::{
     arrival_alignment, bounded_window, closing_sample, distance_over_step, exits_window,
-    find_tangent_march_direction, has_gone_round, principal_branch_seed, recover_singular_normal,
+    has_gone_round, principal_branch_seed,
 };
 
 pub(crate) use marching_newton::march_project;
 pub use marching_newton::{BoundaryPin, refine_boundary_crossing};
 
+use crate::geometry::Point3;
 use crate::geometry::curve_account::CurveStop;
 use crate::geometry::intersection::adaptive_step::curve_curvature;
+#[cfg(test)]
 use crate::geometry::intersection::degeneracy::DegeneracyHandler;
 use crate::geometry::intersection::surface_surface_consumed::consumed_reach;
-use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
+use crate::geometry::intersection::surface_surface_typed::SurfaceWindow;
+#[cfg(test)]
+use crate::geometry::surface::SurfaceGeometry;
 use crate::tolerance::Tolerance;
 
 #[path = "marching_types.rs"]
@@ -31,6 +35,14 @@ mod marching_crossing;
 #[path = "marching_crossing_contact.rs"]
 mod marching_crossing_contact;
 use marching_crossing_contact::normals_sine;
+#[path = "marching_direction.rs"]
+mod marching_direction;
+#[path = "marching_rules.rs"]
+pub(crate) mod marching_rules;
+#[path = "marching_touch.rs"]
+mod marching_touch;
+use marching_direction::{Ahead, BLIND, OVER_A_ROW, STEPS_ACROSS_FACES, faces_size};
+use marching_rules::{Holds, Rules, Until};
 #[path = "marching_crossing_departures.rs"]
 mod marching_crossing_departures;
 #[path = "marching_crossing_ring.rs"]
@@ -43,7 +55,7 @@ pub(crate) use marching_rebranch::march_periods;
 pub(crate) use marching_rebranch::rebranch_sample_pub;
 #[path = "marching_span.rs"]
 pub(crate) mod marching_span;
-use marching_span::{Heading, first_step, heading, step_across_windows};
+use marching_span::{Heading, first_step, step_across_windows};
 #[path = "marching_step.rs"]
 mod marching_step;
 
@@ -53,9 +65,8 @@ pub(crate) mod marching_settle;
 pub(crate) mod marching_space;
 use marching_step::{Stepper, on_windows};
 
-/// March in one direction along the intersection curve: its samples,
-/// and how it ended (`MarchEnd`); `refine` brings each step onto the
-/// curve (`marching_newton::settled`).
+/// [`follow`] along a crossing, until it closes.
+#[cfg(test)]
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn march_one_direction(
     surface1: &SurfaceGeometry,
@@ -69,33 +80,60 @@ pub(crate) fn march_one_direction(
     tolerance: &Tolerance,
     handler: &dyn DegeneracyHandler,
 ) -> (Vec<MarchSample>, MarchEnd) {
+    follow(
+        (surface1, (u1_range, v1_range)),
+        (surface2, (u2_range, v2_range)),
+        (start, direction_sign),
+        tolerance,
+        &Rules::crossing(handler),
+    )
+}
+
+/// Follow a curve of the two surfaces one way from `start`: its samples, and
+/// how it ended (`MarchEnd`). The one marcher; what its curve holds to and
+/// where it ends are the caller's `rules`.
+pub(crate) fn follow(
+    (surface1, (u1_range, v1_range)): SurfaceWindow<'_>,
+    (surface2, (u2_range, v2_range)): SurfaceWindow<'_>,
+    (start, direction_sign): (&MarchSample, f64),
+    tolerance: &Tolerance,
+    rules: &Rules<'_>,
+) -> (Vec<MarchSample>, MarchEnd) {
     // Every ending names itself; a trace this long is no curve.
     let max_steps = 100_000;
-    let epsilon = tolerance.solver();
-    // Chart normals are lengths squared (fixed-resolution.md S2).
-    let tuned = crate::tuned_scale();
     let linear = tolerance.linear();
     let surfaces = (surface1, surface2);
     let windows = [u1_range, v1_range, u2_range, v2_range];
     let periods = march_periods(surface1, surface2);
     let [(period_u1, period_v1), (period_u2, period_v2)] = periods;
     let axes = [period_u1, period_v1, period_u2, period_v2];
+    // Steps are lengths of the faces followed over: no step is longer than a
+    // part of them, and one taken blind, where the surfaces say no way, is
+    // a small part.
+    let faces = faces_size(
+        (surface1, (u1_range, v1_range)),
+        (surface2, (u2_range, v2_range)),
+    )
+    .min(rules.until.farthest(&start.point));
+    let (widest, blind) = (faces / STEPS_ACROSS_FACES, faces * BLIND);
     let mut stepper = Stepper {
         surfaces,
+        holds: rules.holds,
         windows,
         bounded: std::array::from_fn(|k| bounded_window(windows[k], axes[k])),
         periods,
         tolerance,
         sign: direction_sign,
+        over_row: faces * OVER_A_ROW,
         phantoms: 0,
         phantom_cache: Vec::new(),
     };
     // A step is as long as the smooth curve through the samples allows
     // (`marching_span`), the first as the curve's bend at the start says.
-    let mut facing = heading(surfaces, start, direction_sign);
+    let mut facing = rules.holds.heading(surfaces, start, (direction_sign, None));
     let across = |h: &Heading| {
         let most = step_across_windows(h, windows);
-        if most.is_finite() { most } else { 1e6 * linear }
+        most.min(widest)
     };
     let mut step_size = facing
         .and_then(|h| {
@@ -105,9 +143,13 @@ pub(crate) fn march_one_direction(
             )?;
             Some(first_step(bend, linear, across(&h)))
         })
-        .unwrap_or(50.0 * linear);
+        .unwrap_or(blind);
     // A trace passing its start this near has closed on it.
-    let closing = consumed_reach(10.0 * linear, surfaces, start, tolerance);
+    let closing = match rules.holds {
+        Holds::Crossing => consumed_reach(10.0 * linear, surfaces, start, tolerance),
+        // Solved to rounding however flat the touch.
+        Holds::Touching { .. } => 10.0 * linear,
+    };
 
     let mut samples = vec![start.clone()];
     let mut termination = MarchEnd::Stopped(CurveStop::StepBudget); // breaks overwrite
@@ -129,98 +171,34 @@ pub(crate) fn march_one_direction(
     'march: for _ in 0..max_steps {
         let current = &samples[samples.len() - 1];
 
-        // Compute surface normals at current parameters.
-        let mut n1 = surface1.normal_at(current.u1, current.v1);
-        let mut n2 = surface2.normal_at(current.u2, current.v2);
-
-        // Check singularity: degenerate normal on surface 1.
-        if n1.length() < epsilon * tuned {
-            if handler.on_singularity(&current.point) {
-                termination = MarchEnd::Stopped(CurveStop::NoNormal);
+        let ahead = Ahead {
+            surfaces,
+            rules,
+            tolerance,
+            sign: direction_sign,
+            blind,
+        };
+        let (t_normalized, taken) = match ahead.direction(current, facing, step_size) {
+            Ok(found) => found,
+            Err(stop) => {
+                termination = MarchEnd::Stopped(stop);
                 break;
-            }
-            // Handler returned false (robust): estimate near the
-            // singularity, walking forward with a halving step.
-            match recover_singular_normal(surface1, current.u1, current.v1, step_size, tolerance) {
-                Some((estimated, reduced)) => {
-                    n1 = estimated;
-                    step_size = reduced;
-                }
-                None => {
-                    termination = MarchEnd::Stopped(CurveStop::NoNormal);
-                    break;
-                }
-            }
-        }
-
-        // Check singularity: degenerate normal on surface 2.
-        if n2.length() < epsilon * tuned {
-            if handler.on_singularity(&current.point) {
-                termination = MarchEnd::Stopped(CurveStop::NoNormal);
-                break;
-            }
-            match recover_singular_normal(surface2, current.u2, current.v2, step_size, tolerance) {
-                Some((estimated, reduced)) => {
-                    n2 = estimated;
-                    step_size = reduced;
-                }
-                None => {
-                    termination = MarchEnd::Stopped(CurveStop::NoNormal);
-                    break;
-                }
-            }
-        }
-
-        // Tangent direction = N1 x N2.
-        let t_raw = n1.cross(&n2);
-        let t_len = t_raw.length();
-
-        // Tangent where the normals' angle has a near-zero sine. Chart
-        // normals carry the charts' speeds: at a thousandth scale the
-        // bare |N1 x N2| read 3e-13 at a 0.17 crossing and the march
-        // stalled at the tolerance step (SW-E 765).
-        let t_normalized = if t_len < epsilon * n1.length() * n2.length() {
-            let angle = n1.angle_to(&n2);
-            if handler.on_tangent_during_march(&current.point, angle) {
-                termination = MarchEnd::Stopped(CurveStop::NoDirection);
-                break;
-            }
-            // Handler returned false (robust): use perturbation-based
-            // direction, in steps of the tolerance.
-            step_size = linear;
-            match find_tangent_march_direction(
-                surface1,
-                current.u1,
-                current.v1,
-                surface2,
-                current.u2,
-                current.v2,
-                &current.point,
-                tolerance,
-            ) {
-                Some(dir) => dir * direction_sign,
-                None => {
-                    termination = MarchEnd::Stopped(CurveStop::NoDirection);
-                    break;
-                }
-            }
-        } else {
-            // By its own length, which the test above holds from zero.
-            match crate::resolution::normalized_at(t_raw, 4) {
-                Some(t) => t * direction_sign,
-                None => {
-                    termination = MarchEnd::Stopped(CurveStop::NoDirection);
-                    break;
-                }
             }
         };
+        step_size = taken;
 
         // The step, shorter until the curve laid over it holds.
         let Some(step) = stepper.take((current, facing), &t_normalized, step_size) else {
-            // Newton gives out at a tangent crossing: the trace ends there.
-            termination = match crossing.rescue(&mut samples, t_normalized, 0.25 * step_size) {
-                true => MarchEnd::Node,
-                false => MarchEnd::Stopped(CurveStop::NoStepSolves),
+            termination = match rules.holds {
+                Holds::Touching { .. } => MarchEnd::Stopped(CurveStop::Parted),
+                // Newton gives out at a tangent crossing: the trace ends
+                // there.
+                Holds::Crossing
+                    if crossing.rescue(&mut samples, t_normalized, 0.25 * step_size) =>
+                {
+                    MarchEnd::Node
+                }
+                Holds::Crossing => MarchEnd::Stopped(CurveStop::NoStepSolves),
             };
             if termination != MarchEnd::Node {
                 trace_march_exhaustion(surface1, surface2, samples.last());
@@ -229,22 +207,38 @@ pub(crate) fn march_one_direction(
         };
         let length = step.length;
         let mut sample = step.sample;
-        // Where the trace passes nearest its start, along the curve laid
-        // over the step.
-        let to_start = distance_over_step(
-            surfaces,
-            (current, facing),
-            (&step.reached, step.heading),
-            &start.point,
-        );
+        // Where the trace passes nearest its start, and the place it is to
+        // end at, along the curve laid over the step.
+        let passes = |p: &Point3| {
+            let (from, to) = ((current, facing), (&step.reached, step.heading));
+            distance_over_step(surfaces, from, to, p)
+        };
+        let to_start = passes(&start.point);
+        let arrived = match rules.until {
+            Until::Round => false,
+            Until::At { place, within } => passes(&place) <= closing.max(within),
+        };
 
         // Wrap periodic parameters before the domain check, closed NURBS
         // charts too (their seam bounds only the chart;
         // `geometry::chart_periods`).
         let by_surface = [(u1_range, v1_range), (u2_range, v2_range)];
-        sample = on_windows(surfaces, by_surface, periods, sample, linear);
-        facing = heading(surfaces, &sample, direction_sign);
-        step_size = facing.map_or(50.0 * linear, |h| step.next.min(across(&h)));
+        sample = on_windows(surfaces, by_surface, periods, sample, (rules.holds, linear));
+        let onward = step.heading.map(|h| h.along);
+        let way = (direction_sign, onward.as_ref());
+        facing = rules.holds.heading(surfaces, &sample, way);
+        step_size = facing.map_or(blind, |h| step.next.min(across(&h)));
+        if let (Until::At { place, .. }, true) = (rules.until, arrived) {
+            let along = facing.map_or(t_normalized, |h| h.along);
+            let there = rules
+                .holds
+                .solve(surfaces, &sample, (&place, &along), tolerance);
+            samples.push(there.unwrap_or(sample));
+            return ended(samples, MarchEnd::Arrived);
+        }
+        if rules.until.is_lost(&start.point, &sample.point) {
+            return ended(samples, MarchEnd::Left);
+        }
 
         // Check domain bounds on every axis the window bounds: non-periodic
         // axes and sub-period windows of periodic ones (see `exits_window`).
@@ -281,7 +275,9 @@ pub(crate) fn march_one_direction(
             || to_start <= closing && has_gone_round(&samples, sample.point, closing);
         if round && alignment > 0.0 && samples.len() > 1 {
             samples.push(closing_sample(start, &sample, windows, axes));
-            if crossing.closes_at_crossing(&mut samples, 0.25 * length) {
+            if rules.holds == Holds::Crossing
+                && crossing.closes_at_crossing(&mut samples, 0.25 * length)
+            {
                 termination = MarchEnd::Node;
                 break 'march;
             }
@@ -318,8 +314,14 @@ pub(crate) fn march_one_direction(
             samples.push(sample);
             return ended(samples, MarchEnd::Stopped(CurveStop::NoProgress));
         }
-        if let Some(end) = crossing.push(&mut samples, sample, t_normalized, 0.25 * length) {
-            return ended(samples, end);
+        match rules.holds {
+            Holds::Touching { .. } => samples.push(sample),
+            Holds::Crossing => {
+                let met = crossing.push(&mut samples, sample, t_normalized, 0.25 * length);
+                if let Some(end) = met {
+                    return ended(samples, end);
+                }
+            }
         }
     }
     ended(samples, termination)
@@ -335,7 +337,7 @@ fn ended(samples: Vec<MarchSample>, end: MarchEnd) -> (Vec<MarchSample>, MarchEn
 mod marching_bidirectional;
 #[cfg(test)]
 pub(crate) use marching_bidirectional::march;
-pub(crate) use marching_bidirectional::march_both_ways;
+pub(crate) use marching_bidirectional::{march_both_ways, seed_on_curve};
 use marching_bidirectional::{trace_march_exhaustion, trace_march_exit, trace_march_termination};
 
 #[cfg(test)]

@@ -142,6 +142,38 @@ pub(super) fn gap_bridged<'r>(
     })
 }
 
+/// Whether one of `others` ends at `p`.
+pub(super) fn meets_an_end<'r>(
+    p: &Point3,
+    mut others: impl Iterator<Item = &'r IntersectionRecord>,
+    tolerance: &Tolerance,
+) -> bool {
+    others.any(|o| {
+        [false, true]
+            .into_iter()
+            .any(|end| tolerance.within_linear(endpoint_of(o, end).distance_to(p)))
+    })
+}
+
+/// Where two ends a little way apart become one, each given with whether it
+/// already meets another record's end. An end that does stays: moving it
+/// would open that joint. Two that do are two places, `None`; two that do
+/// not meet half way. A cylinder crossing a ball at a touch 1e-5 from the
+/// ball's pole leaves a piece 1.2e-5 long between the touch and the ball's
+/// seam, and the arms at the two ends of it were drawn together half way,
+/// off the piece and off the other two arms (generated corpus YS-V 20183).
+pub(super) fn weld_place(
+    (first, first_met): (Point3, bool),
+    (second, second_met): (Point3, bool),
+) -> Option<Point3> {
+    match (first_met, second_met) {
+        (true, true) => None,
+        (true, false) => Some(first),
+        (false, true) => Some(second),
+        (false, false) => Some(first + (second - first) * 0.5),
+    }
+}
+
 /// True when the closure gap of `record` lies on a boundary of either
 /// face: its chart midpoint, put on the surface, within the trim
 /// test's boundary band (ten tolerances, measured in space) of the

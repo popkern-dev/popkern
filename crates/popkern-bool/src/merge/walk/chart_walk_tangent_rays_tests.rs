@@ -26,21 +26,25 @@ fn rays_tied_on_a_tangent_are_ordered_where_they_separate() {
         Ray {
             slots: vec![0],
             angle: 0.001,
+            in_space: 0.001,
             run: arc(1.0),
         },
         Ray {
             slots: vec![1],
             angle: 0.002,
+            in_space: 0.002,
             run: arc(0.0),
         },
         Ray {
             slots: vec![2],
             angle: 0.0015,
+            in_space: 0.0015,
             run: arc(-1.0),
         },
         Ray {
             slots: vec![3],
             angle: 3.0,
+            in_space: 3.0,
             run: vec![(0.0, 0.0), (-1.0, 0.0)],
         },
     ];

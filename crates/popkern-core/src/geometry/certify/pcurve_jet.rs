@@ -3,9 +3,10 @@
 //! pcurve kind, replicating the kernel's evaluator
 //! (`Pcurve::point_at`).
 
-use super::bernstein::{self, Coef};
+use super::bernstein::Coef;
 use super::interval_vec::IntervalVec2;
 use super::pcurve_affine::AffinePolyline;
+use super::span_find::{span_holding, spans_meeting};
 use super::taylor::{SEAM_TAYLOR_ORDER, Taylor};
 use super::{CertifyDecline, UnsupportedGeometry};
 use crate::geometry::nurbs_curve::NurbsCurve;
@@ -45,6 +46,10 @@ pub struct PcurveJetSource {
     kind: Kind,
     t_range: (f64, f64),
 }
+
+#[path = "pcurve_span.rs"]
+mod span;
+pub use span::CurveSpan;
 
 #[derive(Debug, Clone)]
 enum Kind {
@@ -197,7 +202,7 @@ impl PcurveJetSource {
                 degree,
                 knots,
                 homogeneous,
-            } => nurbs_spans_touching(*degree, knots, homogeneous.len(), t)
+            } => spans_meeting(*degree, knots, homogeneous.len(), t)
                 .into_iter()
                 .map(Some)
                 .collect(),
@@ -217,6 +222,22 @@ impl PcurveJetSource {
         Some((inside(knots[span]), inside(knots[span + 1])))
     }
 
+    /// One NURBS span, prepared for many readings; `None` for the kinds with
+    /// one smooth branch.
+    pub fn span(&self, span: Option<usize>) -> Option<CurveSpan> {
+        match (&self.kind, span) {
+            (
+                Kind::Nurbs {
+                    degree,
+                    knots,
+                    homogeneous,
+                },
+                Some(span),
+            ) => Some(CurveSpan::new(*degree, knots, homogeneous, span)),
+            _ => None,
+        }
+    }
+
     /// Jet over `t` of one NURBS span's (extended) polynomial, or of
     /// the analytic pcurve.
     pub fn jet_in(&self, t: Interval, span: Option<usize>) -> Result<PcurveJet, CertifyDecline> {
@@ -228,16 +249,7 @@ impl PcurveJetSource {
                     homogeneous,
                 },
                 Some(span),
-            ) => {
-                let jet = PcurveJet {
-                    d: nurbs_jet_in_span(*degree, knots, homogeneous, t, span)?,
-                };
-                if jet.is_finite() {
-                    Ok(jet)
-                } else {
-                    Err(CertifyDecline::NonFinite)
-                }
-            }
+            ) => CurveSpan::new(*degree, knots, homogeneous, span).jet(t),
             _ => self.jet(t),
         }
     }
@@ -412,79 +424,6 @@ fn nurbs_jet(
     t: Interval,
 ) -> Result<[IntervalVec2; PCURVE_JET_TERMS], CertifyDecline> {
     let n = homogeneous.len();
-    let spans: Vec<usize> = (degree..n).filter(|&k| knots[k] < knots[k + 1]).collect();
-    let last = *spans.last().ok_or(CertifyDecline::MalformedNurbs)?;
-    let locate = |x: f64| {
-        spans
-            .iter()
-            .copied()
-            .find(|&k| x < knots[k + 1])
-            .unwrap_or(last)
-    };
-    let (a, b) = (locate(t.lo()), locate(t.hi()));
-    let span = if a == b || t.hi() == knots[a + 1] {
-        a
-    } else {
-        return Err(CertifyDecline::SpanStraddle);
-    };
-    nurbs_jet_in_span(degree, knots, homogeneous, t, span)
-}
-
-/// The NURBS pcurve's knot spans whose closed intervals meet `t`.
-fn nurbs_spans_touching(degree: usize, knots: &[f64], n: usize, t: Interval) -> Vec<usize> {
-    let spans: Vec<usize> = (degree..n).filter(|&k| knots[k] < knots[k + 1]).collect();
-    let (first, last) = (spans.first().copied(), spans.last().copied());
-    spans
-        .iter()
-        .copied()
-        .filter(|&k| {
-            (t.hi() >= knots[k] || Some(k) == first) && (t.lo() <= knots[k + 1] || Some(k) == last)
-        })
-        .collect()
-}
-
-/// Jet of span `span`'s polynomial over `t`, extended beyond the span
-/// where `t` leaves it.
-fn nurbs_jet_in_span(
-    degree: usize,
-    knots: &[f64],
-    homogeneous: &[Coef<3>],
-    t: Interval,
-    span: usize,
-) -> Result<[IntervalVec2; PCURVE_JET_TERMS], CertifyDecline> {
-    let ctrl = &homogeneous[span - degree..=span];
-    let width = pt(knots[span + 1]) - pt(knots[span]);
-    let (lo, hi) = (
-        bernstein::local_param(t.lo(), knots[span], knots[span + 1]),
-        bernstein::local_param(t.hi(), knots[span], knots[span + 1]),
-    );
-    // Homogeneous derivative hulls h[k] = dᵏ(wu, wv, w)/dtᵏ.
-    let mut net = bernstein::bspline_span_to_bernstein(degree, knots, span, ctrl);
-    let mut h = [[pt(0.0); 3]; PCURVE_JET_TERMS];
-    for slot in h.iter_mut() {
-        if net.is_empty() {
-            break;
-        }
-        *slot = bernstein::hull(&bernstein::restrict(&net, lo, hi));
-        net = bernstein::derivative_net(&net, width);
-    }
-    let w = h[0][2];
-    if w.contains_zero() {
-        return Err(CertifyDecline::DenominatorContainsZero);
-    }
-    // Leibniz: C⁽ᵏ⁾ = (A⁽ᵏ⁾ − Σ_{j≥1} C(k,j) w⁽ʲ⁾ C⁽ᵏ⁻ʲ⁾) / w.
-    let binom = |n: usize, k: usize| -> f64 {
-        (0..k).fold(1.0, |acc, m| acc * (n - m) as f64 / (m + 1) as f64)
-    };
-    let mut c = [[pt(0.0); 2]; PCURVE_JET_TERMS];
-    for k in 0..PCURVE_JET_TERMS {
-        for axis in 0..2 {
-            let mut acc = h[k][axis];
-            for j in 1..=k {
-                acc = acc - (h[j][2] * c[k - j][axis]).scale(binom(k, j));
-            }
-            c[k][axis] = acc.div(w);
-        }
-    }
-    Ok(c.map(|[u, v]| IntervalVec2::new(u, v)))
+    let span = span_holding(degree, knots, n, t)?;
+    Ok(CurveSpan::new(degree, knots, homogeneous, span).jet(t)?.d)
 }

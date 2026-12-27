@@ -24,3 +24,17 @@ fn two_close_crossing_circles_both_survive() {
     let circles = ix.records.iter().filter(|r| r.curve.is_closed).count();
     assert_eq!(circles, 2, "{} records", ix.records.len());
 }
+
+/// An end that already meets another keeps its place, and two that do are two
+/// places.
+#[test]
+fn a_met_end_is_not_drawn_away() {
+    use super::gap::weld_place;
+    use popkern_core::geometry::Point3;
+    let (p, q) = (Point3::new(0.0, 0.0, 0.0), Point3::new(1.2e-5, 0.0, 0.0));
+    let at = |place: Option<Point3>| place.map(|w| w.x);
+    assert_eq!(at(weld_place((p, true), (q, true))), None);
+    assert_eq!(at(weld_place((p, true), (q, false))), Some(0.0));
+    assert_eq!(at(weld_place((p, false), (q, true))), Some(1.2e-5));
+    assert_eq!(at(weld_place((p, false), (q, false))), Some(0.6e-5));
+}

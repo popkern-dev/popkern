@@ -116,6 +116,17 @@ impl SurfaceContactKind {
         }
     }
 
+    /// Whether the surfaces are tangent along a curve through the point.
+    pub fn is_tangent_curve(&self) -> bool {
+        match self {
+            Self::TangentCurve { .. } => true,
+            Self::TangentPoint { .. }
+            | Self::CrossingPoint { .. }
+            | Self::Coincident
+            | Self::Undecided { .. } => false,
+        }
+    }
+
     /// Whether the surfaces meet in the one point there.
     pub(crate) fn is_touch(&self) -> bool {
         match self {

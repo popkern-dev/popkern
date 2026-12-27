@@ -2,13 +2,26 @@
 //! opened from the tangency within the tolerance either way, crosses
 //! itself there: its loops meet at the point halfway to the tangency.
 
+use super::pair_oracle::met;
 use crate::geometry::curve::CurveEval;
-use crate::geometry::intersection::plane_torus::try_plane_torus;
 use crate::geometry::intersection::surface_surface::SurfaceSurfaceIntersection;
 use crate::geometry::surface::SurfaceGeometry;
 use crate::geometry::{Point3, Vec3};
 use crate::tolerance::Tolerance;
 use std::f64::consts::TAU;
+
+/// What the table answers for a plane and a ring.
+fn try_plane_torus(
+    a: &SurfaceGeometry,
+    ua: (f64, f64),
+    va: (f64, f64),
+    b: &SurfaceGeometry,
+    ub: (f64, f64),
+    vb: (f64, f64),
+    tolerance: &Tolerance,
+) -> Option<Vec<SurfaceSurfaceIntersection>> {
+    Some(met((a, (ua, va)), (b, (ub, vb)), tolerance))
+}
 
 fn torus_residual(p: &Point3) -> f64 {
     let rho = (p.x * p.x + p.y * p.y).sqrt();

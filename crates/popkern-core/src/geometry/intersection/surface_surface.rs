@@ -7,7 +7,9 @@ mod surface_surface_tangential;
 mod surface_surface_fitting;
 #[cfg(test)]
 pub(crate) use surface_surface_fitting::{Followed, fit_marched_trace};
-pub(crate) use surface_surface_fitting::{distinct_samples, fit_march_samples};
+pub(crate) use surface_surface_fitting::{
+    curve_through_samples, distinct_samples, fit_march_samples,
+};
 #[path = "surface_surface_implicit_seed.rs"]
 mod surface_surface_implicit_seed;
 #[path = "surface_surface_overlap_seed.rs"]
@@ -54,9 +56,14 @@ pub fn intersect_surfaces(
         tolerance,
         &RobustDegeneracyHandler,
     )
+    .map(|found| found.proved((surface1, surface2), tolerance))
 }
 
 /// Intersect two surfaces with a custom degeneracy handler.
+///
+/// The curves followed are not proved to lie on the surfaces, as
+/// [`intersect_surfaces`] proves them: a body's check asks here only where
+/// two faces meet.
 ///
 /// The `ssi` trace topic logs one line per call: the surface types,
 /// windows, and what came back — the first stop when a boolean's
@@ -129,14 +136,14 @@ pub(crate) fn intersect_surfaces_with_seeds(
     trace_ssi(
         &result, surface1, surface2, u1_range, v1_range, u2_range, v2_range,
     );
-    result
+    result.map(|found| found.proved((surface1, surface2), tolerance))
 }
 
 #[path = "surface_surface_trace.rs"]
 mod surface_surface_trace;
 use surface_surface_trace::trace_ssi;
-#[path = "surface_surface_fastpath.rs"]
-mod surface_surface_fastpath;
+#[path = "surface_surface_table.rs"]
+pub(crate) mod surface_surface_table;
 
 #[allow(clippy::too_many_arguments)]
 fn intersect_surfaces_inner(
@@ -150,14 +157,32 @@ fn intersect_surfaces_inner(
     handler: &dyn DegeneracyHandler,
     (seed_points, loops): (&[Point3], &[MarchSample]),
 ) -> Result<SurfaceSurfaceIntersectionResult, CoreError> {
-    // Analytic fast paths (exact solvers + coincidence detection);
-    // `None` falls through to the marching solver.
-    if let Some(result) = surface_surface_fastpath::try_analytic_pair(
-        surface1, u1_range, v1_range, surface2, u2_range, v2_range, tolerance,
-    )? {
-        return Ok(result.placed((surface1, surface2), tolerance));
-    }
+    let windows = (
+        (surface1, (u1_range, v1_range)),
+        (surface2, (u2_range, v2_range)),
+    );
+    let march = || {
+        march_from_seeds(
+            windows.0,
+            windows.1,
+            tolerance,
+            handler,
+            (seed_points, loops),
+        )
+    };
+    let found = surface_surface_table::by_the_table(windows.0, windows.1, tolerance, &march)?;
+    Ok(found.placed((surface1, surface2), tolerance))
+}
 
+/// Every curve followed from a starting point found on both surfaces, or
+/// one of the caller's.
+fn march_from_seeds(
+    (surface1, (u1_range, v1_range)): SurfaceWindow<'_>,
+    (surface2, (u2_range, v2_range)): SurfaceWindow<'_>,
+    tolerance: &Tolerance,
+    handler: &dyn DegeneracyHandler,
+    (seed_points, loops): (&[Point3], &[MarchSample]),
+) -> Result<SurfaceSurfaceIntersectionResult, CoreError> {
     let mut results = Vec::new();
 
     // 1. Find starting points
@@ -220,7 +245,7 @@ fn intersect_surfaces_inner(
     );
 
     // 2. Two windows that are one place were answered before any seed
-    // (`try_analytic_pair`), so a tangent-classified seed is accounted for
+    // (the table's `OnePlace`), so a tangent-classified seed is accounted for
     // by nothing. The tangent gate (|cos| within the
     // angular tolerance of 1) sits far above the march's own tangency
     // epsilon, so grazing CROSSINGS — fillet strip×cap contact — land
@@ -290,8 +315,7 @@ fn intersect_surfaces_inner(
     )?;
     Ok(SurfaceSurfaceIntersectionResult {
         intersections: results,
-    }
-    .placed((surface1, surface2), tolerance))
+    })
 }
 
 #[cfg(test)]
@@ -305,3 +329,7 @@ mod degenerate_tests;
 #[cfg(test)]
 #[path = "surface_surface_many_curves_tests.rs"]
 mod many_curves_tests;
+
+#[cfg(test)]
+#[path = "near_touch_tests.rs"]
+mod near_touch_tests;

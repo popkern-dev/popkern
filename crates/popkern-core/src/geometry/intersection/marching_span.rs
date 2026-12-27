@@ -14,6 +14,8 @@
 //! this one the middle lies off both.
 
 use super::marching_linalg::solve_4x4;
+use super::marching_rules::Holds;
+use super::marching_touch::on_touch;
 use super::{MarchSample, normals_sine};
 use crate::geometry::chart::Axis;
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
@@ -155,6 +157,8 @@ pub(super) fn step_across_windows(at: &Heading, windows: [(f64, f64); 4]) -> f64
 /// one branch.
 pub(crate) struct Span<'a> {
     pub(crate) surfaces: (&'a SurfaceGeometry, &'a SurfaceGeometry),
+    /// The equations its curve holds to.
+    pub(crate) holds: Holds,
     pub(crate) from: (&'a MarchSample, Heading),
     pub(crate) to: (&'a MarchSample, Heading),
 }
@@ -199,6 +203,10 @@ impl Span<'_> {
     /// there is one Newton step away. `None` where that step is singular.
     pub(crate) fn strays(&self) -> Option<f64> {
         let (a, b) = (self.from.0, self.to.0);
+        match self.holds {
+            Holds::Crossing => {}
+            Holds::Touching { reach } => return self.strays_from_touch(reach),
+        }
         let MarchSample {
             u1,
             v1,
@@ -220,6 +228,28 @@ impl Span<'_> {
         let d = solve_4x4(j, [gap.x, gap.y, gap.z, (p1 - p).dot(&along)])?;
         let on = p1 - (su1 * d[0] + sv1 * d[1]);
         let off = [p, p1, p2].map(|q| q.distance_to(&on));
+        Some(off[0].max(off[1]).max(off[2]))
+    }
+
+    /// [`Self::strays`] for a curve the surfaces touch along, each side
+    /// against its own surface's point of it.
+    fn strays_from_touch(&self, reach: f64) -> Option<f64> {
+        let middle = self.middle();
+        let along = (self.to.0.point - self.from.0.point).normalized()?;
+        let linear = crate::resolution::linear();
+        let on = on_touch(
+            self.surfaces,
+            &middle,
+            (&middle.point, &along),
+            (linear, reach + middle.point.distance_to(&self.from.0.point)),
+        )?;
+        let (s1, s2) = self.surfaces;
+        let second = s2.point_at(on.u2, on.v2);
+        let off = [
+            middle.point.distance_to(&on.point),
+            s1.point_at(middle.u1, middle.v1).distance_to(&on.point),
+            s2.point_at(middle.u2, middle.v2).distance_to(&second),
+        ];
         Some(off[0].max(off[1]).max(off[2]))
     }
 

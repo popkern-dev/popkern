@@ -330,6 +330,57 @@ fn surface_point_jets_match_the_kernel_evaluators() {
     }
 }
 
+/// A box read from its middle holds every place in it, and a small one is as
+/// tight as the box cut out of its patch.
+#[test]
+fn a_box_read_from_its_middle_holds_its_points_as_tightly() {
+    let mut rng = Rng(7);
+    let mut read = 0;
+    for (surface, ur, vr) in test_surfaces() {
+        let mut source = SurfaceJetSource::new(&surface).unwrap_or_else(|e| panic!("{e}"));
+        for trial in 0..30 {
+            let width = [1e-2, 1e-4, 1e-7][trial % 3];
+            let (u0, v0) = (rng.range(ur.0, ur.1 - width), rng.range(vr.0, vr.1 - width));
+            let (u, v) = (
+                Interval::spanning(u0, u0 + width),
+                Interval::spanning(v0, v0 + width),
+            );
+            let spans = source.spans_touching(u, v).expect("in the domain");
+            let &[span] = spans.as_slice() else { continue };
+            let Some(near) = source.jet_near(u, v, span, 4).expect("a jet") else {
+                continue;
+            };
+            read += 1;
+            let cut = source.jet_in_to(u, v, span, 4).expect("a jet");
+            for &(a, b) in &surface_jet::JET_ORDERS[..surface_jet::jet_slots(4)] {
+                let (n, c) = (near.partial(a, b), cut.partial(a, b));
+                for k in 0..=4 {
+                    let at = |x: f64| Interval::point(x + width * k as f64 / 4.0);
+                    let point = source.jet_in_to(at(u0), at(v0), span, 4).expect("a jet");
+                    let p = point.partial(a, b);
+                    for (o, i) in [(n.x, p.x), (n.y, p.y), (n.z, p.z)] {
+                        assert!(
+                            o.lo() <= i.hi() && i.lo() <= o.hi(),
+                            "({a},{b}) {o:?} {i:?}"
+                        );
+                    }
+                }
+                for (n, c) in [(n.x, c.x), (n.y, c.y), (n.z, c.z)] {
+                    let scale = 1e-9 * (1.0 + c.mag());
+                    assert!(
+                        width > 1e-3 || n.width() <= 2.0 * c.width() + scale,
+                        "{} ({a},{b}) {width}: {} for {}",
+                        surface.kind_name(),
+                        n.width(),
+                        c.width()
+                    );
+                }
+            }
+        }
+    }
+    assert!(read > 30, "{read} boxes read");
+}
+
 #[test]
 fn surface_box_jets_contain_dense_point_jets() {
     let mut rng = Rng(99);

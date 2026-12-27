@@ -108,12 +108,11 @@ pub(crate) struct FaceChartSubdivision {
     /// The chart axes are swapped: a v-wrapped u-bounded band walked as
     /// a u-closed wall (PK-922, `chart_period_axes`).
     pub transposed: bool,
-    /// Per half-edge, the periodic coordinate's span of the linear reach
-    /// at the run's start and end (the reach over the chart's speed
-    /// there, under a quarter period; none within the reach of a pole):
-    /// the slack a seam's border placement allows where the chart is
-    /// stretched (PK-1185).
+    /// Per half-edge, the linear reach's span in the periodic coordinate
+    /// at the run's two ends (`chart_seam_reach`, PK-1185).
     pub period_reach: BTreeMap<usize, (f64, f64)>,
+    /// The chart's metric at each node a run starts at (`chart_metric`).
+    pub metrics: BTreeMap<usize, super::chart_singular_nodes::chart_metric::ChartMetric>,
     /// Substrate diagnostics.
     pub report: ChartSubdivisionReport,
 }
@@ -663,6 +662,7 @@ fn build_face_subdivision_inner(
     }
 
     balance_and_duplicates(&mut sub, u_period);
+    sub.metrics = super::chart_singular_nodes::chart_metric::at_nodes(&sub, surface);
     // Fold the calibrated σ into the pole rotation directions (σ can
     // change during the periodic anchoring's shoelace calibration).
     let sigma = sub.sigma;

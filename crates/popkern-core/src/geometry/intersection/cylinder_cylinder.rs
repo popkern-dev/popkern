@@ -1,53 +1,23 @@
-//! Analytic cylinder×cylinder intersection.
+//! Two cylinders with one direction: the lines they share.
 //!
-//! The marching solver fragments the everyday cross-drill class
-//! (perpendicular bore through a cylinder wall) into overlapping
-//! partial traces and can miss whole branches (measured: the
-//! cross-drilled boss produced 20 raw records consolidating to 7
-//! overlapping pieces of ONE pierce loop, the second loop absent).
-//! This path constructs the curve exactly: every intersection point
-//! lies on a ruling of the smaller cylinder, and each ruling meets
-//! the other cylinder in the roots of a plain quadratic. Sweeping the
-//! ruling angle θ over one period yields the complete branch
-//! structure by construction — two disjoint loops when the quadratic
-//! stays positive (full pierce), tangent-joined loops per
-//! positive-discriminant interval otherwise.
+//! Every other pair is met by running the lines of one through the other
+//! (`swept_roots`).
 
 use popkern_math::PortableMath;
 use popkern_math::roots::circles_meet;
 use std::f64::consts::TAU;
 
-use super::cylinder_cylinder_singular::singular_crossings;
-use crate::error::CoreError;
 use crate::geometry::analytic_surfaces::orthonormal_basis;
-use crate::geometry::curve_account::{CurveAccount, CurveMethod, branch_ends};
+use crate::geometry::curve_account::{CurveAccount, CurveMethod};
 use crate::geometry::curve_on_surface::CurveOnSurface;
-use crate::geometry::intersection::marching::MarchSample;
-use crate::geometry::intersection::surface_surface::{
-    SurfaceSurfaceIntersection, fit_march_samples,
-};
+use crate::geometry::intersection::surface_surface::SurfaceSurfaceIntersection;
 use crate::geometry::nurbs_curve::NurbsCurve;
 use crate::geometry::surface::SurfaceGeometry;
 use crate::geometry::{Point3, Vec3};
 use crate::tolerance::Tolerance;
 
-/// Samples per full pierce loop to start from. The samples are EXACT
-/// surface points; the cubic fit through them carries interpolation
-/// error O(h⁴), which is measured and densified to tolerance.
-const LOOP_SAMPLES: usize = 512;
-
-/// Densest per-turn sampling the fit-to-tolerance loop tries.
-const MAX_LOOP_SAMPLES: usize = 16_384;
-
-/// Fitted curves must lie on both cylinders within this fraction of
-/// the linear tolerance (node-on-curve tests downstream compare at
-/// the tolerance itself).
-const FIT_BUDGET: f64 = 0.1;
-
-/// Try the analytic cylinder×cylinder path. Returns `None` only for
-/// non-cylinder pairs and for near-coincident parallel pairs (the
-/// coincident detector owns those); parallel offset axes take the
-/// exact line arm below.
+/// The lines two cylinders with parallel axes share: none, or two. `None`
+/// where the axes stand at an angle, and where the two are one place.
 pub(crate) fn try_cylinder_cylinder(
     surface1: &SurfaceGeometry,
     v1_range: (f64, f64),
@@ -77,159 +47,7 @@ pub(crate) fn try_cylinder_cylinder(
             *o1, *a1, a1n, *r1, v1_range, *o2, *a2, a2n, *r2, v2_range, tolerance,
         );
     }
-    // Parameterize on the SMALLER cylinder (its rulings cross the
-    // larger transversally over the whole pierce); equal radii by their
-    // axes and origins, never by argument order: near a tangency each
-    // ruling places a crossing's double root within the tolerance of
-    // the other surface but up to 2e-3 from the other ruling's, and the
-    // two orders' records of one face pair met in slivers (YY-V).
-    let key = |o: &Point3, a: &Vec3| [a.x, a.y, a.z, o.x, o.y, o.z];
-    let second_first = r2.total_cmp(r1).then_with(|| {
-        let (k1, k2) = (key(o1, &a1n), key(o2, &a2n));
-        k2.iter()
-            .zip(k1.iter())
-            .map(|(x, y)| x.total_cmp(y))
-            .find(|c| c.is_ne())
-            .unwrap_or(std::cmp::Ordering::Equal)
-    });
-    let (so, sa, sr, to, ta, tr) = if second_first.is_lt() {
-        (*o2, a2n, *r2, *o1, a1n, *r1)
-    } else {
-        (*o1, a1n, *r1, *o2, a2n, *r2)
-    };
-    let (sp1, sp2) = orthonormal_basis(sa);
-
-    // Ruling direction is constant: precompute its component
-    // perpendicular to the target axis.
-    let d_dot_a = sa.dot(&ta);
-    let d_perp = sa - ta * d_dot_a;
-    let a_coef = d_perp.dot(&d_perp);
-    if a_coef < tolerance.angular() * tolerance.angular() {
-        return None; // effectively parallel
-    }
-
-    // Quadratic along the ruling at angle θ:
-    //   |dp_perp(θ) + t·d_perp|² = tr²
-    let quad = |theta: f64| -> (f64, f64, f64) {
-        let origin = so + sp1 * (sr * theta.pcos()) + sp2 * (sr * theta.psin());
-        let dp = origin - to;
-        let dp_perp = dp - ta * dp.dot(&ta);
-        let b = 2.0 * dp_perp.dot(&d_perp);
-        let c = dp_perp.dot(&dp_perp) - tr * tr;
-        (b * b - 4.0 * a_coef * c, b, c)
-    };
-    let point_at = |theta: f64, t: f64| -> Point3 {
-        so + sp1 * (sr * theta.pcos()) + sp2 * (sr * theta.psin()) + sa * t
-    };
-
-    // Scan the discriminant over one period.
-    let n = LOOP_SAMPLES;
-    let discs: Vec<f64> = (0..n).map(|i| quad(i as f64 / n as f64 * TAU).0).collect();
-    let all_negative = discs.iter().all(|&d| d <= 0.0);
-    let band = (a_coef * tolerance.linear()).powi(2);
-    let miss = super::cylinder_cylinder_singular::reach_band(a_coef, tr, tolerance.linear());
-    if all_negative && super::ruling_pierce::sub_sample_peaks(&quad, &discs, band).is_empty() {
-        return Some(Vec::new()); // no intersection (or grazing below resolution)
-    }
-
-    // Fit to tolerance: the samples are exact surface points, but the
-    // cubic through them is not — at millimetre scale a 512-sample
-    // r = 30 × r = 40 loop strayed 2.4e-6 from an exact seam crossing,
-    // past the 2e-6 node-on-curve test, the record was never split
-    // there and the face's chart walk tore (PK-728). Densify until the
-    // fitted curves lie on BOTH cylinders within `FIT_BUDGET` of the
-    // linear tolerance, measured against the implicit surfaces.
-    let crossings = singular_crossings(&quad, &discs, a_coef, miss);
-    let mut density = n;
-    loop {
-        let mut worst = 0.0_f64;
-        let (loops, open_branches) = super::ruling_pierce::ruling_loops(
-            &quad,
-            &discs,
-            a_coef,
-            &crossings,
-            density,
-            (band, miss),
-        );
-        // Chart parameters for a point on each cylinder, continuously
-        // unwrapped along the sample sequence.
-        let chart = |surface: &SurfaceGeometry, p: Point3, prev_u: Option<f64>| -> (f64, f64) {
-            let SurfaceGeometry::Cylinder { origin, axis, .. } = surface else {
-                return (0.0, 0.0);
-            };
-            let an = axis.normalized().unwrap_or(Vec3::new(0.0, 0.0, 1.0));
-            let (p1, p2) = orthonormal_basis(an);
-            let rel = p - *origin;
-            // point_at is origin + axis·v (raw axis): invert with the
-            // squared length so non-unit stored axes stay exact.
-            let v = rel.dot(axis) / axis.length_squared();
-            let mut u = rel.dot(&p2).patan2(rel.dot(&p1));
-            if let Some(pu) = prev_u {
-                while u - pu > std::f64::consts::PI {
-                    u -= TAU;
-                }
-                while pu - u > std::f64::consts::PI {
-                    u += TAU;
-                }
-            }
-            (u, v)
-        };
-
-        let pad1 = (v1_range.1 - v1_range.0).abs() * 0.5 + tolerance.linear();
-        let pad2 = (v2_range.1 - v2_range.0).abs() * 0.5 + tolerance.linear();
-        let mut results = Vec::new();
-        for pts in loops {
-            if pts.len() < 4 {
-                continue;
-            }
-            let mut samples: Vec<MarchSample> = Vec::with_capacity(pts.len());
-            let (mut u1_prev, mut u2_prev) = (None, None);
-            for &(theta, t) in &pts {
-                let p = point_at(theta, t);
-                let (u1, v1) = chart(surface1, p, u1_prev);
-                let (u2, v2) = chart(surface2, p, u2_prev);
-                u1_prev = Some(u1);
-                u2_prev = Some(u2);
-                samples.push(MarchSample {
-                    u1,
-                    v1,
-                    u2,
-                    v2,
-                    point: p,
-                });
-            }
-            // Skip loops entirely outside both requested v-windows (the
-            // caller's clip stage owns exact trimming; this only avoids
-            // fitting curves with no chance of surviving it).
-            let v1_hit = samples
-                .iter()
-                .any(|s| s.v1 > v1_range.0 - pad1 && s.v1 < v1_range.1 + pad1);
-            let v2_hit = samples
-                .iter()
-                .any(|s| s.v2 > v2_range.0 - pad2 && s.v2 < v2_range.1 + pad2);
-            if !v1_hit || !v2_hit {
-                continue;
-            }
-            let ends = branch_ends(!open_branches);
-            match fit_march_samples((surface1, surface2), &samples, (!open_branches, ends)) {
-                Ok(curve) => {
-                    worst = worst.max(super::ruling_pierce::fit_deviation(
-                        &curve,
-                        surface1,
-                        surface2,
-                        samples.len(),
-                    ));
-                    results.push(SurfaceSurfaceIntersection::Curve(Box::new(curve)));
-                }
-                Err(CoreError::PreconditionFailed(_)) => continue,
-                Err(_) => return None,
-            }
-        }
-        if worst <= FIT_BUDGET * tolerance.linear() || density >= MAX_LOOP_SAMPLES {
-            return Some(results);
-        }
-        density *= 2;
-    }
+    None
 }
 
 /// Parallel-axis cylinder×cylinder: the cross-section is a plain 2D

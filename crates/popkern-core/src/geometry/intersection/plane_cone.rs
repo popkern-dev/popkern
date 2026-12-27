@@ -4,15 +4,16 @@
 //! - **Circle** (plane perpendicular to cone axis)
 //! - **Ellipse** (plane oblique to axis, cutting a closed conic)
 //! - **Generator lines** (plane through the apex: `plane_cone_apex`)
-//! - **Empty** (plane misses the cone, or degenerate/hyperbola cases)
-//!
-//! Parabola and hyperbola cases return `None` from the top-level
-//! `try_plane_cone` so that the marching fallback is used.
+//! - **Parabola or hyperbola** (plane along a ruling or leaning past one:
+//!   `plane_cone_open`)
+//! - **Empty** (plane misses the cone)
 
 use popkern_math::PortableMath;
 use std::f64::consts::FRAC_1_SQRT_2;
 
+use crate::answer::Answer;
 use crate::geometry::analytic_surfaces::orthonormal_basis;
+use crate::geometry::close_call::{ConicKind, conic_kind};
 use crate::geometry::curve_account::{CurveAccount, CurveMethod};
 use crate::geometry::curve_on_surface::CurveOnSurface;
 use crate::geometry::intersection::surface_surface::SurfaceSurfaceIntersection;
@@ -25,7 +26,7 @@ use crate::tolerance::Tolerance;
 ///
 /// Returns `Some(intersections)` when the surface pair is a plane and a
 /// cone (in either order), or `None` for other surface combinations or
-/// degenerate/non-elliptic cases that should fall through to marching.
+/// where the cone's chart takes no pcurve of the cut.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn try_plane_cone(
     surface1: &SurfaceGeometry,
@@ -140,7 +141,15 @@ fn intersect_impl(
     if cos_alpha > 1.0 - tol.angular() && circle_radius * sin_alpha <= tol.linear() {
         case_perpendicular(po, pn, pu, pv, apex, ca, half_angle, cvr, tol, swapped)
     } else {
-        case_oblique(po, pn, pu, pv, apex, ca, half_angle, cvr, tol, swapped)
+        // A long ellipse is written from its tips where the whole of it
+        // takes a pcurve of too many pieces.
+        let open = || case_open((po, pn, pu, pv), (apex, ca, half_angle), cvr, tol, swapped);
+        let band = tol.angular() * tol.angular();
+        if conic_kind(&pn, &ca, half_angle, band) == Answer::Known(ConicKind::Ellipse) {
+            case_oblique(po, pn, pu, pv, apex, ca, half_angle, cvr, tol, swapped).or_else(open)
+        } else {
+            open()
+        }
     }
 }
 
@@ -149,6 +158,9 @@ mod plane_cone_apex;
 #[path = "plane_cone_oblique.rs"]
 mod plane_cone_oblique;
 use plane_cone_oblique::case_oblique;
+#[path = "plane_cone_open.rs"]
+mod plane_cone_open;
+use plane_cone_open::case_open;
 
 // ── Perpendicular (circle) ──────────────────────────────────────────────
 

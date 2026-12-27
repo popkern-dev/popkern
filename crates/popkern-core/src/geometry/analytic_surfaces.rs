@@ -460,3 +460,29 @@ pub fn analytic_signed_distance(surface: &SurfaceGeometry, p: &Point3) -> Option
         _ => None,
     }
 }
+
+/// How far a point is from an analytic surface, a cone taken on both sides
+/// of its tip as its chart runs. `None` for free-form surfaces.
+pub(crate) fn analytic_gap(surface: &SurfaceGeometry, p: &Point3) -> Option<f64> {
+    match surface {
+        SurfaceGeometry::Cone {
+            apex,
+            axis,
+            half_angle,
+        } => {
+            let d = *p - *apex;
+            let along = d.dot(axis);
+            let radial = (d - *axis * along).length();
+            Some((radial * half_angle.pcos() - along.abs() * half_angle.psin()).abs())
+        }
+        SurfaceGeometry::Plane { .. }
+        | SurfaceGeometry::Cylinder { .. }
+        | SurfaceGeometry::Sphere { .. }
+        | SurfaceGeometry::Torus { .. }
+        | SurfaceGeometry::Nurbs(_)
+        | SurfaceGeometry::Gregory(_)
+        | SurfaceGeometry::PolyhedralSpline(_) => {
+            analytic_signed_distance(surface, p).map(f64::abs)
+        }
+    }
+}

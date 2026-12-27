@@ -131,3 +131,42 @@ fn a_boss_cap_flush_with_the_web_end_serves() {
         }
     }
 }
+
+/// A box's corner through a wall leaves a triangle of three curves on it.
+/// With one of them lost the other two still cut the box, and cut the wall
+/// nowhere: no answer is read from such a cut, and the boolean says where.
+#[test]
+fn a_curve_that_cuts_one_body_only_is_declined() {
+    use crate::BoolError;
+    let tol = Tolerance::default();
+    let wall = cuboid((-1.0, 1.0), (-1.0, 1.0), (-1.0, 0.0));
+    let corner = [
+        Transform3::rotation_z(std::f64::consts::FRAC_PI_4),
+        Transform3::rotation_x(0.9),
+        Transform3::translation(0.0, 0.0, -0.1),
+    ]
+    .iter()
+    .try_fold(cuboid((0.0, 0.5), (0.0, 0.5), (0.0, 0.5)), |b, t| {
+        b.transform(t)
+    })
+    .expect("placed corner");
+    let mut ix = crate::intersect::find_intersections(&wall, &corner, &tol).expect("curves");
+    let cut = |ix: &crate::intersect::IntersectionResult| {
+        crate::complex::serve::body_of(
+            crate::complex::serve::SelectionRung::Complex,
+            &wall,
+            &corner,
+            ix,
+            BoolOperation::Union,
+            &tol,
+        )
+    };
+    assert!(cut(&ix).is_ok(), "whole, the three curves serve");
+    assert_eq!(ix.records.len(), 3);
+    ix.records.pop();
+    match cut(&ix) {
+        Err(BoolError::HalfCutCurves { curves, .. }) => assert!(curves > 0),
+        Err(e) => panic!("declined otherwise: {e}"),
+        Ok(body) => panic!("served {} faces", body.faces.len()),
+    }
+}

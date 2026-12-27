@@ -1,14 +1,31 @@
 //! Spiric-section sampler tests: loop-count structure, on-surface and
 //! co-parameterization residuals, a line×torus oracle for branch
 //! completeness, and dispatch integration (PK-279).
-use super::*;
+use super::pair_oracle::met;
+use crate::geometry::Point3;
 use crate::geometry::Vec3;
 use crate::geometry::curve::CurveEval;
 use crate::geometry::intersection::SurfaceCurveIntersection;
 use crate::geometry::intersection::line_torus::intersect_line_torus;
-use crate::geometry::intersection::plane_torus::try_plane_torus;
+use crate::geometry::intersection::surface_surface::SurfaceSurfaceIntersection;
 use crate::geometry::intersection::surface_surface::intersect_surfaces;
 use crate::geometry::surface::SurfaceEval;
+use crate::geometry::surface::SurfaceGeometry;
+use crate::tolerance::Tolerance;
+use std::f64::consts::TAU;
+
+/// What the table answers for a plane and a ring.
+fn try_plane_torus(
+    a: &SurfaceGeometry,
+    ua: (f64, f64),
+    va: (f64, f64),
+    b: &SurfaceGeometry,
+    ub: (f64, f64),
+    vb: (f64, f64),
+    tolerance: &Tolerance,
+) -> Option<Vec<SurfaceSurfaceIntersection>> {
+    Some(met((a, (ua, va)), (b, (ub, vb)), tolerance))
+}
 
 fn torus() -> SurfaceGeometry {
     SurfaceGeometry::Torus {
@@ -440,53 +457,4 @@ fn a_plane_beside_a_meridian_plane_meets_the_tube_twice() {
             }
         }
     }
-}
-
-/// The closed-form roots of `F` are its zeros and its every sign
-/// change: over a sweep of planes, each root has `F` within rounding of
-/// nought, and every sign change of `F` sampled at 20000 points round
-/// the axis circle brackets a root.
-#[test]
-fn the_feasibility_roots_are_every_sign_change() {
-    let mut seed = 17u64;
-    let mut next = || {
-        seed = seed
-            .wrapping_mul(6364136223846793005)
-            .wrapping_add(1442695040888963407);
-        (seed >> 11) as f64 / (1u64 << 53) as f64
-    };
-    let mut changes = 0;
-    for _ in 0..300 {
-        let n = Vec3::new(next() - 0.5, next() - 0.5, 0.6 * (next() - 0.5));
-        let Some(n) = n.normalized() else { continue };
-        let origin = Point3::new(0.0, 0.0, 0.0) + n * (3.0 * (next() - 0.5));
-        let Some(frame) = SpiricFrame::new(
-            origin,
-            n,
-            n.cross(&Vec3::new(0.0, 0.0, 1.0)),
-            Vec3::new(0.0, 0.0, 1.0),
-            Point3::new(0.0, 0.0, 0.0),
-            Vec3::new(0.0, 0.0, 1.0),
-            2.0,
-            0.5,
-        ) else {
-            continue;
-        };
-        let roots = frame.feasibility_roots();
-        for &u in &roots {
-            assert!(frame.f_at(u).abs() < 1e-9, "F({u}) = {}", frame.f_at(u));
-        }
-        let m = 20_000;
-        for i in 0..m {
-            let (a, b) = (TAU * i as f64 / m as f64, TAU * (i + 1) as f64 / m as f64);
-            if (frame.f_at(a) > 0.0) != (frame.f_at(b) > 0.0) {
-                changes += 1;
-                assert!(
-                    roots.iter().any(|&u| u >= a - 1e-9 && u <= b + 1e-9),
-                    "a sign change in [{a}, {b}] with roots {roots:?}"
-                );
-            }
-        }
-    }
-    assert!(changes > 100, "{changes} sign changes");
 }

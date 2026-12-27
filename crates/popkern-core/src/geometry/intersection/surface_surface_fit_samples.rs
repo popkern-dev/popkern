@@ -22,7 +22,28 @@ use crate::geometry::surface::SurfaceGeometry;
 pub(crate) fn fit_march_samples(
     surfaces: (&SurfaceGeometry, &SurfaceGeometry),
     samples: &[MarchSample],
+    closing: (bool, [CurveEnd; 2]),
+) -> Result<CurveOnSurface, CoreError> {
+    lay(surfaces, samples, closing, false)
+}
+
+/// The curve through every one of `samples`, points solved for each on its
+/// own: none is smoothed over.
+pub(crate) fn curve_through_samples(
+    surfaces: (&SurfaceGeometry, &SurfaceGeometry),
+    samples: &[MarchSample],
+    closing: (bool, [CurveEnd; 2]),
+) -> Result<CurveOnSurface, CoreError> {
+    lay(surfaces, samples, closing, true)
+}
+
+/// The curve and both pcurves over one parameter, through every sample or
+/// as near them as the resolution asks.
+fn lay(
+    surfaces: (&SurfaceGeometry, &SurfaceGeometry),
+    samples: &[MarchSample],
     (is_closed, ends): (bool, [CurveEnd; 2]),
+    through_all: bool,
 ) -> Result<CurveOnSurface, CoreError> {
     if samples.len() < 2 {
         return Err(CoreError::PreconditionFailed(
@@ -74,7 +95,11 @@ pub(crate) fn fit_march_samples(
     // Nor past the resolution: on a curve of metres that share is many
     // tolerances (a circle of 1 m strayed 9e-8, its samples on it).
     let target = (1.0e-7 * total_length).min(0.125 * crate::resolution::linear());
-    let mut n_cp = (m / 5).clamp(degree + 1, m);
+    let mut n_cp = if through_all {
+        m
+    } else {
+        (m / 5).clamp(degree + 1, m)
+    };
     let curve_3d = loop {
         use crate::geometry::curve::CurveEval as _;
         let c = fit_curve(&pts_3d, &params, degree, n_cp)?;

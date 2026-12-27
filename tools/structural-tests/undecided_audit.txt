@@ -337,9 +337,9 @@ popkern-bool/src/clip_retrim_on_source.rs drag_bends bail 1 harmless a point tha
 popkern-bool/src/clip_retrim_on_source.rs retrim_on_source bail 1 harmless declined: the piece is untouched
 popkern-bool/src/clip_triple_junction.rs refine_to_triple_point bool_default 1 harmless not converged: the seed is returned unchanged
 popkern-bool/src/closed_source_window.rs exact_seam_retrim bail 1 harmless declined: the piece is untouched
+popkern-bool/src/coincidence/fit.rs room known_only 1 harmless a depth not told to be inside is counted as past the wall, and a larger fit is refused
 popkern-bool/src/coincidence/shared_area.rs ends_shared_area bail 1 harmless a record whose edge cannot be read stays where the tangent reading put it
 popkern-bool/src/coincidence/shared_area.rs is_plane bail 1 harmless a face without a surface is in no overlap
-popkern-bool/src/coincidence/fit.rs room known_only 1 harmless a depth not told to be inside is counted as past the wall, and a larger fit is refused
 popkern-bool/src/complex/lift.rs is_degenerate_key bail 1 harmless a curveless pair between one place's nodes is a stub by the assembler's rule
 popkern-bool/src/complex/lift.rs lift_fragments bool_default 2 data an operand without a face; an operand not listed is no sheet
 popkern-bool/src/complex/lift.rs same_outward option_bool 1 harmless None: no normal there; the next point is asked, else the lift declines
@@ -512,13 +512,16 @@ popkern-core/src/geometry/intersection/marching_span.rs leaves number_default 1 
 popkern-core/src/geometry/intersection/newton.rs newton_refine known_only 1 harmless not known to have converged, the iteration goes on or gives nothing
 popkern-core/src/geometry/intersection/nurbs_nurbs.rs is_duplicate known_only 1 harmless a hit is dropped only as a sure copy of another
 popkern-core/src/geometry/intersection/overlap.rs build_overlap number_default 4 harmless A run has samples; the defaults stand for an empty one, never built.
-popkern-core/src/geometry/intersection/plane_cone_oblique.rs case_oblique known_only 1 harmless only a sure ellipse is built exactly; the section is marched otherwise
+popkern-core/src/geometry/intersection/plane_cone.rs intersect_impl known_only 1 harmless Only a sure ellipse is written as one; what is too near a parabola to say is written from its vertex, where nothing changes.
+popkern-core/src/geometry/intersection/plane_cone_open.rs arc number_default 1 harmless The first piece has no speed to carry on: its span is one.
 popkern-core/src/geometry/intersection/plane_sphere.rs fit_sphere_uv_curve number_default 1 harmless At a pole every longitude is the same point.
 popkern-core/src/geometry/intersection/radial_separation.rs spans_outside bail 1 harmless Apartness not proved: the surfaces are intersected.
 popkern-core/src/geometry/intersection/surface_curve_newton.rs newton_surface_curve known_only 1 harmless not known to have converged, the iteration goes on or gives nothing
 popkern-core/src/geometry/intersection/surface_curve_touch.rs closest_approach number_default 1 harmless A distance that cannot be measured is infinite, never the closest.
 popkern-core/src/geometry/intersection/surface_surface_seam_split.rs split_samples_at_period_jumps nearer 1 harmless a distance bound on a refined point, not a choice of side
 popkern-core/src/geometry/intersection/surface_surface_typed.rs rimmed_by_a_curve bail 1 harmless Not shown to be a lens's middle: the contact is reported.
+popkern-core/src/geometry/intersection/swept_roots/mod.rs gap number_default 1 harmless No foot on the surface: infinitely far.
+popkern-core/src/geometry/intersection/swept_roots/ring.rs through_itself number_default 1 harmless A ring just open meets its axis nowhere but near its middle.
 popkern-core/src/geometry/intersection/touch_ring.rs is_touch_ring_of bail 1 data A result that is no curve is no ring.
 popkern-core/src/geometry/intersection/touch_ring.rs points_in_touch_band bail 1 harmless No touch found: the points stand as a crossing.
 popkern-core/src/geometry/nurbs_curve/exact_derivatives.rs derivatives number_default 1 data A control point without a weight weighs one, as everywhere.

@@ -7,25 +7,16 @@
 //!   the in-plane direction perpendicular to the axis.
 //! - **Villarceau bitangent plane** (through the centre, inclined so
 //!   `|cos| = √(R²−r²)/R` to the axis) — the two exact Villarceau
-//!   circles of radius R, verified against the torus before emission;
-//!   a failed verification falls through to the general arm.
-//! - **General position** — the quartic spiric section, solved by the
-//!   sampled-analytic branch solver in [`super::plane_torus_spiric`]:
-//!   closed-form tube-angle solutions per axis angle, complete branch
-//!   enumeration from the trig-quartic feasibility function, loops
-//!   fitted through the same machinery as the marching path.
+//!   circles of radius R, verified against the torus before emission.
 //!
-//! The pair is claimed in all orientations; `None` is returned only
-//! for non-plane/torus pairs or when a numeric guard (non-finite
-//! input, chart failure, fit failure) declines — in which case the
-//! marching path remains the documented fallback boundary.
+//! `None` for any other plane: the ring's circles are run through it then
+//! (`swept_roots`).
 
 use crate::geometry::analytic_surfaces::orthonormal_basis;
 use crate::geometry::curve::CurveEval;
 use crate::geometry::intersection::circle_of_revolution::{
     circle_curve_on, station_in_window, torus_tube_station,
 };
-use crate::geometry::intersection::plane_torus_spiric::try_spiric_sections;
 use crate::geometry::intersection::surface_surface::SurfaceSurfaceIntersection;
 use crate::geometry::surface::SurfaceGeometry;
 use crate::geometry::{Point3, Vec3};
@@ -198,8 +189,7 @@ fn intersect_impl(
         // fall through to the exact general arm.
     }
 
-    // ── General position: sampled-analytic spiric sections ──
-    try_spiric_sections(plane, torus, torus_windows, swapped, tolerance)
+    None
 }
 
 /// Construct and VERIFY the two Villarceau circles. The detection gate

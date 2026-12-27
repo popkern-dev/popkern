@@ -398,8 +398,16 @@ fn find_tangent_march_direction_returns_unit_vec() {
     let point = Point3::new(1.0, 0.0, 0.0);
     let tol = Tolerance::default().with_linear(1e-3);
 
-    let dir =
-        super::find_tangent_march_direction(&sphere, 0.0, PI / 2.0, &plane, 0.0, 0.0, &point, &tol);
+    let dir = super::marching_helpers::find_tangent_march_direction(
+        &sphere,
+        0.0,
+        PI / 2.0,
+        &plane,
+        0.0,
+        0.0,
+        &point,
+        &tol,
+    );
     assert!(
         dir.is_some(),
         "should find a tangent march direction for sphere-plane tangency"

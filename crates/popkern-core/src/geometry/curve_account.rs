@@ -6,6 +6,7 @@
 //! the reason, so whoever reads it never takes a trace that gave out for one
 //! that ended.
 
+use super::certify::bound_curve;
 use super::chart::ChartDescriptor;
 use super::chart::ops::singular_point_near;
 use super::curve::CurveEval;
@@ -73,6 +74,8 @@ pub enum CurveStop {
     NoNormal,
     /// The surfaces are tangent there and no way on was found.
     NoDirection,
+    /// The surfaces, tangent along it, part there.
+    Parted,
 }
 
 /// How a curve's end stopped.
@@ -115,16 +118,6 @@ const SAME_PARAMETER: f64 = 1.0e-9;
 pub const CLOSED_ENDS: [CurveEnd; 2] = [CurveEnd::Closed; 2];
 /// The ends of a curve that runs from edge to edge.
 pub const EDGE_TO_EDGE: [CurveEnd; 2] = [CurveEnd::SurfaceEdge; 2];
-
-/// The ends of a branch that closes, or runs between two places the
-/// surfaces are tangent.
-pub(crate) fn branch_ends(is_closed: bool) -> [CurveEnd; 2] {
-    if is_closed {
-        CLOSED_ENDS
-    } else {
-        [CurveEnd::TangentPoint; 2]
-    }
-}
 
 impl CurveAccount {
     /// An exact curve, closed or running from edge to edge; its surfaces
@@ -234,6 +227,29 @@ impl CurveOnSurface {
             CurveCertainty::Marched { .. } => CurveCertainty::Marched { error: gap() },
             CurveCertainty::Fitted { .. } => CurveCertainty::Fitted { error: gap() },
         };
+        self
+    }
+
+    /// A followed or fitted curve proved to lie on both surfaces, within half
+    /// the resolution, where that can be proved: its account says so then.
+    ///
+    /// So it runs along one arm. Between two arms the surfaces stand apart,
+    /// and a curve from one to the other passes a place at least as far from
+    /// one of them as half the gap at the narrowest. Where that gap is past
+    /// the resolution no such curve is within half of it.
+    pub(crate) fn certified(
+        mut self,
+        surfaces: (&SurfaceGeometry, &SurfaceGeometry),
+        tolerance: &Tolerance,
+    ) -> Self {
+        match self.account.certainty {
+            CurveCertainty::Exact | CurveCertainty::Certified { .. } => {}
+            CurveCertainty::Marched { .. } | CurveCertainty::Fitted { .. } => {
+                if let Ok(within) = bound_curve(&self, surfaces, 0.5 * tolerance.linear()) {
+                    self.account.certainty = CurveCertainty::Certified { within };
+                }
+            }
+        }
         self
     }
 

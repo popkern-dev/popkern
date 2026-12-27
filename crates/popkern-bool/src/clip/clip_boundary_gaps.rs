@@ -12,10 +12,12 @@
 //! record served as a slit across the notch on that face alone).
 //!
 //! The kept window is cut at every boundary vertex the record passes
-//! through, and a piece the face's exact trim puts outside at all of
-//! its samples, its middle clear of every boundary curve by ten
-//! tolerances, is dropped: a gap is outside however it was reached,
-//! while a piece riding a boundary edge is on it and stays.
+//! through and at every crossing `met` with the boundary (a hyperbola's two
+//! arms beside a frustum's corner were cut at their feet from the corner,
+//! 3e-5 short of its rim), and a piece the face's exact trim puts outside
+//! at all of its samples, its middle clear of every boundary curve by ten
+//! tolerances, is dropped: a gap is outside however it was reached, while
+//! a piece riding a boundary edge is on it and stays.
 //!
 //! Periodic charts too (PK-1027: an arm's groove cylinder, v 0..8, kept
 //! the record along its boundary ruling over v -150..60): the corners
@@ -82,14 +84,15 @@ fn translates(corner: Point3, periods: (Option<f64>, Option<f64>)) -> Vec<Point3
     out
 }
 
-/// `result` with every boundary gap cut out of an open record's
-/// windows (see the module docs). Closed records keep their windows:
-/// their circular per-interval classification already sees gaps.
+/// `result` with every boundary gap cut out of an open record's windows
+/// (see the module docs); `met` are the parameters where the record crosses
+/// the boundary. Closed records keep their windows: their circular
+/// per-interval classification already sees gaps.
 pub(super) fn cut_boundary_gaps(
     brep: &BRep,
     face: FaceHandle,
     curve_uv: &NurbsCurve,
-    closed: bool,
+    (closed, met): (bool, &[f64]),
     result: UvClipResult,
 ) -> UvClipResult {
     let UvClipResult::Windows(windows) = result else {
@@ -127,6 +130,7 @@ pub(super) fn cut_boundary_gaps(
                 let p = curve_uv.point_at(t);
                 (band.holds((p.x, p.y), (q.x, q.y)) && t > a && t < b).then_some(t)
             })
+            .chain(met.iter().copied().filter(|t| *t > a && *t < b))
             .collect();
         if cuts.is_empty() {
             out.push((a, b));
@@ -233,7 +237,7 @@ mod tests {
             &grooved,
             groove,
             &record,
-            false,
+            (false, &[]),
             UvClipResult::Windows(vec![(0.0, 1.0)]),
         ) else {
             panic!("the record keeps a window");
@@ -244,5 +248,43 @@ mod tests {
             (kept[0].0 - on_face.0).abs() < 1e-6 && (kept[0].1 - on_face.1).abs() < 1e-6,
             "kept {kept:?}, the face spans {on_face:?}"
         );
+    }
+
+    /// A record that leaves a face over one side and comes back keeps its two
+    /// arms up to that side, where it crosses it. The negative control knows
+    /// no crossing and keeps the whole of it.
+    #[test]
+    fn a_record_out_over_a_side_and_back_is_cut_where_it_crosses() {
+        let cube = BRep::unit_cube().expect("cube");
+        let (face, boundary) = cube
+            .faces
+            .iter()
+            .find_map(|(h, _)| Some((h, crate::clip::face_uv_boundary(&cube, h)?)))
+            .expect("a face");
+        let corners: Vec<Point3> = boundary
+            .iter()
+            .map(|(_, pc)| pc.point_at(pc.parameter_range().0))
+            .collect();
+        let low = |f: fn(&Point3) -> f64| corners.iter().map(f).fold(f64::INFINITY, f64::min);
+        let at = |x: f64, y: f64| Point3::new(low(|p| p.x) + x, low(|p| p.y) + y, 0.0);
+        let record = NurbsCurve {
+            degree: 1,
+            knots: vec![0.0, 0.0, 0.5, 1.0, 1.0],
+            control_points: vec![at(0.3, 0.5), at(0.5, -0.3), at(0.7, 0.5)],
+            weights: vec![1.0; 3],
+        };
+        let kept = |met: &[f64]| {
+            let whole = UvClipResult::Windows(vec![(0.0, 1.0)]);
+            match cut_boundary_gaps(&cube, face, &record, (false, met), whole) {
+                UvClipResult::Windows(kept) => kept,
+                _ => panic!("the record keeps a window"),
+            }
+        };
+        let crossed = (0.3125, 0.6875);
+        assert_eq!(
+            kept(&[crossed.0, crossed.1]),
+            [(0.0, crossed.0), (crossed.1, 1.0)]
+        );
+        assert_eq!(kept(&[]), [(0.0, 1.0)]);
     }
 }

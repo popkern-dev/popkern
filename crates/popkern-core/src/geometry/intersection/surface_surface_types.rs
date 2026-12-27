@@ -32,6 +32,17 @@ pub struct SurfaceSurfaceIntersectionResult {
 }
 
 impl SurfaceSurfaceIntersectionResult {
+    /// The result with each curve that was not written down exactly proved
+    /// to lie on both surfaces, where it can be
+    /// ([`CurveOnSurface::certified`]).
+    pub(crate) fn proved(
+        self,
+        surfaces: (&SurfaceGeometry, &SurfaceGeometry),
+        tolerance: &Tolerance,
+    ) -> Self {
+        self.each_curve(|c| c.certified(surfaces, tolerance))
+    }
+
     /// The result with each curve's account completed against the pair
     /// ([`CurveOnSurface::placed`]).
     pub(crate) fn placed(
@@ -39,14 +50,18 @@ impl SurfaceSurfaceIntersectionResult {
         surfaces: (&SurfaceGeometry, &SurfaceGeometry),
         tolerance: &Tolerance,
     ) -> Self {
-        let place = |i| match i {
+        self.each_curve(|c| c.placed(surfaces, tolerance))
+    }
+
+    fn each_curve(self, change: impl Fn(CurveOnSurface) -> CurveOnSurface) -> Self {
+        let one = |i| match i {
             SurfaceSurfaceIntersection::Curve(c) => {
-                SurfaceSurfaceIntersection::Curve(Box::new(c.placed(surfaces, tolerance)))
+                SurfaceSurfaceIntersection::Curve(Box::new(change(*c)))
             }
             region @ SurfaceSurfaceIntersection::CoincidentRegion { .. } => region,
         };
         Self {
-            intersections: self.intersections.into_iter().map(place).collect(),
+            intersections: self.intersections.into_iter().map(one).collect(),
         }
     }
 }

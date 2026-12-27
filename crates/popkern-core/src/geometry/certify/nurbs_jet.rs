@@ -10,6 +10,7 @@
 use super::CertifyDecline;
 use super::bernstein::{self, Coef};
 use super::interval_vec::IntervalVec3;
+use super::span_find::{span_holding, spans_meeting};
 use super::surface_jet::{JET_ORDERS, MAX_JET_ORDER, SurfaceJet, jet_slot, jet_slots};
 use crate::geometry::nurbs_surface::NurbsSurface;
 use popkern_math::hash::FastHashMap as HashMap;
@@ -22,18 +23,47 @@ type Net = Vec<Vec<Coef<4>>>;
 mod position_hull;
 #[path = "span_box.rs"]
 mod span_box;
+#[path = "span_taylor.rs"]
+mod span_taylor;
 
 /// Most knot-span pieces one straddling box may be cut into.
 const MAX_KNOT_PIECES: usize = 64;
 
-/// Bernstein nets of every homogeneous partial up to order 6 on one
-/// knot span.
+/// Bernstein nets of the homogeneous partials on one knot span, up to the
+/// highest order asked of it so far.
 #[derive(Debug, Clone)]
 struct SpanNets {
     u: (f64, f64),
     v: (f64, f64),
-    /// Indexed like [`JET_ORDERS`].
+    /// Indexed like [`JET_ORDERS`]; a prefix of whole orders.
     nets: Vec<Net>,
+    /// The highest order's range over the whole span, once asked for.
+    last: Option<span_taylor::LastOrder>,
+    /// The place its partials were read at last, and what they are.
+    read_at: Option<((f64, f64), span_taylor::AtPlace)>,
+}
+
+impl SpanNets {
+    /// Fill the first `slots` partials, each from the one of an order less.
+    fn differentiate_to(&mut self, slots: usize) {
+        let width = |(a, b): (f64, f64)| Interval::point(b) - Interval::point(a);
+        for &(a, b) in &JET_ORDERS[self.nets.len().min(slots)..slots] {
+            let net = if b > 0 {
+                self.nets[jet_slot(a, b - 1)]
+                    .iter()
+                    .map(|row| bernstein::derivative_net(row, width(self.v)))
+                    .collect()
+            } else {
+                let columns = transpose(&self.nets[jet_slot(a - 1, 0)]);
+                let columns: Net = columns
+                    .iter()
+                    .map(|column| bernstein::derivative_net(column, width(self.u)))
+                    .collect();
+                transpose(&columns)
+            };
+            self.nets.push(net);
+        }
+    }
 }
 
 /// A NURBS surface prepared for jet enclosure. Span nets are built on
@@ -196,21 +226,8 @@ impl NurbsJetSource {
         if !u.is_finite() || !v.is_finite() {
             return Err(CertifyDecline::NonFinite);
         }
-        let touching = |knots: &[f64], degree: usize, num: usize, x: Interval| -> Vec<usize> {
-            let spans: Vec<usize> = (degree..num).filter(|&k| knots[k] < knots[k + 1]).collect();
-            let (first, last) = (spans.first().copied(), spans.last().copied());
-            spans
-                .iter()
-                .copied()
-                .filter(|&k| {
-                    let lo_ok = x.hi() >= knots[k] || Some(k) == first;
-                    let hi_ok = x.lo() <= knots[k + 1] || Some(k) == last;
-                    lo_ok && hi_ok
-                })
-                .collect()
-        };
-        let su = touching(&self.knots_u, self.degree.0, self.num.0, u);
-        let sv = touching(&self.knots_v, self.degree.1, self.num.1, v);
+        let su = spans_meeting(self.degree.0, &self.knots_u, self.num.0, u);
+        let sv = spans_meeting(self.degree.1, &self.knots_v, self.num.1, v);
         Ok(su
             .iter()
             .flat_map(|&a| sv.iter().map(move |&b| (a, b)))
@@ -229,7 +246,36 @@ impl NurbsJetSource {
         self.jet_in_span_to(u, v, span, MAX_JET_ORDER)
     }
 
-    fn jet_in_span_to(
+    /// [`NurbsJetSource::jet_in_span_to`] for a box small beside its span,
+    /// read from its middle; `None` where the box leaves the span.
+    pub fn jet_near(
+        &mut self,
+        u: Interval,
+        v: Interval,
+        (su, sv): (usize, usize),
+        order: usize,
+    ) -> Result<Option<SurfaceJet>, CertifyDecline> {
+        let span = self.span(su, sv)?;
+        let local = |x: Interval, (a, b): (f64, f64)| {
+            bernstein::local_param(x.lo(), a, b).hull(bernstein::local_param(x.hi(), a, b))
+        };
+        let near = span.near(local(u, span.u), local(v, span.v), order);
+        near.map(|homogeneous| rational_quotient(&homogeneous))
+            .transpose()
+    }
+
+    fn span(&mut self, su: usize, sv: usize) -> Result<&mut SpanNets, CertifyDecline> {
+        if !self.cache.contains_key(&(su, sv)) {
+            let nets = self.span_nets(su, sv);
+            self.cache.insert((su, sv), nets);
+        }
+        self.cache
+            .get_mut(&(su, sv))
+            .ok_or(CertifyDecline::MalformedNurbs)
+    }
+
+    /// [`NurbsJetSource::jet_in_span`] to total order `order` only.
+    pub fn jet_in_span_to(
         &mut self,
         u: Interval,
         v: Interval,
@@ -237,10 +283,7 @@ impl NurbsJetSource {
         order: usize,
     ) -> Result<SurfaceJet, CertifyDecline> {
         let slots = jet_slots(order.min(MAX_JET_ORDER));
-        if !self.cache.contains_key(&(su, sv)) {
-            let nets = self.span_nets(su, sv);
-            self.cache.insert((su, sv), nets);
-        }
+        self.span(su, sv)?.differentiate_to(slots);
         let span = self
             .cache
             .get(&(su, sv))
@@ -280,32 +323,14 @@ impl NurbsJetSource {
         );
         let u = (self.knots_u[su], self.knots_u[su + 1]);
         let v = (self.knots_v[sv], self.knots_v[sv + 1]);
-        let (wu, wv) = (
-            Interval::point(u.1) - Interval::point(u.0),
-            Interval::point(v.1) - Interval::point(v.0),
-        );
-        let nets = JET_ORDERS
-            .iter()
-            .map(|&(a, b)| {
-                let mut net = base.clone();
-                for _ in 0..a {
-                    net = transpose(
-                        &transpose(&net)
-                            .iter()
-                            .map(|col| bernstein::derivative_net(col, wu))
-                            .collect::<Vec<_>>(),
-                    );
-                }
-                for _ in 0..b {
-                    net = net
-                        .iter()
-                        .map(|row| bernstein::derivative_net(row, wv))
-                        .collect();
-                }
-                net
-            })
-            .collect();
-        SpanNets { u, v, nets }
+        let nets = vec![base];
+        SpanNets {
+            u,
+            v,
+            nets,
+            last: None,
+            read_at: None,
+        }
     }
 }
 
@@ -336,27 +361,7 @@ fn span_of(knots: &[f64], degree: usize, num: usize, x: Interval) -> Result<usiz
     if !x.is_finite() {
         return Err(CertifyDecline::NonFinite);
     }
-    let spans: Vec<usize> = (degree..num).filter(|&k| knots[k] < knots[k + 1]).collect();
-    let Some(&last) = spans.last() else {
-        return Err(CertifyDecline::MalformedNurbs);
-    };
-    let locate = |t: f64| {
-        spans
-            .iter()
-            .copied()
-            .find(|&k| t < knots[k + 1])
-            .unwrap_or(last)
-    };
-    let (a, b) = (locate(x.lo()), locate(x.hi()));
-    if a == b {
-        return Ok(a);
-    }
-    // x.hi sitting exactly on the knot that closes x.lo's span belongs
-    // to x.lo's span (closed span).
-    if x.hi() == knots[a + 1] {
-        return Ok(a);
-    }
-    Err(CertifyDecline::SpanStraddle)
+    Ok(span_holding(degree, knots, num, x)?)
 }
 
 /// Euclidean partials from homogeneous ones by the Leibniz quotient:

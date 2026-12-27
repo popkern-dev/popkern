@@ -9,8 +9,9 @@ use super::{SurfaceSurfaceIntersection, SurfaceWindow};
 use crate::error::CoreError;
 use crate::geometry::curve_account::CurveEnd;
 use crate::geometry::intersection::degeneracy::DegeneracyHandler;
+use crate::geometry::intersection::marching::marching_rules::{Holds, Rules};
 use crate::geometry::intersection::marching::{
-    MarchEnd, MarchSample, departures_at_ends, march_both_ways,
+    MarchEnd, MarchSample, departures_at_ends, march_both_ways, seed_on_curve,
 };
 use crate::geometry::intersection::starting_points::find_branch_points;
 use crate::geometry::intersection::surface_surface_consumed::{
@@ -38,6 +39,7 @@ fn followed_ends(whole: &[MarchSample], samples: &[MarchSample], ends: [MarchEnd
         MarchEnd::Closed => CurveEnd::Closed,
         _ if !own[k] => CurveEnd::SurfaceEdge,
         MarchEnd::Left => CurveEnd::SurfaceEdge,
+        MarchEnd::Arrived => CurveEnd::Trimmed,
         MarchEnd::Node | MarchEnd::Touch => CurveEnd::TangentPoint,
         MarchEnd::Stopped(why) => CurveEnd::Stopped(why),
     };
@@ -98,6 +100,12 @@ pub(super) fn march_seeds(
                 return Err(CoreError::TooManyIntersectionCurves { limit: MOST_CURVES });
             }
 
+            // A seed stands within the tolerance of both surfaces, which at
+            // a shallow angle leaves it far beside their curve: a lens three
+            // tolerances deep was followed 51 times. Compared with the curves
+            // found as it lies on its own.
+            let seed = seed_on_curve((surface1, surface2), &seed, Holds::Crossing, tolerance)
+                .unwrap_or(seed);
             // Skip if already traced through this region.
             let reach = consumed_reach(consumed_radius, (surface1, surface2), &seed, tolerance);
             if point_near_traces(&seed.point, &consumed, reach) {
@@ -107,8 +115,15 @@ pub(super) fn march_seeds(
             trace_ssi_seed(false, &seed.point, demoted, reach, consumed.len());
 
             let followed = march_both_ways(
-                surface1, march_u1, march_v1, surface2, march_u2, march_v2, &seed, tolerance,
-                handler,
+                surface1,
+                march_u1,
+                march_v1,
+                surface2,
+                march_u2,
+                march_v2,
+                &seed,
+                tolerance,
+                &Rules::crossing(handler),
             );
             let (samples, is_closed) = (followed.samples, followed.is_closed);
 

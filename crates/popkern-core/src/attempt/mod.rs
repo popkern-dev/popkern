@@ -112,6 +112,7 @@ macro_rules! ladder {
 
         impl $name {
             /// Every rung, in the ladder's order.
+            #[allow(dead_code)] // a ladder climbed by lists of its own
             pub const ALL: [$name; [$($label),+].len()] = [$($name::$rung),+];
         }
 

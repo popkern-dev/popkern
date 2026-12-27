@@ -327,15 +327,46 @@ impl SurfaceJetSource {
         v: Interval,
         span: Option<(usize, usize)>,
     ) -> Result<SurfaceJet, CertifyDecline> {
+        self.jet_in_to(u, v, span, MAX_JET_ORDER)
+    }
+
+    /// [`SurfaceJetSource::jet_in`] to total order `order` only.
+    pub fn jet_in_to(
+        &mut self,
+        u: Interval,
+        v: Interval,
+        span: Option<(usize, usize)>,
+        order: usize,
+    ) -> Result<SurfaceJet, CertifyDecline> {
         let jet = match (self, span) {
-            (SurfaceJetSource::Analytic(source), _) => source.jet(u, v),
-            (SurfaceJetSource::Spline(source), Some(span)) => source.jet_in_span(u, v, span)?,
-            (SurfaceJetSource::Spline(source), None) => source.jet(u, v)?,
+            (SurfaceJetSource::Analytic(source), _) => source.jet_to(u, v, order),
+            (SurfaceJetSource::Spline(source), Some(span)) => {
+                source.jet_in_span_to(u, v, span, order)?
+            }
+            (SurfaceJetSource::Spline(source), None) => source.jet_to(u, v, order)?,
         };
         if jet.is_finite() {
             Ok(jet)
         } else {
             Err(CertifyDecline::NonFinite)
+        }
+    }
+
+    /// [`SurfaceJetSource::jet_in_to`] for a box small beside its span, read
+    /// from its middle; `None` where that does not apply.
+    pub fn jet_near(
+        &mut self,
+        u: Interval,
+        v: Interval,
+        span: Option<(usize, usize)>,
+        order: usize,
+    ) -> Result<Option<SurfaceJet>, CertifyDecline> {
+        match (self, span) {
+            (SurfaceJetSource::Spline(source), Some(span)) => {
+                let jet = source.jet_near(u, v, span, order)?;
+                Ok(jet.filter(SurfaceJet::is_finite))
+            }
+            _ => Ok(None),
         }
     }
 

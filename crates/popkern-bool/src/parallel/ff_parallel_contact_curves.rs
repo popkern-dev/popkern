@@ -48,7 +48,7 @@ pub(super) fn contact_curves(
         {
             continue;
         }
-        let Some(trace) = trace_tangent_curve((sa, wa), (sb, wb), c, scale) else {
+        let Some(trace) = trace_tangent_curve((sa, wa), (sb, wb), c, scale, step_of(scale)) else {
             continue;
         };
         let on = |p: &Point3| {
@@ -84,7 +84,7 @@ pub(super) fn contact_curves(
     out
 }
 
-/// The trace's step (`trace_tangent_curve`'s), for the skip test.
+/// How far apart the points of a trace are, at most.
 fn step_of(scale: ContactScale) -> f64 {
     (scale.extent / 64.0).max(10.0 * scale.linear)
 }

@@ -16,9 +16,14 @@
 //! converges (a curve tangent to the boundary goes singular and keeps
 //! its unrefined endpoint) and the endpoint moves less than a quarter
 //! of the record's chord. Endpoints far from every iso-boundary (free
-//! curve ends inside a face) are left untouched.
+//! curve ends inside a face) are left untouched. So is an end where the
+//! surfaces are tangent or a chart closes to a point: the curve ends there
+//! of itself, at a place solved for, and other arms end there too. One of a
+//! ring's four arms at its crossing with a rod was drawn 1.2e-3 along
+//! itself to the edge of the next patch (generated corpus YT-V 18165).
 
 use popkern_core::geometry::curve::CurveEval as _;
+use popkern_core::geometry::curve_account::CurveEnd;
 use popkern_core::geometry::intersection::marching::{BoundaryPin, refine_boundary_crossing};
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::tolerance::Tolerance;
@@ -84,7 +89,14 @@ pub(super) fn refine_record_junction_endpoints(
             .point_at(t0)
             .distance_to(&record.curve.curve_3d.point_at(t1));
         let move_bound = (0.25 * chord).max(tolerance.linear() * 100.0);
+        let own = record.curve.account.ends;
         for (end, t) in [(false, t0), (true, t1)] {
+            if matches!(
+                own[usize::from(end)],
+                CurveEnd::TangentPoint | CurveEnd::SingularPoint
+            ) {
+                continue;
+            }
             let p = record.curve.curve_3d.point_at(t);
             let uv1 = record.curve.curve_uv1.point_at(t);
             let uv2 = record.curve.curve_uv2.point_at(t);

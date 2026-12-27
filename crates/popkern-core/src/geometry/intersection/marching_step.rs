@@ -3,8 +3,8 @@
 
 use super::MarchSample;
 use super::marching_helpers::wrap_sample;
-use super::marching_newton::march_project_with_iters;
 use super::marching_rebranch::{MarchPeriods, rebranch_out_of_window};
+use super::marching_rules::Holds;
 use super::marching_settle::{SETTLED, settled};
 use super::marching_span::{Heading, LEAST_SINE, Span, coordinates, heading, rounding_off};
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
@@ -30,7 +30,7 @@ pub(super) fn on_windows(
     windows: [((f64, f64), (f64, f64)); 2],
     periods: MarchPeriods,
     sample: MarchSample,
-    linear: f64,
+    (holds, linear): (Holds, f64),
 ) -> MarchSample {
     let mut named = sample.clone();
     wrap_sample(&mut named, windows, periods);
@@ -40,7 +40,11 @@ pub(super) fn on_windows(
     let first = surfaces.0.point_at(named.u1, named.v1);
     let second = surfaces.1.point_at(named.u2, named.v2);
     let off = |p: Point3| p.distance_to(&sample.point);
-    if off(first).max(off(second)) <= SETTLED * linear {
+    let kept = match holds {
+        Holds::Crossing => SETTLED * linear,
+        Holds::Touching { reach } => reach + SETTLED * linear,
+    };
+    if off(first).max(off(second)) <= kept {
         return named;
     }
     let Some(facing) = heading(surfaces, &named, 1.0) else {
@@ -65,8 +69,13 @@ pub(super) struct Stepper<'a> {
     pub(super) bounded: [(f64, f64); 4],
     pub(super) periods: MarchPeriods,
     pub(super) tolerance: &'a Tolerance,
+    /// The equations its curve holds to.
+    pub(super) holds: Holds,
     /// Which way the march runs along the normals' cross product.
     pub(super) sign: f64,
+    /// A chart's row is crossed in a step this short: past it the parameters
+    /// start again elsewhere, and no curve follows them.
+    pub(super) over_row: f64,
     pub(super) phantoms: u32,
     pub(super) phantom_cache: Vec<Point3>,
 }
@@ -102,9 +111,7 @@ impl Stepper<'_> {
     ) -> Option<Step> {
         // Shorter steps move nothing the kernel can tell apart.
         let least = self.tolerance.linear();
-        // A chart's row is crossed in a step this short: past it the
-        // parameters start again elsewhere, and no curve follows them.
-        let over_row = 1e3 * least;
+        let over_row = self.over_row;
         let (s1, s2) = self.surfaces;
         let mut step = step.max(least);
         for _ in 0..MOST_TRIES {
@@ -115,11 +122,14 @@ impl Stepper<'_> {
                 }
                 continue;
             };
-            let heading = heading(self.surfaces, &reached, self.sign);
+            let heading = self
+                .holds
+                .heading(self.surfaces, &reached, (self.sign, Some(along)));
             let mut next = step;
             if let (Some(from), Some(to)) = (facing, heading) {
                 let span = Span {
                     surfaces: self.surfaces,
+                    holds: self.holds,
                     from: (current, from),
                     to: (&reached, to),
                 };
@@ -182,25 +192,9 @@ impl Stepper<'_> {
     /// The point of the curve in the plane across `along`, `step` ahead of
     /// `current`.
     fn solve(&self, current: &MarchSample, along: &Vec3, step: f64) -> Option<MarchSample> {
-        let (s1, s2) = self.surfaces;
         let target = current.point + *along * step;
-        let (sample, _) = march_project_with_iters(
-            s1,
-            current.u1,
-            current.v1,
-            s2,
-            current.u2,
-            current.v2,
-            &target,
-            along,
-            self.tolerance,
-        )?;
-        Some(settled(
-            self.surfaces,
-            sample,
-            along,
-            self.tolerance.linear(),
-        ))
+        self.holds
+            .solve(self.surfaces, current, (&target, along), self.tolerance)
     }
 }
 

@@ -123,7 +123,13 @@ fn certified_crossings_keep_inside_intervals_not_the_hull() {
     let brep = BRep::cylinder(1.0, 2.0).expect("cylinder");
     let (cap, centre) = top_cap(&brep);
     let curve = excursion_record(centre);
-    let out = super::super::clip_uv::uv_clip_one_face(&brep, cap, &curve, false, false);
+    let out = super::super::clip_uv::uv_clip_one_face(
+        &brep,
+        cap,
+        &curve,
+        (false, false),
+        &mut Vec::new(),
+    );
     let super::super::clip_uv::UvClipResult::Windows(ws) = out else {
         panic!("expected windows");
     };

@@ -21,6 +21,7 @@ use super::marching_crossing_contact::{
 };
 use super::marching_newton::march_project_with_iters;
 use super::marching_rebranch::march_periods;
+use super::marching_rules::Holds;
 use super::marching_step::on_windows;
 use super::{MarchEnd, MarchSample};
 use crate::geometry::Vec3;
@@ -301,7 +302,13 @@ impl Crossing<'_> {
         let linear = self.tolerance.linear();
         for station in &mut samples[before..] {
             let windows = [self.s1.1, self.s2.1];
-            *station = on_windows(surfaces, windows, periods, station.clone(), linear);
+            *station = on_windows(
+                surfaces,
+                windows,
+                periods,
+                station.clone(),
+                (Holds::Crossing, linear),
+            );
         }
         let end = match samples.last() {
             Some(last) => {
