@@ -264,7 +264,7 @@ fn an_unlisted_rung_or_a_line_outside_a_climb_fails() {
         .expect("listed")
         .insert("names".into(), "partition imprint".into());
     register
-        .get_mut("perturbation")
+        .get_mut("nudge")
         .expect("listed")
         .insert("tests".into(), "AGENTS.md".into());
     let mut sources = library_sources(&root);
@@ -278,7 +278,7 @@ fn an_unlisted_rung_or_a_line_outside_a_climb_fails() {
     for expected in [
         "planted (crates/popkern-blend/src/planted.rs) is not listed",
         "[imprint] rungs differ",
-        "[perturbation] no test reaches `perturbed retry`",
+        "[nudge] no test reaches `one face nudged`",
         "[nobody's] is declared nowhere",
         "writes TapToolFallback outside a climb",
     ] {

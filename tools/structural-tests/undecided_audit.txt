@@ -328,7 +328,6 @@ popkern-bool/src/face_box.rs straight_loop bail 1 harmless not straight: the cur
 popkern-bool/src/face_box_analytic.rs every_use_has_a_pcurve bail 1 harmless false: the general box is used
 popkern-bool/src/history_check.rs along bail 1 harmless only says whether a report of two accounts differing is written, never a shape
 popkern-bool/src/history_check.rs one_surface bail 1 harmless only says whether a report of two accounts differing is written, never a shape
-popkern-bool/src/imprint/sliver.rs analyze_face_polygon known_only 2 harmless stored corners are always told; one that is no number makes no face to keep
 popkern-bool/src/imprint/snap.rs is_micro_edge known_only 1 harmless stored places are always told; an edge to no place is not called short
 popkern-bool/src/intersect_edge_face.rs detect_edges_vs_faces bool_default 1 harmless a hit is dropped only when measured off
 popkern-bool/src/intersect_edge_face_coincident.rs edge_lies_on_surface bail 1 harmless true only when every station is measured on it
@@ -391,11 +390,10 @@ popkern-bool/src/postprocess/self_contact_torus.rs plane_torus_clear bail 1 harm
 popkern-bool/src/postprocess/shell_contact.rs contact_extent number_default 1 data a face without a box; the reported extent only
 popkern-bool/src/postprocess/shell_contact.rs gap_critical_contacts number_default 1 data a face without a box; a search's scale
 popkern-bool/src/postprocess/shell_contact_edge.rs edge_contact number_default 1 harmless not measured is infinitely far
-popkern-bool/src/postprocess/sliver_removal.rs closes_on_itself number_default 1 harmless No points enclose no area.
-popkern-bool/src/postprocess/sliver_removal.rs sliver_lies_on_face_surface bail 1 data a body with no surfaces is topology alone; an unplaced point keeps the sliver
-popkern-bool/src/postprocess/spur_edge.rs tip_at_chart_singularity bail 1 data a face without a surface has no pole
 popkern-bool/src/record_side_witness_gates.rs segment_is_obstructed bail 1 harmless unknown counts as obstructed: the witness abstains
 popkern-bool/src/sheet/lamina.rs back_to_back bail 1 harmless faces without a plane or a boundary are not the two sides of a lamina
+popkern-bool/src/slivers/cure.rs cure number_default 1 data an edge without a stamp is precise
+popkern-bool/src/slivers/measure.rs farthest_from number_default 1 harmless no point stands off from no point
 popkern-bool/src/sub_tolerance_near.rs may_reach bail 1 data a face without a surface is never near
 popkern-bool/src/sub_tolerance_probes.rs station_inside bail 1 harmless a station not told inside is not a probe; the boundary's middle stands in
 popkern-bool/src/sub_tolerance_slot.rs closed_slot_in known_only 2 harmless a gap is closed only between two sides surely material; else it stays a gap

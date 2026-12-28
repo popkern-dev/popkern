@@ -28,7 +28,7 @@ popkern-bool/src/bool_api_ref.rs subtraction_ref
 popkern-bool/src/lib.rs boolean_with_diagnostics
 popkern-bool/src/lib.rs boolean_cancellable
 popkern-bool/src/lib.rs boolean_with_progress
-popkern-bool/src/perturbation.rs boolean_with_perturbation
+popkern-bool/src/nudge.rs boolean_with_nudge
 popkern-bool/src/pieces.rs retain_pieces
 popkern-bool/src/pieces.rs piece_bodies
 popkern-bool/src/wire_boolean.rs boolean_with_wire
@@ -36,6 +36,7 @@ popkern-bool/src/ops/contact.rs symmetric_difference
 popkern-bool/src/ops/contact.rs symmetric_difference_bodies
 popkern-bool/src/ops/face_level.rs face_level_boolean
 popkern-bool/src/ops/imprint.rs imprint
+popkern-bool/src/ops/imprint.rs imprint_with_options
 popkern-bool/src/ops/split_slice.rs split_by_plane
 popkern-bool/src/sheet/lamina.rs single_face_sheet
 popkern-bool/src/sheet/split.rs split_solid_by_plane

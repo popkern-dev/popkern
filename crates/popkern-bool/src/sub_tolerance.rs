@@ -47,6 +47,9 @@ pub enum SubToleranceKind {
     /// Two faces of the result facing the same way lay a step at or
     /// under the tolerance apart: the boolean made them one face.
     StepFlattened,
+    /// An outline of an imprint was shorter all told than the shortest one
+    /// asked for: it was not drawn.
+    OutlineNotDrawn,
 }
 
 /// A feature at or under the linear tolerance the boolean resolved as
@@ -95,6 +98,12 @@ impl std::fmt::Display for SubToleranceFeature {
                 f,
                 "two faces lay a step {:.1e} apart at {:?}, under the linear tolerance \
                  {:.1e}: the boolean made them one face (tighten the tolerance to keep it)",
+                self.measured_width, self.location, self.tolerance
+            ),
+            SubToleranceKind::OutlineNotDrawn => write!(
+                f,
+                "an outline {:.1e} long at {:?} is shorter than the {:.1e} asked for: the \
+                 imprint left it out",
                 self.measured_width, self.location, self.tolerance
             ),
         }

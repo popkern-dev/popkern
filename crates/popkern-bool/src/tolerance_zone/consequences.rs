@@ -26,7 +26,6 @@
 
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::curve::CurveEval;
-use popkern_core::geometry::nurbs_curve::NurbsCurve;
 
 use super::candidates::{CandidateVertex, Incidence, SourceKind};
 use super::resolve::Resolution;
@@ -98,12 +97,12 @@ impl CollapsedEnds {
     }
 }
 
-/// The farthest `curve` strays from `anchor`, and from the line through
-/// `anchor` and that farthest point.
-fn shape(curve: &NurbsCurve, anchor: Point3) -> (f64, f64) {
-    let (t0, t1) = curve.parameter_range();
+/// The farthest a curve (its points by the fraction of the way along)
+/// strays from `anchor`, and from the line through `anchor` and that
+/// farthest point.
+fn shape(along: impl Fn(f64) -> Point3, anchor: Point3) -> (f64, f64) {
     let samples: Vec<Point3> = (0..=SHAPE_SAMPLES)
-        .map(|k| curve.point_at(t0 + (t1 - t0) * k as f64 / SHAPE_SAMPLES as f64))
+        .map(|k| along(k as f64 / SHAPE_SAMPLES as f64))
         .collect();
     let (extent, far) =
         samples
@@ -120,17 +119,22 @@ fn shape(curve: &NurbsCurve, anchor: Point3) -> (f64, f64) {
     (extent, width)
 }
 
-/// What a record on `curve` whose ends met at the vertex `anchor`
-/// becomes, by the vertex's tolerance.
-pub(crate) fn collapse_of(curve: &NurbsCurve, anchor: Point3, tolerance: f64) -> Collapse {
-    let (extent, width) = shape(curve, anchor);
-    CollapsedEnds {
+/// What a curve (its points by the fraction of the way along) whose ends met
+/// at the vertex `anchor` becomes, by the vertex's tolerance, and how far it
+/// strays from there.
+pub(crate) fn collapse_of(
+    along: impl Fn(f64) -> Point3,
+    anchor: Point3,
+    tolerance: f64,
+) -> (Collapse, f64) {
+    let (extent, width) = shape(along, anchor);
+    let ends = CollapsedEnds {
         record: 0,
         extent,
         width,
         tolerance,
-    }
-    .kind()
+    };
+    (ends.kind(), extent)
 }
 
 /// Distance from `p` to the line through `a` and `b`.
@@ -168,7 +172,9 @@ pub(crate) fn collapsed_ends(
         }
         let vertex = &res.groups[group];
         let anchor = cands[vertex.anchor].position;
-        let (extent, width) = shape(&records[ri].curve.curve_3d, anchor);
+        let curve = &records[ri].curve.curve_3d;
+        let (t0, t1) = curve.parameter_range();
+        let (extent, width) = shape(|s| curve.point_at(t0 + (t1 - t0) * s), anchor);
         out.push(CollapsedEnds {
             record: ri,
             extent,
@@ -246,4 +252,21 @@ pub(crate) fn open_loops(cands: &[CandidateVertex], res: &Resolution) -> Vec<Ope
         });
     }
     out
+}
+
+/// Takes the cuts off every record that bounds nothing. Cut at its far end, a
+/// curve out and back is two edges on one line, neither of them tiny by
+/// itself; whole, `merge::tiny_edges` takes it out.
+pub(crate) fn leave_whole(
+    cands: &[CandidateVertex],
+    res: &Resolution,
+    records: &[IntersectionRecord],
+    ends: &mut [super::table::RecordEnds],
+) {
+    for met in collapsed_ends(cands, res, records) {
+        match met.kind() {
+            Collapse::MicroEdge | Collapse::Spur => ends[met.record].paves.clear(),
+            Collapse::Loop => {}
+        }
+    }
 }

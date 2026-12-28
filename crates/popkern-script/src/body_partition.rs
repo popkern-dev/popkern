@@ -40,6 +40,12 @@ pub enum PartitionOp {
     Imprint {
         /// The imprinting body.
         tool: Body,
+        /// How near a face of the tool must come to be drawn, in the
+        /// document's unit.
+        fit: Fit,
+        /// An outline shorter than this, in the document's unit, is not
+        /// drawn; the kernel's resolution when `None`.
+        shortest: Option<f64>,
     },
     /// Keep the body's pieces (solids) `rule` selects, removing the
     /// rest (a geometric rule: `All`, `Containing`, `Largest`).
@@ -160,8 +166,14 @@ impl Body {
                     fit: fit_in_kernel_units(options.fit, unit),
                 }
             }
-            PartitionOp::Imprint { tool } => Feature::Imprint {
+            PartitionOp::Imprint {
+                tool,
+                fit,
+                shortest,
+            } => Feature::Imprint {
                 tool: self.tool_ids(model, &[tool])?[0],
+                fit: fit_in_kernel_units(fit, unit),
+                shortest: shortest.map(|d| unit.to_si(d)),
             },
             PartitionOp::KeepPieces { rule } => {
                 self.require_alive(model)?;
@@ -303,7 +315,12 @@ impl Body {
     ///
     /// As [`Body::partition_with`].
     pub fn imprint(self, model: &mut Model, tool: Body) -> Result<Body, ScriptError> {
-        self.partition_with(model, PartitionOp::Imprint { tool }, "")
+        let op = PartitionOp::Imprint {
+            tool,
+            fit: Fit::Resolution,
+            shortest: None,
+        };
+        self.partition_with(model, op, "")
     }
 }
 

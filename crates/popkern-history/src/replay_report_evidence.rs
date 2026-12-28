@@ -182,6 +182,9 @@ impl FeatureEvidence {
                 DecisionKind::Resolved => {
                     let message = match record.detail_as::<BoolDecision>() {
                         Some(BoolDecision::SubTolerance(feature)) => feature.to_string(),
+                        Some(BoolDecision::SliverCured(sliver)) => {
+                            format!("{sliver}, was taken out of the result")
+                        }
                         Some(BoolDecision::GapClosed(fitted)) => format!(
                             "two faces {:.1e} m apart were joined by the looser fit",
                             fitted.gap

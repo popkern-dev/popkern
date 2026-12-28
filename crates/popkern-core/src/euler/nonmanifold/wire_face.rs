@@ -199,7 +199,7 @@ impl BRep {
     }
 
     /// The fins of loop `l` in order.
-    pub(in crate::euler) fn loop_cycle(&self, l: LoopHandle) -> Vec<HalfEdgeHandle> {
+    pub fn loop_cycle(&self, l: LoopHandle) -> Vec<HalfEdgeHandle> {
         let Some(start) = self.loops.get(l).map(|l| l.half_edge) else {
             return Vec::new();
         };

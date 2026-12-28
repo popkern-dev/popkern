@@ -86,6 +86,12 @@ pub enum Mechanism {
     /// Two pieces of a boolean's cut that are one edge are said to be one
     /// where they are made (popkern-bool `complex/links.rs`).
     EdgeLinks,
+    /// Edges that bound nothing are taken out before the faces are walked
+    /// (popkern-bool `merge/tiny_edges.rs`).
+    TinyEdges,
+    /// A face too thin to be one is cured by its kind (popkern-bool
+    /// `slivers/`).
+    SliverCures,
     /// Two cuts of an intersection curve are made one only where the curve
     /// stays within the reach from one to the other (popkern-bool `chains`).
     JoinedCutsOverlap,
@@ -93,7 +99,7 @@ pub enum Mechanism {
 
 impl Mechanism {
     /// Every mechanism, for audits.
-    pub const ALL: [Mechanism; 18] = [
+    pub const ALL: [Mechanism; 20] = [
         Mechanism::RecordMeetings,
         Mechanism::ContactCandidates,
         Mechanism::ClassifierRing,
@@ -111,6 +117,8 @@ impl Mechanism {
         Mechanism::SamePlaces,
         Mechanism::SharedAreaEnds,
         Mechanism::EdgeLinks,
+        Mechanism::TinyEdges,
+        Mechanism::SliverCures,
         Mechanism::JoinedCutsOverlap,
     ];
 
@@ -135,6 +143,8 @@ impl Mechanism {
             Mechanism::SamePlaces => "SamePlaces",
             Mechanism::SharedAreaEnds => "SharedAreaEnds",
             Mechanism::EdgeLinks => "EdgeLinks",
+            Mechanism::TinyEdges => "TinyEdges",
+            Mechanism::SliverCures => "SliverCures",
             Mechanism::JoinedCutsOverlap => "JoinedCutsOverlap",
         }
     }

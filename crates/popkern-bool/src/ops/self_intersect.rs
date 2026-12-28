@@ -15,15 +15,11 @@
 
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::curve_on_surface::CurveOnSurface;
-use popkern_core::geometry::intersection::surface_surface::{
-    SurfaceSurfaceIntersection, intersect_surfaces,
-};
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
-use crate::chains::cut_to_faces;
+use super::meeting_curves::pair_curves;
 use crate::error::BoolError;
-use crate::intersect::bounded_parameter_range;
 
 /// One transversal self-intersection curve between two faces of the
 /// scanned body, clipped to both trimmed domains.
@@ -69,8 +65,7 @@ impl SelfIntersectionScan {
 /// Returns [`BoolError::IntersectionFailed`] when the surface-surface
 /// solver fails on a candidate pair (the pair is named).
 pub fn find_self_intersections(body: &BRep) -> Result<SelfIntersectionScan, BoolError> {
-    let tolerance = &popkern_core::tolerance::Tolerance::default();
-    let _ = tolerance;
+    let tolerance = &Tolerance::default();
     let mut scan = SelfIntersectionScan::default();
     let face_keys: Vec<FaceHandle> = body.faces.keys().collect();
     // Detection authority: the validator's own pair machinery
@@ -83,7 +78,7 @@ pub fn find_self_intersections(body: &BRep) -> Result<SelfIntersectionScan, Bool
     scan.pairs_checked = pairs.len();
     // Curves shorter than this are touch-at-a-vertex clip remnants,
     // not trim regions.
-    let min_curve_length = Tolerance::default().linear() * 10.0;
+    let min_curve_length = tolerance.linear() * 10.0;
 
     // Per-pair scans are pure reads of `body` (plain SlotMap storage,
     // no interior mutability), so the pair list dispatches in parallel
@@ -95,48 +90,20 @@ pub fn find_self_intersections(body: &BRep) -> Result<SelfIntersectionScan, Bool
         (Vec<SelfIntersectionCurve>, usize),
         BoolError,
     > {
-        let (Some(sa), Some(sb)) = (
-            body.faces[face_a].surface.as_ref(),
-            body.faces[face_b].surface.as_ref(),
-        ) else {
-            return Ok((Vec::new(), 0));
-        };
-        let (ua, va) = bounded_parameter_range(body, face_a, &sa.geometry);
-        let (ub, vb) = bounded_parameter_range(body, face_b, &sb.geometry);
-        let result =
-            intersect_surfaces(&sa.geometry, ua, va, &sb.geometry, ub, vb, &Tolerance::default())
-                .map_err(|reason| BoolError::IntersectionFailed {
-                    face_a,
-                    face_b,
-                    reason: Box::new(reason),
-                })?;
-
-        let mut curves = Vec::new();
-        let mut coincident_skipped = 0usize;
-        for intersection in result.intersections {
-            let SurfaceSurfaceIntersection::Curve(curve) = intersection else {
-                // Whole-region coincidence: the same-surface arms'
-                // responsibility (spindle / distance map).
-                coincident_skipped += 1;
-                continue;
-            };
-            let pieces = cut_to_faces((body, face_a), (body, face_b), &curve, &Tolerance::default())
-                .map_err(|why| BoolError::CurveNotCut {
-                    faces: (face_a, face_b),
-                    why,
-                })?;
-            for clipped in pieces {
-                if curve_length_estimate(&clipped) < min_curve_length {
-                    continue;
-                }
-                curves.push(SelfIntersectionCurve {
-                    face_a,
-                    face_b,
-                    curve: clipped,
-                });
-            }
-        }
-        Ok((curves, coincident_skipped))
+        // Whole-region coincidence is the same-surface arms'
+        // responsibility (spindle / distance map).
+        let met = pair_curves((body, face_a), (body, face_b), tolerance)?;
+        let long = |c: &CurveOnSurface| curve_length_estimate(c) >= min_curve_length;
+        let curves = met
+            .curves
+            .into_iter()
+            .filter(long)
+            .map(|curve| SelfIntersectionCurve {
+                face_a,
+                face_b,
+                curve,
+            });
+        Ok((curves.collect(), met.areas))
     };
 
     #[cfg(feature = "parallel")]

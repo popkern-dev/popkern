@@ -7,7 +7,6 @@
 //! line each site wrote before records existed, text for text.
 
 use popkern_core::euler::EulerError;
-use popkern_core::geometry::Vec3;
 
 pub use crate::chart_walk_fallback::{ChartWalkFallbackEvent, ChartWalkFallbackReason};
 pub use crate::classify::RayVotes;
@@ -15,12 +14,14 @@ pub use crate::complex_shadow::ComplexShadowEvent;
 pub use crate::error::NonManifoldContact;
 pub use crate::error::{BoolError, BoolOperation, PointClassification};
 pub use crate::history_check::{HistoryDisagreement, Mismatch};
+pub use crate::merge::tiny_edges::{TinyEdge, TinyEdgeReason};
 pub use crate::operation::contact_sides::{Relation, Sides};
 pub use crate::operation::relation_probes::ProbeTally;
 pub use crate::parallel::ff_parallel::ff_parallel_contacts::FaceContact;
 pub use crate::partition::SetExpr;
 pub use crate::propagation_report::PropagationDecline;
 pub use crate::sheet::SheetOperationKind;
+pub use crate::slivers::{Sliver, SliverKind, SliverLeft};
 pub use crate::sub_tolerance::SubToleranceFeature;
 pub use crate::tolerance_zone::pave_blocks::BlockOwner;
 pub use crate::tolerance_zone::resolve::ResolutionDecline;
@@ -249,19 +250,24 @@ pub enum BoolDecision {
         /// Entities joined.
         repaired: usize,
     },
-    /// The boolean failed and a perturbed retry was tried.
-    PerturbationFallback {
+    /// The boolean declined between two faces and was run again with one of
+    /// them nudged.
+    NudgeFallback {
         /// The operation.
         operation: BoolOperation,
-        /// The unperturbed boolean's decline.
+        /// Its decline with both where they were given.
         declined: BoolError,
     },
-    /// A perturbed retry served.
-    PerturbationServed {
+    /// A result made with one face nudged served, the face brought back.
+    NudgeServed {
         /// The operation.
         operation: BoolOperation,
-        /// The offset applied to the second operand.
-        offset: Vec3,
+        /// Which operand the face is of.
+        operand: usize,
+        /// The face.
+        face: popkern_core::topology::FaceHandle,
+        /// How far it was moved along its normal.
+        step: f64,
     },
     /// A solid was cut by the plane nearest a sheet that is only nearly
     /// flat: the cut's shape is approximate.
@@ -272,6 +278,18 @@ pub enum BoolDecision {
     /// A feature at or under the linear tolerance resolved as a
     /// coincidence.
     SubTolerance(SubToleranceFeature),
+    /// A sliver was taken out of the result.
+    SliverCured(Sliver),
+    /// A sliver was left in the result.
+    SliverLeft {
+        /// The sliver.
+        sliver: Sliver,
+        /// Why it stands.
+        why: SliverLeft,
+    },
+    /// An edge that bounded nothing was taken out before the faces were
+    /// walked.
+    TinyEdgeCollapsed(TinyEdge),
     /// The chart substrate declined a face; it walked on the 3D-Newell
     /// fallback.
     ChartWalkFallback(ChartWalkFallbackEvent),

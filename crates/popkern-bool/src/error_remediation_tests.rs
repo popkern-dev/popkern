@@ -94,7 +94,7 @@ fn every_bool_error_variant_has_a_remediation_hint() {
             | RemediationAction::HealInput
             | RemediationAction::LooserFit
             | RemediationAction::SimplifyGeometry
-            | RemediationAction::RetryWithPerturbation
+            | RemediationAction::RetryWithNudge
             | RemediationAction::NoAction
             | RemediationAction::Precheck => {}
         }
@@ -203,7 +203,7 @@ fn context_aware_hint_fills_suggested_value_from_tolerance() {
     let tol = Tolerance::default();
     let ctx = RemediationContext {
         tolerance: Some(&tol),
-        perturbation_attempted: false,
+        nudge_attempted: false,
         gap: None,
     };
 
@@ -242,31 +242,31 @@ fn context_aware_hint_without_tolerance_has_no_value() {
 }
 
 #[test]
-fn context_aware_hint_avoids_perturbation_loop() {
+fn context_aware_hint_avoids_nudging_loop() {
     use crate::error::{RemediationAction, RemediationContext};
 
-    // After perturbation was attempted, IntersectionFailed should
-    // recommend IncreaseTolerance instead of RetryWithPerturbation.
+    // After nudging was attempted, IntersectionFailed should
+    // recommend IncreaseTolerance instead of RetryWithNudge.
     let ctx = RemediationContext {
         tolerance: None,
-        perturbation_attempted: true,
+        nudge_attempted: true,
         gap: None,
     };
     let hint = pair_failed().remediation_hint_with_context(&ctx);
     assert_eq!(hint.action, RemediationAction::IncreaseTolerance);
     assert!(
-        !hint.rationale.contains("boolean_with_perturbation"),
-        "rationale should not loop back to perturbation after it's been tried"
+        !hint.rationale.contains("boolean_with_nudge"),
+        "rationale should not loop back to nudging after it's been tried"
     );
 }
 
 #[test]
-fn context_aware_hint_suggests_perturbation_when_untried() {
+fn context_aware_hint_suggests_nudging_when_untried() {
     use crate::error::{RemediationAction, RemediationContext};
 
     let ctx = RemediationContext::default();
     let hint = pair_failed().remediation_hint_with_context(&ctx);
-    assert_eq!(hint.action, RemediationAction::RetryWithPerturbation);
+    assert_eq!(hint.action, RemediationAction::RetryWithNudge);
 }
 
 #[test]
@@ -277,7 +277,7 @@ fn context_aware_hint_coincidence_tolerance_scales_correctly() {
     let tol = Tolerance::default();
     let ctx = RemediationContext {
         tolerance: Some(&tol),
-        perturbation_attempted: false,
+        nudge_attempted: false,
         gap: None,
     };
 

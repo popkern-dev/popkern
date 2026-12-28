@@ -94,6 +94,7 @@ pub(crate) mod serve_region;
 pub(crate) mod serve_tolerances;
 
 pub mod multi_body;
+pub mod nudge;
 mod operand_record;
 pub(crate) mod operation;
 mod operation_postprocess_trace;
@@ -101,10 +102,10 @@ pub mod ops;
 pub mod options;
 pub mod parallel;
 pub mod partition;
-pub mod perturbation;
 pub mod postprocess;
 pub mod progress;
 pub mod sheet;
+pub mod slivers;
 pub(crate) mod split;
 pub mod tangent_analysis;
 pub(crate) mod tolerance_zone;
@@ -135,12 +136,12 @@ pub use error::{
 pub use ops::imprint::FaceClass;
 pub use ops::interference::{InterferenceMode, InterferenceReport, interference_check};
 pub use postprocess::quality::{QualityReport, QualityThresholds, quality_report};
-pub use postprocess::sliver_removal::{SliverRemovalReport, remove_slivers};
 pub use progress::{CaptureReporter, NullReporter, ProgressEvent, ProgressReporter};
 pub use sheet::{
     SheetBooleanResult, SheetOperationKind, SideOfSheet, boolean_with_sheets,
     classify_sheet_operation, is_closed_solid, is_sheet_body, side_of_sheet,
 };
+pub use slivers::{Sliver, SliverKind, SliverLeft, SliverReport, cure_slivers, find_slivers};
 
 #[cfg(test)]
 mod error_and_tracking_tests;

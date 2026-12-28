@@ -3,6 +3,7 @@
 //! pieces a rule selects, an N-ary boolean, an imprint. Each consumes
 //! its tools.
 
+use popkern_bool::ops::imprint::{ImprintOptions, imprint_with_options};
 use popkern_bool::{BoolError, BoolOptions};
 use popkern_core::naming::Minting;
 use popkern_core::tolerance::Tolerance;
@@ -82,7 +83,7 @@ pub(crate) fn execute(
     let (label, tools) = match feature {
         Feature::Split { tools, .. } => ("split", tools.clone()),
         Feature::NaryBoolean { tools, .. } => ("nary_boolean", tools.clone()),
-        Feature::Imprint { tool } => ("imprint", vec![*tool]),
+        Feature::Imprint { tool, .. } => ("imprint", vec![*tool]),
         _ => return Err(failed_with("partition", "not a partition feature".into())),
     };
     let tool_breps: Vec<BRep> = tools
@@ -120,12 +121,18 @@ pub(crate) fn execute(
                     })?;
                 all_solids(label, served)?
             }
-            _ => {
-                let imprinted = popkern_bool::ops::imprint::imprint(brep, &tool_breps[0])
+            Feature::Imprint { fit, shortest, .. } => {
+                let mut options = ImprintOptions {
+                    reach: *fit,
+                    ..ImprintOptions::default()
+                };
+                options.shortest = shortest.unwrap_or(options.shortest);
+                let imprinted = imprint_with_options(brep, &tool_breps[0], &options)
                     .map_err(|e| failed(label, &e))?;
                 classes = imprinted.classes;
                 (imprinted.imprinted_target, false)
             }
+            _ => return Err(failed_with(label, "not a partition feature".into())),
         };
         Ok::<_, ReplayError>((result, touching_pieces, classes))
     })();

@@ -52,6 +52,13 @@ fn operation_cases() -> Vec<(BoolDecision, String)> {
         outside: 9,
         on_boundary: 0,
     };
+    let face = popkern_core::topology::FaceHandle::default();
+    let sliver = crate::slivers::Sliver {
+        face,
+        kind: crate::slivers::SliverKind::Ring,
+        width: 5e-9,
+        at: Point3::new(1.0, 2.0, 3.0),
+    };
     let feature = SubToleranceFeature {
         kind: SubToleranceKind::SlotClosed,
         location: Point3::new(10.0, 5.0, 5.0),
@@ -270,20 +277,41 @@ fn operation_cases() -> Vec<(BoolDecision, String)> {
             format!("IdentityRepair {}", 5),
         ),
         (
-            BoolDecision::PerturbationFallback {
+            BoolDecision::NudgeFallback {
                 operation: op,
                 declined: e.clone(),
             },
-            format!("PerturbationFallback {op:?} {e}"),
+            format!("NudgeFallback {op:?} {e}"),
         ),
         (
-            BoolDecision::PerturbationServed {
+            BoolDecision::NudgeServed {
                 operation: op,
-                offset: Vec3::new(1e-7, 0.0, 0.0),
+                operand: 1,
+                face,
+                step: 4e-8,
             },
+            format!("NudgeServed {op:?} operand 1 {face:?} by 4.0e-8"),
+        ),
+        (
+            BoolDecision::SliverCured(sliver),
+            format!("SliverCured {sliver}"),
+        ),
+        (
+            BoolDecision::SliverLeft {
+                sliver,
+                why: crate::slivers::SliverLeft::BesideSliver,
+            },
+            format!("SliverLeft {sliver}: a neighbour is a sliver too"),
+        ),
+        (
+            BoolDecision::TinyEdgeCollapsed(crate::merge::tiny_edges::TinyEdge {
+                at: Point3::new(1.0, 2.0, 3.0),
+                extent: 5e-9,
+                reason: crate::merge::tiny_edges::TinyEdgeReason::EdgeWithinVertex,
+            }),
             format!(
-                "PerturbationServed {op:?} offset {:?}",
-                Vec3::new(1e-7, 0.0, 0.0)
+                "TinyEdgeCollapsed EdgeWithinVertex extent 5.000e-9 at {:?}",
+                Point3::new(1.0, 2.0, 3.0)
             ),
         ),
         (

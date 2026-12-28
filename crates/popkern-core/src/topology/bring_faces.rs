@@ -18,7 +18,7 @@ use crate::geometry::surface::{SurfaceEval, SurfaceGeometry, SurfaceOnFace};
 use crate::geometry::transform::Transform3;
 use crate::geometry::{Point3, Vec3};
 use crate::tolerance::Tolerance;
-use crate::topology::brep::brep_transforms::transform_curve_on_edge;
+use crate::topology::brep::brep_transforms::{transform_curve_on_edge, transform_surface};
 use crate::topology::tolerance_policy::{PastCeiling, Touched};
 use crate::topology::{BRep, EdgeHandle, FaceHandle, VertexHandle};
 
@@ -82,6 +82,17 @@ impl Places<'_> {
 }
 
 impl BRep {
+    /// `face`'s surface moved by `by`, to bring the face onto
+    /// ([`Self::bring_faces_onto`]); `None` for a face without one.
+    pub fn face_surface_moved(&self, face: FaceHandle, by: Vec3) -> Option<SurfaceOnFace> {
+        let own = self.faces.get(face)?.surface.as_ref()?;
+        let t = Transform3::translation(by.x, by.y, by.z);
+        Some(SurfaceOnFace {
+            geometry: transform_surface(&own.geometry, &t, 1.0),
+            orientation: own.orientation,
+        })
+    }
+
     /// Give each face its surface in `onto`, its boundary brought onto it.
     /// On an error the body is left part way: work on a copy.
     ///

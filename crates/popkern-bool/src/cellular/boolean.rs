@@ -135,7 +135,7 @@ impl<'a> Arrangement<'a> {
         );
         // The records arrive split at every place another entity meets them
         // (the table's paves, plan §4.3a).
-        insert_intersection_curves_at(&mut graph, &rotated, snap_tol, Some(&identity.ends));
+        insert_intersection_curves_at(&mut graph, &rotated, snap_tol, &identity.ends);
         let bodies = [original_a, original_b];
         super::vertex_reach::record_node_zones(&mut graph, &bodies, &identity.reaches, snap_tol);
         if popkern_core::trace::trace_enabled("boolean") {
@@ -196,6 +196,8 @@ impl<'a> Arrangement<'a> {
                 tolerance,
             );
         }
+
+        crate::merge::tiny_edges::collapse_tiny_edges(&mut graph, &identity.reaches, snap_tol);
 
         // Sort radial edges at all nodes.
         sort_all_radial(&mut graph);

@@ -8,58 +8,10 @@ pub(crate) mod clip_edge_box;
 mod clip_uv;
 
 use popkern_core::geometry::Point3;
-use popkern_core::geometry::curve::CurveGeometry;
-use popkern_core::geometry::curve_on_surface::CurveOnSurface;
 use popkern_core::topology::{BRep, FaceHandle, HalfEdgeHandle};
 
 pub(crate) use chart_periods::classification_chart_periods;
 pub(crate) use clip_uv::clip_curve_wrapped;
-
-/// Stage 2b.58: extract the underlying `CurveOnSurface` (NURBS
-/// triple) from an `EdgeTriple` produced by
-/// `compute_edge_geometry_unanchored`. Returns `None` if the
-/// triple's curves aren't NURBS-backed — shouldn't happen for the
-/// marching path the unanchored API uses, but we guard against
-/// future analytic-curve paths defensively.
-///
-/// Bridges the EdgeTriple-shape returned by the new factory with
-/// the `CurveOnSurface`-shape that `crate::chains` and the
-/// rest of `popkern-bool`'s pipeline still consume.
-pub(crate) fn edge_triple_to_curve_on_surface(
-    triple: &popkern_core::geometry::edge_triple::EdgeTriple,
-) -> Option<CurveOnSurface> {
-    use popkern_core::geometry::curve_account::{CurveAccount, CurveMethod};
-    use popkern_core::geometry::edge_triple::EdgeTripleProvenance as Provenance;
-    use popkern_core::geometry::pcurve::PcurveGeometry;
-    let CurveGeometry::Nurbs(curve_3d) = &triple.curve_3d else {
-        return None;
-    };
-    let PcurveGeometry::Nurbs(curve_uv1) = &triple.pcurve_a.geometry else {
-        return None;
-    };
-    let PcurveGeometry::Nurbs(curve_uv2) = &triple.pcurve_b.geometry else {
-        return None;
-    };
-    let is_closed = matches!(
-        triple.topology,
-        popkern_core::geometry::edge_triple::EdgeTopology::Closed { .. }
-    );
-    Some(CurveOnSurface {
-        curve_3d: curve_3d.clone(),
-        curve_uv1: curve_uv1.clone(),
-        curve_uv2: curve_uv2.clone(),
-        is_closed,
-        account: match triple.provenance {
-            Provenance::Solved(account) => account,
-            Provenance::AnalyticIntersection { .. } => {
-                CurveAccount::exact(CurveMethod::Conic, is_closed)
-            }
-            Provenance::GregoryBoundary { .. }
-            | Provenance::SurfaceBoundary { .. }
-            | Provenance::DegenerateSeam { .. } => CurveAccount::given(is_closed),
-        },
-    })
-}
 
 /// Collect vertex positions from the outer loop of a face by walking half-edges.
 ///

@@ -4,20 +4,48 @@
 //! The result is the target body with additional edges where the tool body
 //! intersects it. Essential for downstream meshing, feature recognition,
 //! and staged boolean workflows.
+//!
+//! Two distances of its own ([`ImprintOptions`]), because they are two
+//! questions: how near a face of the tool must come to be drawn, and how
+//! small an outline is too small to draw.
 
 use popkern_core::attempt::Climb;
 use popkern_core::geometry::curve_on_surface::CurveOnSurface;
-use popkern_core::geometry::edge_triple::{EdgeTripleOptions, compute_edge_geometry_unanchored};
-use popkern_core::topology::{BRep, FaceHandle};
+use popkern_core::tolerance::Tolerance;
+use popkern_core::topology::{BRep, BodyKind, FaceHandle};
 
-use crate::chains::cut_to_faces;
-use crate::clip::{edge_triple_to_curve_on_surface, face_vertex_positions};
+use super::imprint_outlines::large_enough;
+use super::meeting_curves::meetings;
+use crate::coincidence::fit::{Joined, close_gaps};
 use crate::decision::BoolDecision;
 use crate::error::BoolError;
-use crate::intersect::compute_face_aabbs;
+use crate::options::Fit;
 use crate::split::{Cut, Split};
 
 pub use super::imprint_classify::FaceClass;
+
+/// How an imprint reads the bodies.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ImprintOptions {
+    /// How near a face of the tool must lie to one of the target's to be on
+    /// it: a tool made or imported a little off its target still draws its
+    /// outline there.
+    pub reach: Fit,
+    /// An outline shorter than this many metres all told is left out, and
+    /// said so ([`crate::sub_tolerance::SubToleranceKind::OutlineNotDrawn`]).
+    /// A short piece of a longer outline stays: without it the outline would
+    /// not close.
+    pub shortest: f64,
+}
+
+impl Default for ImprintOptions {
+    fn default() -> Self {
+        Self {
+            reach: Fit::Resolution,
+            shortest: Tolerance::default().linear(),
+        }
+    }
+}
 
 /// Result of an imprint operation.
 #[derive(Debug)]
@@ -76,126 +104,116 @@ pub struct ImprintCurve {
 
 /// Compute the imprint of a tool body onto a target body.
 ///
-/// Finds all intersection curves between `target` and `tool`, then runs
-/// the split phase of the boolean pipeline against the target body
-/// only, replacing each crossed face by its fragments along the
-/// intersection curves. The tool body is consumed and not returned;
-/// the original `target` is unchanged (the result is built from a
+/// Finds all intersection curves between `target` and `tool`, then splits
+/// the target's faces along them. The tool body is consumed and not
+/// returned; the original `target` is unchanged (the result is built from a
 /// clone).
 ///
-/// Returns an [`ImprintResult`] containing the imprinted target, the
-/// intersection curves, and a `pairs_tested` counter for telemetry.
+/// # Errors
+///
+/// As [`imprint_with_options`].
 pub fn imprint(target: &BRep, tool: &BRep) -> Result<ImprintResult, BoolError> {
-    popkern_core::kept_report!({
-        let tolerance = &popkern_core::tolerance::Tolerance::default();
-        use popkern_core::topology::BodyKind;
-        for (operand, body) in [target, tool].into_iter().enumerate() {
-            crate::kind_gate::require_operand(
-                body,
-                "imprint",
-                operand,
-                &[BodyKind::Solid, BodyKind::Sheet],
-            )?;
-        }
-        let aabbs_target = compute_face_aabbs(target);
-        let aabbs_tool = compute_face_aabbs(tool);
-        let mut curves = Vec::new();
-        let mut pairs_tested = 0;
+    popkern_core::kept_report!({ imprinting(target, tool, &ImprintOptions::default()) })
+}
 
-        for (face_t, aabb_t) in &aabbs_target {
-            for (face_tool, aabb_tool) in &aabbs_tool {
-                if !aabb_t.overlaps(aabb_tool, tolerance.linear()) {
-                    continue;
-                }
-                pairs_tested += 1;
+/// [`imprint`] with its own reach and smallest outline.
+///
+/// # Errors
+///
+/// [`BoolError::UnsupportedBodyKind`] for a body with no faces of its own to
+/// draw on or with; [`BoolError::IntersectionFailed`] or
+/// [`BoolError::CurveNotCut`] naming the two faces whose curve could not be
+/// found, never an imprint with a line missing; [`BoolError::FitTooLarge`]
+/// for a reach that would swallow an edge or wall beside the faces it joins;
+/// [`BoolError::DegenerateInput`] for a distance that is none.
+pub fn imprint_with_options(
+    target: &BRep,
+    tool: &BRep,
+    options: &ImprintOptions,
+) -> Result<ImprintResult, BoolError> {
+    popkern_core::kept_report!({ imprinting(target, tool, options) })
+}
 
-                let surf_t = match target.faces[*face_t].surface.as_ref() {
-                    Some(s) => &s.geometry,
-                    None => continue,
-                };
-                let surf_tool = match tool.faces[*face_tool].surface.as_ref() {
-                    Some(s) => &s.geometry,
-                    None => continue,
-                };
-
-                let positions_t = face_vertex_positions(target, *face_t);
-                let positions_tool = face_vertex_positions(tool, *face_tool);
-                let ((u1_min, u1_max), (v1_min, v1_max)) =
-                    popkern_core::geometry::uv_projection::bounded_parameter_range(
-                        &positions_t,
-                        surf_t,
-                    );
-                let ((u2_min, u2_max), (v2_min, v2_max)) =
-                    popkern_core::geometry::uv_projection::bounded_parameter_range(
-                        &positions_tool,
-                        surf_tool,
-                    );
-
-                // Stage 2b.59: migrated from `intersect_surfaces` to the
-                // anchorless EdgeTriple API. Same pattern as section.rs
-                // (stage 2b.58): face-pair discovery → unanchored
-                // `Vec<EdgeTriple>` → unwrap each to `CurveOnSurface`
-                // → clip → record.
-                let opts = EdgeTripleOptions::default();
-                let triples = match compute_edge_geometry_unanchored(
-                    surf_t,
-                    (u1_min, u1_max),
-                    (v1_min, v1_max),
-                    surf_tool,
-                    (u2_min, u2_max),
-                    (v2_min, v2_max),
-                    tolerance,
-                    &opts,
-                ) {
-                    Ok(t) => t,
-                    Err(_) => continue,
-                };
-                for triple in triples {
-                    if let Some(curve) = edge_triple_to_curve_on_surface(&triple) {
-                        let pieces =
-                            cut_to_faces((target, *face_t), (tool, *face_tool), &curve, tolerance)
-                                .map_err(|why| BoolError::CurveNotCut {
-                                    faces: (*face_t, *face_tool),
-                                    why,
-                                })?;
-                        for clipped in pieces {
-                            curves.push(ImprintCurve {
-                                curve: clipped,
-                                target_face: *face_t,
-                                tool_face: *face_tool,
-                            });
-                        }
-                    }
-                }
-            }
-        }
-
-        // If no intersections, the target is unchanged.
-        let imprinted_target = if curves.is_empty() {
-            target.clone().as_result()
-        } else {
-            imprinted(target, tool, &curves)?
-        };
-        let classes = super::imprint_classify::classify_faces(&imprinted_target, tool, tolerance);
-        Ok(ImprintResult {
-            imprinted_target,
-            curves,
-            pairs_tested,
-            classes,
+fn imprinting(
+    target: &BRep,
+    tool: &BRep,
+    options: &ImprintOptions,
+) -> Result<ImprintResult, BoolError> {
+    if !(options.shortest.is_finite() && options.shortest >= 0.0) {
+        return Err(BoolError::DegenerateInput(format!(
+            "the shortest outline is a length in metres, not {}",
+            options.shortest
+        )));
+    }
+    let tolerance = &Tolerance::default();
+    let ways = ways(target, tool)?;
+    let mut joined = Joined::default();
+    let tool = &close_gaps(&[target], tool.clone(), options.reach, &mut joined)?;
+    let (met, pairs_tested) = meetings(target, tool, tolerance)?;
+    let curves: Vec<ImprintCurve> = met
+        .into_iter()
+        .map(|m| ImprintCurve {
+            curve: m.curve,
+            target_face: m.faces.0,
+            tool_face: m.faces.1,
         })
+        .collect();
+    let met = curves.len();
+    let curves = large_enough(curves, options.shortest);
+    let mut imprinted_target = if curves.is_empty() {
+        target.clone().as_result()
+    } else {
+        imprinted(target, tool, &curves, ways, curves.len() < met)?
+    };
+    joined.stamp(&mut imprinted_target);
+    let classes = super::imprint_classify::classify_faces(&imprinted_target, tool, tolerance);
+    Ok(ImprintResult {
+        imprinted_target,
+        curves,
+        pairs_tested,
+        classes,
     })
 }
 
-/// The target's faces split by the tool: as the cell complex splits
-/// them when both are solids (the same identity booleans use), else (a
-/// sheet, or a partition that declines, recorded) along the `curves`.
-fn imprinted(target: &BRep, tool: &BRep, curves: &[ImprintCurve]) -> Result<BRep, BoolError> {
-    use popkern_core::topology::BodyKind;
-    let solids = target.body_kind() == BodyKind::Solid && tool.body_kind() == BodyKind::Solid;
-    let mut climb = Climb::new(&ImprintRung::ALL);
+/// How a target of its kind is drawn on, by a tool of its kind: the ways to
+/// try, best first.
+fn ways(target: &BRep, tool: &BRep) -> Result<&'static [ImprintRung], BoolError> {
+    crate::kind_gate::require_size_box(&[target, tool])?;
+    let refused = |kind, operand| BoolError::UnsupportedBodyKind {
+        operation: "imprint",
+        operand,
+        kind,
+        accepted: &[BodyKind::Solid, BodyKind::Sheet],
+    };
+    match (target.body_kind(), tool.body_kind()) {
+        // Two solids part space, and the target's faces with it.
+        (BodyKind::Solid, BodyKind::Solid) => Ok(&ImprintRung::ALL),
+        // A sheet parts no space: only its curves say where it runs.
+        (BodyKind::Solid | BodyKind::Sheet, BodyKind::Solid | BodyKind::Sheet) => {
+            Ok(&[ImprintRung::AlongCurves])
+        }
+        // An empty body, points or a wire have no face to draw with, and no
+        // face to draw on. A general body has faces that share an edge with
+        // more than one other: cutting one would part them all.
+        (BodyKind::Solid | BodyKind::Sheet, kind) => Err(refused(kind, 1)),
+        (kind, _) => Err(refused(kind, 0)),
+    }
+}
+
+/// The target's faces split by the tool, by the first of `ways` that can.
+/// The cell complex draws every curve, so with some `left_out` it is not
+/// asked.
+fn imprinted(
+    target: &BRep,
+    tool: &BRep,
+    curves: &[ImprintCurve],
+    ways: &'static [ImprintRung],
+    left_out: bool,
+) -> Result<BRep, BoolError> {
+    let mut climb = Climb::new(ways);
     while let Some(rung) = climb.next_rung() {
         match rung {
-            ImprintRung::Partition if !solids => climb.skipped("a sheet operand"),
+            ImprintRung::Partition if left_out => climb.skipped("outlines too small to draw"),
             ImprintRung::Partition => {
                 match crate::partition::partition(&[target, tool]).and_then(|p| p.imprinted(0)) {
                     Ok(body) => {
@@ -237,3 +255,7 @@ popkern_core::ladder! {
         AlongCurves => "split along the intersection curves",
     }
 }
+
+#[cfg(test)]
+#[path = "imprint_tests.rs"]
+mod tests;

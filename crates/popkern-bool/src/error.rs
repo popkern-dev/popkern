@@ -92,6 +92,15 @@ pub enum BoolError {
         why: crate::tolerance_zone::resolve::ResolutionDecline,
     },
 
+    /// A face moved a little to get past a bad place could not be brought back
+    /// ([`crate::nudge`]). The input model is unchanged.
+    #[error("the nudged face could not be brought back (edges left {off:?} m open)")]
+    NudgeNotReturned {
+        /// How far off the result's loosest edge is; `None` where the face
+        /// could not be moved.
+        off: Option<f64>,
+    },
+
     /// Splitting a face along an intersection curve failed.
     #[error("face split failed on face {face:?}: {why}")]
     SplitFailed {

@@ -74,7 +74,7 @@ pub(super) fn decide(
         hits = candidates::interfering_hits((a, b), ix, &records, linear);
         table = table::build((a, b), (&hits, &ix.contacts), &records, linear);
     }
-    let ends = table.record_ends(records.len())?;
+    let ends = table.record_ends(&records)?;
     let identity = VertexIdentity {
         vertex_anchors: table.operand_vertex_anchors(),
         operand_paves: table.operand_edge_paves(),

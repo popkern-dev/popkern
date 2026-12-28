@@ -73,9 +73,9 @@ pub(crate) fn log_validation_issues(result: &BRep, op: BoolOperation) {
     }
 }
 
-/// Log post-processing diagnostics: sliver detection and watertightness.
+/// Log post-processing diagnostics: slivers left and watertightness.
 ///
-/// Runs sliver analysis on each face and watertightness validation on all
+/// Measures each face for a sliver and watertightness validation on all
 /// edges. Results are logged to stderr (diagnostic only, does not fail).
 ///
 /// Debug/the `boolean` trace topic-only (PK-272): before the gate, release
@@ -84,29 +84,15 @@ pub(crate) fn log_validation_issues(result: &BRep, op: BoolOperation) {
 /// the computation was not. Now nothing is computed unless the output
 /// can be observed.
 pub(crate) fn log_post_processing_diagnostics(result: &BRep, tolerance: &Tolerance) {
-    use crate::clip::face_vertex_positions;
     use crate::imprint::shared_geometry::validate_watertightness;
-    use crate::imprint::sliver::{SliverThresholds, analyze_face_polygon};
 
     if !(cfg!(debug_assertions) || popkern_core::trace::trace_enabled("boolean")) {
         return;
     }
 
-    let sliver_thresholds = SliverThresholds::from_tolerance(tolerance.linear() * 5.0);
-
-    // Sliver detection
-    let mut sliver_count = 0;
-    for fh in result.faces.keys() {
-        let positions = face_vertex_positions(result, fh);
-        if positions.len() >= 3 {
-            let report = analyze_face_polygon(&positions, &sliver_thresholds);
-            if report.is_sliver {
-                sliver_count += 1;
-            }
-        }
-    }
+    let sliver_count = crate::slivers::find_slivers(result, tolerance).len();
     if sliver_count > 0 {
-        eprintln!("[boolean] post-processing: {sliver_count} sliver face(s) detected");
+        eprintln!("[boolean] post-processing: {sliver_count} sliver(s) stand");
     }
 
     // Watertightness validation
@@ -150,22 +136,11 @@ pub(crate) fn run_output_postprocess(
     }
     trace_face_census("post-redundant", result);
 
-    // Post-processing: remove sliver faces (§8.3.1) if the topology
-    // is still valid. The pass merges each sliver into a non-sliver
-    // neighbor via KEF, validating after every removal and bailing
-    // out on any corruption rather than compounding damage.
+    // Faces and edges too thin to be told from none, each cured by its kind
+    // on a copy that is checked; the rest stand and are reported.
     if gate.valid(result) {
-        let sliver =
-            crate::postprocess::sliver_removal::remove_slivers_in(result, tolerance, &region);
-        let edits = sliver.removed + sliver.failed + usize::from(sliver.aborted_with.is_some());
-        // Absorbed slivers and those left in place count apart: only
-        // an absorption edits what the cell complex resolved.
-        crate::complex_shadow::subsumed_pass_fired("sliver_removal", sliver.removed, 0.0);
-        crate::complex_shadow::subsumed_pass_fired(
-            "sliver_removal_declined",
-            edits - sliver.removed,
-            0.0,
-        );
+        let slivers = crate::slivers::cure_slivers_in(result, tolerance, &region);
+        let edits = slivers.cured.len();
         gate.edited(edits);
         refresh(&mut region, edits, result, carried);
     }
@@ -214,28 +189,6 @@ pub(crate) fn run_output_postprocess(
         }
     }
     trace_face_census("post-collinear-vertex", result);
-
-    // Post-processing: retire degenerate spur edges (PK-293): walk-
-    // emitted stubs of zero length. Each removal is a transactional kev.
-    // (A micro-edge position merge ran here; the vertex table resolves
-    // every candidate vertex together, so no served body reached it
-    // with two ends apart: retired, PK-976.)
-    let spur_report = crate::postprocess::spur_edge::collapse_degenerate_spur_edges_in(
-        result, tolerance, &region,
-    );
-    let edits = spur_report.spurs_removed;
-    result_repaired("spur_edges", edits);
-    gate.edited(edits);
-    refresh(&mut region, edits, result, carried);
-    if spur_report.spurs_removed > 0
-        && (popkern_core::trace::trace_enabled("boolean") || cfg!(debug_assertions))
-    {
-        eprintln!(
-            "[boolean] post-processing: retired {} degenerate spur edge(s)",
-            spur_report.spurs_removed
-        );
-    }
-    trace_face_census("post-spur", result);
 
     // Pinched-keyhole loop normalization (PK-468): an inner loop that
     // shares a vertex with its face's outer loop is a keyhole the walk

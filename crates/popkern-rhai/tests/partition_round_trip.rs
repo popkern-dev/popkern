@@ -319,3 +319,35 @@ fn a_general_union_spells_back_and_replays() {
     let mut replayed = run(&mut host, &emitted, "union_general_replayed");
     assert_eq!(counts(&mut replayed), first);
 }
+
+/// A tool standing 0.002 mm off its plate draws its outline only within the
+/// reach asked for, and an outline shorter than the shortest asked for is
+/// left out with a warning.
+#[test]
+fn an_imprint_keeps_its_own_two_distances() {
+    let source = r#"let m = model();
+let plate = m.profile(xy()).rect(40.0, 40.0).sketch("plate").extrude(blind(5.0));
+let s = m.tool(|m| m.profile(xy_at(5.002)).rect(20.0, 20.0).sketch("s").extrude(blind(10.0)));
+plate.imprint(s, #{ fit: 0.005, shortest: 0.1 });
+m"#;
+    let mut host = ScriptHost::new();
+    let mut m = run(&mut host, source, "a little off");
+    assert_eq!(signature(&mut m).0, 7);
+    let emitted = to_rhai(&mut m).expect("emit");
+    assert!(emitted.contains("fit: 0.005, shortest: 0.1"), "{emitted}");
+    let mut again = run(&mut host, &emitted, "again");
+    assert_eq!(signature(&mut m), signature(&mut again));
+
+    let apart = source.replace("fit: 0.005, ", "");
+    assert_eq!(signature(&mut run(&mut host, &apart, "apart")).0, 6);
+
+    let long = source.replace("shortest: 0.1", "shortest: 100.0");
+    let mut m = run(&mut host, &long, "too small");
+    assert_eq!(signature(&mut m).0, 6);
+    let said = m
+        .report()
+        .warnings()
+        .filter(|(_, w)| w.message.contains("the imprint left it out"))
+        .count();
+    assert_eq!(said, 1);
+}

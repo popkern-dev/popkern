@@ -29,7 +29,7 @@ pub struct DegenerateFace {
     pub operand: usize,
     /// The face handle.
     pub face: FaceHandle,
-    /// Approximate area as computed by `analyze_face_polygon`.
+    /// Approximate area of the polygon through its corners.
     pub area: f64,
     /// Why it was flagged (`"zero_area"`, `"too_few_vertices"`, etc.).
     pub reason: String,
@@ -251,9 +251,9 @@ fn detect_degenerate_faces(
     report: &mut PreCheckReport,
 ) {
     use crate::clip::face_vertex_positions;
-    use crate::imprint::sliver::{SliverThresholds, analyze_face_polygon};
+    use crate::postprocess::quality::polygon_area;
 
-    let thresholds = SliverThresholds::from_tolerance(tolerance.linear());
+    let least = tolerance.linear() * tolerance.linear();
     for fh in brep.faces.keys() {
         let positions = face_vertex_positions(brep, fh);
         if positions.len() < 3 {
@@ -265,16 +265,13 @@ fn detect_degenerate_faces(
             });
             continue;
         }
-        let analysis = analyze_face_polygon(&positions, &thresholds);
-        if analysis.area < thresholds.min_area {
+        let area = polygon_area(&positions);
+        if area < least {
             report.degenerate_faces.push(DegenerateFace {
                 operand,
                 face: fh,
-                area: analysis.area,
-                reason: format!(
-                    "area {:.2e} < tolerance² {:.2e}",
-                    analysis.area, thresholds.min_area
-                ),
+                area,
+                reason: format!("area {area:.2e} < tolerance² {least:.2e}"),
             });
         }
     }

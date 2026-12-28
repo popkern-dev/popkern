@@ -9,7 +9,6 @@
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use popkern_bool::ops::imprint::imprint;
-use popkern_bool::perturbation::{PerturbationConfig, boolean_with_perturbation};
 use popkern_bool::{
     BoolOperation, BoolOptions, NonManifoldPolicy, SheetBooleanResult, boolean, boolean_bodies,
     boolean_with_options, boolean_with_sheets,
@@ -240,17 +239,6 @@ fn a_search_finds_the_touches_the_glue_was_not_given() {
     });
     served_by(&log, "general glue", "glue where a search finds touches");
     assert!(body.validate_all().is_empty());
-}
-
-#[test]
-fn a_perturbed_retry_serves_where_the_boolean_declines() {
-    let _alone = alone();
-    let (a, b) = crossing();
-    let (body, log) = forced(&[("perturbation", "unperturbed boolean")], || {
-        boolean_with_perturbation(BoolOperation::Union, &a, &b, &PerturbationConfig::default())
-    });
-    served_by(&log, "perturbation", "perturbed retry");
-    assert!((volume(&body.expect("served")) - 1.875).abs() < 1e-6);
 }
 
 #[test]

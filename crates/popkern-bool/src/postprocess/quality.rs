@@ -15,13 +15,14 @@
 //! that want repair should drive that from the report's individual
 //! sub-counts (e.g. "if `micro_edges > 0`, run the collapse pass").
 
+use popkern_core::geometry::{Point3, Vec3};
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use crate::clip::face_vertex_positions;
 use crate::imprint::micro_edge::find_micro_edges;
 use crate::imprint::shared_geometry::validate_watertightness;
-use crate::imprint::sliver::{SliverThresholds, analyze_face_polygon};
+use crate::slivers::{SliverKind, find_slivers};
 
 /// Aggregated quality metrics for a boolean result (§11.4).
 ///
@@ -29,7 +30,7 @@ use crate::imprint::sliver::{SliverThresholds, analyze_face_polygon};
 /// when no sample is available, and "max" fields default to `0.0`.
 #[derive(Debug, Clone)]
 pub struct QualityReport {
-    /// Number of faces classified as slivers by `analyze_face_polygon`.
+    /// Number of faces that are slivers ([`find_slivers`]).
     pub sliver_count: usize,
     /// Number of edges shorter than `tolerance.linear()`.
     pub micro_edge_count: usize,
@@ -92,6 +93,15 @@ impl Default for QualityThresholds {
     }
 }
 
+/// The area of the polygon through `corners`, by its vector area.
+pub(crate) fn polygon_area(corners: &[Point3]) -> f64 {
+    let Some(&o) = corners.first() else {
+        return 0.0;
+    };
+    let fan = corners.windows(2).map(|w| (w[0] - o).cross(&(w[1] - o)));
+    0.5 * fan.fold(Vec3::new(0.0, 0.0, 0.0), |a, b| a + b).length()
+}
+
 /// Compute a [`QualityReport`] for a boolean result BRep.
 ///
 /// All sub-detectors are read-only; the BRep is unchanged on return.
@@ -107,9 +117,14 @@ pub fn quality_report(
     tolerance: &Tolerance,
     thresholds: QualityThresholds,
 ) -> QualityReport {
-    let sliver_thresholds = SliverThresholds::from_tolerance(tolerance.linear() * 5.0);
-
-    let mut sliver_count = 0;
+    let slivers = find_slivers(result, tolerance).into_iter();
+    // A short edge is counted among the micro-edges.
+    let sliver_count = slivers
+        .filter(|s| match s.kind {
+            SliverKind::LongEdge | SliverKind::Ring | SliverKind::Thin => true,
+            SliverKind::ShortEdge(_) => false,
+        })
+        .count();
     let mut min_face_area = f64::INFINITY;
     let mut worst_aspect_ratio = 1.0_f64;
     for fh in result.faces.keys() {
@@ -117,15 +132,12 @@ pub fn quality_report(
         if positions.len() < 3 {
             continue;
         }
-        let report = analyze_face_polygon(&positions, &sliver_thresholds);
-        if report.is_sliver {
-            sliver_count += 1;
-        }
-        if report.area < min_face_area {
-            min_face_area = report.area;
-        }
-        if report.aspect_ratio < worst_aspect_ratio {
-            worst_aspect_ratio = report.aspect_ratio;
+        let area = polygon_area(&positions);
+        min_face_area = min_face_area.min(area);
+        let round = positions.iter().zip(positions.iter().cycle().skip(1));
+        let longest = round.map(|(p, q)| p.distance_to(q)).fold(0.0, f64::max);
+        if longest > 0.0 {
+            worst_aspect_ratio = worst_aspect_ratio.min(area / (longest * longest));
         }
     }
 
