@@ -79,7 +79,7 @@ fn a_seam_split_copy_joins_its_coincident_partner() {
                     BoolOperation::Intersection => in_a && in_b,
                     BoolOperation::Subtraction => in_a && !in_b,
                 };
-                let got = crate::classify::point_in_solid_final(&p, &body, &boxes)
+                let got = crate::classify::point_in_solid(&p, &body, &boxes)
                     .known()
                     .expect("classifies");
                 assert_eq!(
@@ -164,7 +164,7 @@ fn a_tool_hole_rerouted_round_a_flush_block_stays_a_hole() {
                     BoolOperation::Intersection => in_a && in_b,
                     BoolOperation::Subtraction => in_a && !in_b,
                 };
-                let got = crate::classify::point_in_solid_final(&p, &body, &boxes)
+                let got = crate::classify::point_in_solid(&p, &body, &boxes)
                     .known()
                     .expect("classifies");
                 assert_eq!(

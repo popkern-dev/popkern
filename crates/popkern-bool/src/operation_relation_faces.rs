@@ -23,7 +23,7 @@ use popkern_core::topology::{BRep, FaceHandle};
 
 use super::contact_sides::Relation;
 use super::relation_probes::{ProbeTally, face_interior_points};
-use crate::classify::point_in_solid_final;
+use crate::classify::point_in_solid;
 use crate::error::{BoolError, PointClassification};
 use crate::postprocess::zero_thickness::on_body_boundary;
 
@@ -76,7 +76,7 @@ fn every_face(body: &BRep, other: Boxed<'_>, tolerance: &Tolerance) -> ProbeTall
             tally.on_boundary += 1;
             continue;
         }
-        match point_in_solid_final(&p, other.0, other.1) {
+        match point_in_solid(&p, other.0, other.1) {
             Answer::Known(PointClassification::Inside) => tally.inside += 1,
             Answer::Known(PointClassification::Outside) => tally.outside += 1,
             Answer::Known(PointClassification::OnBoundary) => tally.on_boundary += 1,

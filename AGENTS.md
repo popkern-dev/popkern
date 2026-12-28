@@ -565,7 +565,7 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   body where its curves cross the solid's faces and keeps pieces by
   midpoint (∩ keeps inside and on-face pieces, − the outside, solid −
   wire is the solid, ∪ a mixed body); on-face pieces are tested by
-  face distance first, because `point_in_solid_final` calls a point on
+  face distance first, because `point_in_solid` calls a point on
   a face outside. A partition `Interface` carries `patch`, the shared
   surface as a one-face sheet: region extraction merges co-surfacial
   faces, so `faces` may reach past the patch, and contact or bonded

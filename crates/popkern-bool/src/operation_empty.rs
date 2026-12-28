@@ -21,7 +21,7 @@ use popkern_core::topology::BRep;
 /// wiped each side, and the "contained" flange came back as an EMPTY
 /// body that passed every downstream gate vacuously — PK-173).
 fn verify_whole_body_containment(inner: &BRep, outer: &BRep) -> bool {
-    use crate::classify::point_in_solid_final;
+    use crate::classify::point_in_solid;
     use crate::error::PointClassification;
     use crate::intersect::compute_face_aabbs;
     let aabbs = compute_face_aabbs(outer);
@@ -48,7 +48,7 @@ fn verify_whole_body_containment(inner: &BRep, outer: &BRep) -> bool {
         if crate::postprocess::zero_thickness::on_body_boundary(probe, outer, &aabbs, &tolerance) {
             continue;
         }
-        match point_in_solid_final(probe, outer, &aabbs) {
+        match point_in_solid(probe, outer, &aabbs) {
             Answer::Known(PointClassification::Inside | PointClassification::OnBoundary) => {}
             _ => return false,
         }
@@ -65,7 +65,7 @@ fn verify_whole_body_containment(inner: &BRep, outer: &BRep) -> bool {
 /// selection's own verdict cannot certify itself: a walk that
 /// classifies every fragment away looks exactly like disjointness.
 fn verify_disjoint_interiors(a: &BRep, b: &BRep) -> bool {
-    use crate::classify::point_in_solid_final;
+    use crate::classify::point_in_solid;
     use crate::error::PointClassification;
     use crate::intersect::compute_face_aabbs;
     let mut outside = false;
@@ -87,7 +87,7 @@ fn verify_disjoint_interiors(a: &BRep, b: &BRep) -> bool {
             ) {
                 continue;
             }
-            match point_in_solid_final(probe, outer, &aabbs) {
+            match point_in_solid(probe, outer, &aabbs) {
                 Answer::Known(PointClassification::Outside) => outside = true,
                 Answer::Known(PointClassification::OnBoundary) => {}
                 _ => return false,
@@ -109,7 +109,7 @@ fn verify_disjoint_interiors(a: &BRep, b: &BRep) -> bool {
 /// materials; operands that touch (at a point, along a line, over a
 /// face) hold material on opposite sides, so no probe is in both.
 fn interiors_meet(a: &BRep, b: &BRep) -> bool {
-    use crate::classify::point_in_solid_final;
+    use crate::classify::point_in_solid;
     use crate::error::PointClassification;
     use crate::intersect::compute_face_aabbs;
     use popkern_core::geometry::surface::SurfaceEval as _;
@@ -120,7 +120,7 @@ fn interiors_meet(a: &BRep, b: &BRep) -> bool {
             // Undecided counts as inside: the claim to be verified is
             // that no point is.
             && !matches!(
-                point_in_solid_final(p, body, aabbs),
+                point_in_solid(p, body, aabbs),
                 Answer::Known(PointClassification::Outside | PointClassification::OnBoundary)
             )
     };

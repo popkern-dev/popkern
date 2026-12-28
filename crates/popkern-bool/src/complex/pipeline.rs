@@ -180,11 +180,8 @@ fn classify_shell(
             };
             base + toward * (len * 1e-3).max(linear * 50.0)
         };
-        match crate::classify::point_in_solid_final(
-            &probe,
-            input.operands[operand],
-            input.boxes[operand],
-        ) {
+        match crate::classify::point_in_solid(&probe, input.operands[operand], input.boxes[operand])
+        {
             Answer::Known(PointClassification::Inside) => return Some(true),
             Answer::Known(PointClassification::Outside) => return Some(false),
             _ => continue,

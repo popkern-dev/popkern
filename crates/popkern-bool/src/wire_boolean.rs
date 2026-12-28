@@ -20,7 +20,7 @@
 //! splits a piece whose halves lie alike; they join again. Each piece between consecutive cuts takes the
 //! classification of its midpoint, which the cuts make uniform along
 //! the piece: on the boundary when it lies on a face within the
-//! tolerance (inside the trim), else `point_in_solid_final`'s verdict. The kept pieces keep the wire's
+//! tolerance (inside the trim), else `point_in_solid`'s verdict. The kept pieces keep the wire's
 //! curves (trimmed ranges of the same geometry) and its connectivity: a
 //! piece reaching an original vertex reuses one vertex for it, so two
 //! wire edges kept up to their shared vertex stay joined. Cuts closer
@@ -211,8 +211,7 @@ fn wire_part(
         if on_boundary(&p).or_decline(undecided)? {
             return Ok(Lies::On);
         }
-        let lies =
-            crate::classify::point_in_solid_final(&p, solid, &boxes).or_decline(undecided)?;
+        let lies = crate::classify::point_in_solid(&p, solid, &boxes).or_decline(undecided)?;
         Ok(match lies {
             PointClassification::Inside => Lies::Inside,
             PointClassification::Outside => Lies::Outside,

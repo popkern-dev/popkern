@@ -53,7 +53,7 @@ fn face_components(c: &CellComplex) -> Vec<usize> {
 /// Whether `p` lies inside `body`'s closed surface.
 fn encloses(body: &BRep, p: &Point3) -> Result<bool, BoolError> {
     let boxes = crate::intersect::compute_face_aabbs(body);
-    crate::classify::point_in_solid_final(p, body, &boxes)
+    crate::classify::point_in_solid(p, body, &boxes)
         .map(|c| c == PointClassification::Inside)
         .or_decline(|reason| BoolError::MembershipUndecided { point: *p, reason })
 }

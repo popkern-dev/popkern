@@ -52,7 +52,7 @@ pub(crate) fn rim_neighbour_enters(
             };
             let turns_away = beyond_rim(x, he, tolerance).is_some_and(|p| {
                 matches!(
-                    crate::classify::point_in_solid_final(&p, other, &boxes),
+                    crate::classify::point_in_solid(&p, other, &boxes),
                     Answer::Known(PointClassification::Outside | PointClassification::OnBoundary)
                 )
             });

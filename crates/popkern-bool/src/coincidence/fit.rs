@@ -20,7 +20,7 @@ use popkern_core::topology::same_place::FaceArea;
 use popkern_core::topology::tolerance_policy::{PastCeiling, Touched};
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle};
 
-use crate::classify::point_in_solid_final;
+use crate::classify::point_in_solid;
 use crate::decision::BoolDecision;
 use crate::error::{BoolError, InputFault, PointClassification};
 use crate::face_boxes::body_face_aabbs;
@@ -279,9 +279,8 @@ fn room(solid: &BRep, face: FaceHandle, fit: f64) -> Result<(), BoolError> {
         return Ok(());
     }
     let boxes = body_face_aabbs(solid);
-    let inside = |p: &Point3| {
-        point_in_solid_final(p, solid, &boxes) == Answer::Known(PointClassification::Inside)
-    };
+    let inside =
+        |p: &Point3| point_in_solid(p, solid, &boxes) == Answer::Known(PointClassification::Inside);
     let Some((at, across)) = middle(solid, face) else {
         return Ok(());
     };

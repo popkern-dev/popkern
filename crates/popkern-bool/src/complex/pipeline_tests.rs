@@ -58,7 +58,7 @@ fn a_pin_clear_of_its_bore_intersects_to_nothing() {
         Point3::new(9.99, 0.0, 5.0),
         Point3::new(30.0, 30.0, 5.0),
     ] {
-        let got = crate::classify::point_in_solid_final(&p, &body, &boxes);
+        let got = crate::classify::point_in_solid(&p, &body, &boxes);
         assert!(
             got != popkern_core::answer::Answer::Known(crate::PointClassification::Inside),
             "no material at {p:?}: {} faces",
@@ -212,7 +212,7 @@ fn a_pin_proud_of_its_notch_wall_intersects_to_the_lens() {
             (5.0 - 1.5 * depth, false),
         ] {
             let p = place.apply_point(&Point3::new(x, 0.0, 2.0));
-            let got = crate::classify::point_in_solid_final(&p, &body, &boxes)
+            let got = crate::classify::point_in_solid(&p, &body, &boxes)
                 .known()
                 .expect("classifies");
             let want = if inside {

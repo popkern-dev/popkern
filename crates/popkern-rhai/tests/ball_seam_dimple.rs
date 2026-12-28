@@ -38,7 +38,7 @@ fn a_ball_dimpled_across_its_seam_reads_inside_and_its_volume() {
             )
         })
         .collect();
-    let at = popkern_bool::point_in_solid_final(&Point3::new(0.0, 0.0, 0.0), &body, &boxes);
+    let at = popkern_bool::point_in_solid(&Point3::new(0.0, 0.0, 0.0), &body, &boxes);
     assert!(
         matches!(
             at,

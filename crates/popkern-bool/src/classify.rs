@@ -250,7 +250,7 @@ pub(crate) mod disputed;
 mod ray_solid;
 use classify_ray::ray_crossing_count;
 pub use disputed::RayVotes;
-pub(crate) use ray_solid::{RaySolid, UvWindow, point_in_solid_final_on};
+pub(crate) use ray_solid::{RaySolid, UvWindow, point_in_solid_on};
 
 /// Directions for the multi-ray voting scheme.
 ///
@@ -297,29 +297,18 @@ const RAY_DIRECTIONS: [Vec3; 6] = [
 /// point's distance from the faces, then its winding number about them.
 ///
 /// Undecided where that does not decide either (faces that do not close).
+///
+/// For whole bodies, a boolean's operands and results: a ray meets no
+/// material in a face's hole. (A second classifier that counted such hits,
+/// for bodies half split, was asked only about whole ones, and read a point
+/// over a hole wrong; PK-1296.)
 pub fn point_in_solid(
     point: &Point3,
     solid: &BRep,
     face_aabbs: &[(FaceHandle, Aabb)],
 ) -> Answer<PointClassification> {
     let tolerance = &popkern_core::tolerance::Tolerance::default();
-    point_in_solid_impl(point, solid, face_aabbs, tolerance, false, None)
-}
-
-/// [`point_in_solid`] for FINAL bodies (boolean inputs/outputs, not
-/// mid-split states): a hit landing inside a face's inner loop is a
-/// genuine VOID and is skipped. Mid-split "inner loops" are covered
-/// by sibling island faces, where the double-hit self-corrects by
-/// parity — skipping there flips classifications (measured: a plain
-/// wedge subtract classified everything Inside and returned an empty
-/// body).
-pub fn point_in_solid_final(
-    point: &Point3,
-    solid: &BRep,
-    face_aabbs: &[(FaceHandle, Aabb)],
-) -> Answer<PointClassification> {
-    let tolerance = &popkern_core::tolerance::Tolerance::default();
-    point_in_solid_impl(point, solid, face_aabbs, tolerance, true, None)
+    point_in_solid_impl(point, solid, face_aabbs, tolerance, None)
 }
 
 fn point_in_solid_impl(
@@ -327,7 +316,6 @@ fn point_in_solid_impl(
     solid: &BRep,
     face_aabbs: &[(FaceHandle, Aabb)],
     tolerance: &Tolerance,
-    skip_hole_hits: bool,
     rays: Option<&RaySolid<'_>>,
 ) -> Answer<PointClassification> {
     if crate::face_box::outside_closed_body(point, solid, face_aabbs, tolerance) {
@@ -337,15 +325,7 @@ fn point_in_solid_impl(
     let ray_trace = popkern_core::trace::trace_enabled("ray-classify");
     for direction in &RAY_DIRECTIONS {
         // An inconclusive ray is no vote.
-        let count = ray_crossing_count(
-            point,
-            direction,
-            solid,
-            face_aabbs,
-            tolerance,
-            skip_hole_hits,
-            rays,
-        );
+        let count = ray_crossing_count(point, direction, solid, face_aabbs, tolerance, rays);
         if ray_trace {
             eprintln!(
                 "  [ray] p=({:.2},{:.2},{:.2}) d=({:.2},{:.2},{:.2}) -> {count:?}",

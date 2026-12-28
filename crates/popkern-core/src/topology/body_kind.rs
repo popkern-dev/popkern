@@ -58,6 +58,16 @@ pub enum BodyKind {
 }
 
 impl BodyKind {
+    /// Whether a point can lie inside a body of this kind: only a region of
+    /// material holds one.
+    #[must_use]
+    pub fn holds_material(self) -> bool {
+        match self {
+            Self::Solid | Self::General => true,
+            Self::Empty | Self::Acorn | Self::Wire | Self::Sheet => false,
+        }
+    }
+
     /// A short name for messages ("solid", "sheet").
     pub fn label(self) -> &'static str {
         match self {

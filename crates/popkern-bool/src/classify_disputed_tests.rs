@@ -1,7 +1,7 @@
 //! What a point is told when the rays do not decide.
 
 use super::*;
-use crate::classify::point_in_solid_final;
+use crate::classify::point_in_solid;
 use popkern_core::decision;
 
 const TIED: RayVotes = RayVotes {
@@ -52,7 +52,7 @@ fn faces_that_do_not_close_hold_nothing_decidedly() {
     let body = cube_missing_a_side();
     let boxes = crate::intersect::compute_face_aabbs(&body);
     let middle = Point3::new(0.5, 0.5, 0.5);
-    let (answer, log) = decision::record(|| point_in_solid_final(&middle, &body, &boxes));
+    let (answer, log) = decision::record(|| point_in_solid(&middle, &body, &boxes));
     assert!(
         matches!(
             answer,
@@ -74,7 +74,7 @@ fn agreeing_rays_record_nothing() {
     let cube = BRep::unit_cube().unwrap();
     let boxes = crate::intersect::compute_face_aabbs(&cube);
     let middle = Point3::new(0.5, 0.5, 0.5);
-    let (answer, log) = decision::record(|| point_in_solid_final(&middle, &cube, &boxes));
+    let (answer, log) = decision::record(|| point_in_solid(&middle, &cube, &boxes));
     assert_eq!(answer, Answer::Known(PointClassification::Inside));
     assert_eq!(log.details::<BoolDecision>().count(), 0);
 }

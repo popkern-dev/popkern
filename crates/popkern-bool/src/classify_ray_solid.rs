@@ -71,11 +71,11 @@ impl<'a> RaySolid<'a> {
     }
 }
 
-/// [`super::point_in_solid_final`] against a prepared solid.
-pub(crate) fn point_in_solid_final_on(
+/// [`super::point_in_solid`] against a prepared solid.
+pub(crate) fn point_in_solid_on(
     point: &Point3,
     rays: &RaySolid<'_>,
     tolerance: &Tolerance,
 ) -> Answer<PointClassification> {
-    super::point_in_solid_impl(point, rays.solid, rays.aabbs, tolerance, true, Some(rays))
+    super::point_in_solid_impl(point, rays.solid, rays.aabbs, tolerance, Some(rays))
 }

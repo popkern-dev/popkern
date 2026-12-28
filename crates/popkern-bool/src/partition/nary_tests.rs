@@ -1,7 +1,8 @@
+use super::super::pairwise::all;
 use super::*;
 use popkern_core::attempt::with_forced_decline;
 use popkern_core::decision;
-use popkern_core::geometry::Transform3;
+use popkern_core::geometry::{Point3, Transform3, Vec3};
 
 /// The partition declining, for a test of what stands in for it.
 const NO_PARTITION: &[(&str, &str)] = &[("N-body boolean", "partition")];
@@ -118,4 +119,40 @@ fn a_spent_budget_is_a_typed_answer() {
         "{spent:?}"
     );
     assert!(is_answer(&spent));
+}
+
+/// Pieces that touch only until a later step covers where they meet are no
+/// answer: two of three overlapping cubes at least, taken pair by pair, and
+/// two cubes along an edge with a third over it. Each step's contact was
+/// taken as the result's own.
+#[test]
+fn a_steps_contact_the_finished_body_has_not_is_no_answer() {
+    let twice = [
+        cube_at(0.0, 0.0, 0.0),
+        cube_at(0.5, 0.0, 0.0),
+        cube_at(0.25, 0.5, 0.25),
+    ];
+    let covered = [
+        cube_at(0.0, 0.0, 0.0),
+        cube_at(1.0, 1.0, 0.0),
+        BRep::prism(
+            &[(0.5, 0.5), (1.5, 0.5), (1.5, 1.5), (0.5, 1.5)].map(|(x, y)| Point3::new(x, y, -1.0)),
+            Vec3::new(0.0, 0.0, 1.0),
+            3.0,
+        )
+        .expect("the cover"),
+    ];
+    let options = BoolOptions::default();
+    for (bodies, expr) in [(&twice, SetExpr::AtLeast(2)), (&covered, SetExpr::Any)] {
+        let bodies: Vec<&BRep> = bodies.iter().collect();
+        let served = nary_boolean(&bodies, &expr, &options).expect("partition");
+        let fell_back =
+            with_forced_decline(NO_PARTITION, || nary_boolean(&bodies, &expr, &options))
+                .expect("pairwise");
+        assert!(fell_back.validate_all().is_empty(), "{expr:?}");
+        assert!(
+            (volume(&fell_back) - volume(&served)).abs() < 1e-9,
+            "{expr:?}"
+        );
+    }
 }

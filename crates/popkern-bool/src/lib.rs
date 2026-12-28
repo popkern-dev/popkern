@@ -115,7 +115,7 @@ pub mod validate;
 pub use bool_api_core::boolean_bodies;
 pub use bool_api_extras::{boolean_strict, boolean_with_provenance, boolean_with_remediation};
 pub use bool_api_ref::{boolean_ref, intersection_ref, subtraction_ref, union_ref};
-pub use classify::{point_in_solid, point_in_solid_final};
+pub use classify::point_in_solid;
 pub use coincidence::{Fitted, gap_to_close};
 pub use csg::{CsgNode, csg_eval};
 pub use ops::contact::{

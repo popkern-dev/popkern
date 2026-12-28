@@ -29,8 +29,7 @@ pub(super) enum HitGate {
 /// phantom half of the cylinder (measured: an arm-socket tool's
 /// discarded fragments sampled near a 180° arc front classified
 /// Inside and the assembly went non-manifold). Full closed rims have
-/// degenerate spans and keep the padded behavior; FINAL bodies only
-/// (the caller guards on `skip_hole_hits`).
+/// degenerate spans and keep the padded behavior.
 ///
 /// Parameter conventions differ between the solver window and the
 /// stored chart, so the gate is GEOMETRIC: the hit's 3D point (from

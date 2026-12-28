@@ -6,12 +6,12 @@
 
 use super::*;
 use crate::builders::{SocketCapParams, socket_cap_screw};
-use popkern_bool::{PointClassification, face_bounding_boxes, point_in_solid_final};
+use popkern_bool::{PointClassification, face_bounding_boxes, point_in_solid};
 use popkern_core::geometry::{Point3, Vec3};
 
 /// `point`'s ray-vote classification against `body`.
 fn classify(point: &Point3, body: &BRep) -> PointClassification {
-    point_in_solid_final(point, body, &face_bounding_boxes(body))
+    point_in_solid(point, body, &face_bounding_boxes(body))
         .known()
         .expect("classification")
 }

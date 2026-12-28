@@ -27,7 +27,6 @@ pub(super) fn ray_crossing_count(
     brep: &BRep,
     face_aabbs: &[(FaceHandle, Aabb)],
     tolerance: &Tolerance,
-    skip_hole_hits: bool,
     rays: Option<&super::RaySolid<'_>>,
 ) -> Result<usize, ()> {
     let ray_curve = CurveGeometry::Line {
@@ -258,13 +257,13 @@ pub(super) fn ray_crossing_count(
                     let is_plane = surface.is_plane();
                     // Boundary-derived geometric gates (classify_ray_gates.rs):
                     // cylinder angular span, sphere cap, cylinder/cone axial
-                    // span (FINAL bodies only), and the plane in-plane box
-                    // (both modes). Evaluated in the original order with the
+                    // span, and the plane in-plane
+                    // box. Evaluated in the original order with the
                     // original short-circuits: a SkipHit stops the chain (the
                     // hit is discarded before later gates run), PoisonRay
                     // aborts the ray. Each gate returns Accept immediately
                     // for non-matching surface types.
-                    let verdict = if skip_hole_hits {
+                    let verdict = {
                         let mut gate = gates::cylinder_angular_gate(
                             brep,
                             *face_handle,
@@ -306,8 +305,6 @@ pub(super) fn ray_crossing_count(
                             );
                         }
                         gate
-                    } else {
-                        HitGate::Accept
                     };
                     let verdict = if matches!(verdict, HitGate::Accept) {
                         gates::plane_box_gate(
@@ -394,13 +391,10 @@ pub(super) fn ray_crossing_count(
                     // padded box and a buried tool fragment classified
                     // Outside, dropping two pocket walls). Scoped to
                     // PLANE charts (affine pcurves, no seam branches)
-                    // and to FINAL bodies (`skip_hole_hits`): mid-split
-                    // states carry STALE pcurves — recompute runs at
-                    // the end of the operation — and a stale polygon
-                    // rejects hits that ARE on the face (measured:
-                    // cube ∩ cube misclassified during the stage
-                    // classification).
-                    if skip_hole_hits && is_plane {
+                    // and to whole bodies: a half-split one carries
+                    // stale pcurves, whose polygon rejects hits that
+                    // are on the face, and is never asked about.
+                    if is_plane {
                         match hit_inside_outer_loop(brep, *face_handle, *u, *v) {
                             Some(true) => {}
                             Some(false) => {
@@ -415,20 +409,13 @@ pub(super) fn ray_crossing_count(
                             None => return Err(()),
                         }
                     }
-                    // INNER-loop (hole) hits are dropped in BOTH
-                    // modes: a plane face's inner loops are its
-                    // brought-in holes, whose pcurves are the
-                    // operand's originals and survive splits intact —
-                    // only new/split edges carry the mid-split
-                    // staleness that scopes the OUTER gate above.
-                    // Counting a hole-covered plane hit flipped the
+                    // INNER-loop (hole) hits are dropped. Counting a hole-covered plane hit flipped the
                     // parity of every ray rising through the nut's
                     // open thread bottom (a below-body sample read
                     // Inside and the void cylinder was kept, PK-464).
-                    // Curved FINAL faces drop hits in their holes too
+                    // Curved faces drop hits in their holes too
                     // (a web's notch through a ring wall, PK-758).
                     let curved_hole = !is_plane
-                        && skip_hole_hits
                         && crate::classify_uv_loops::hit_in_periodic_hole(
                             brep,
                             *face_handle,

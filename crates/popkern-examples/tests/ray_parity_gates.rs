@@ -1,10 +1,10 @@
-//! PK-345 gate: `point_in_solid_final` classifies probe points nudged
+//! PK-345 gate: `point_in_solid` classifies probe points nudged
 //! across every corner sphere of the filleted cube correctly — the
 //! padded parameter box covers the whole sphere, and the phantom 7/8
 //! flipped 4 of the 8 identical corner probes before the sphere-cap
 //! hit gate.
 
-use popkern_bool::{PointClassification, point_in_solid_final};
+use popkern_bool::{PointClassification, point_in_solid};
 use popkern_core::geometry::{Point3, Vec3};
 use popkern_core::tolerance::Tolerance;
 use popkern_examples::offset_corpus::filleted_cube;
@@ -47,10 +47,10 @@ fn corner_probes_classify_correctly_on_the_filleted_cube() {
                     if cz < 0.5 { -1.0 } else { 1.0 },
                 ) * (1.0 / 3f64.sqrt());
                 let p = c + dir * 0.1;
-                let outside = point_in_solid_final(&(p + dir * eps), &f.brep, &aabbs)
+                let outside = point_in_solid(&(p + dir * eps), &f.brep, &aabbs)
                     .known()
                     .expect("probe classifies");
-                let inside = point_in_solid_final(&(p - dir * eps), &f.brep, &aabbs)
+                let inside = point_in_solid(&(p - dir * eps), &f.brep, &aabbs)
                     .known()
                     .expect("probe classifies");
                 assert_eq!(

@@ -26,7 +26,7 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 use popkern_core::validation::FaceUvContainment;
 
-use crate::classify::point_in_solid_final;
+use crate::classify::point_in_solid;
 use crate::error::{BoolError, InputFault, PointClassification};
 use crate::postprocess::zero_thickness::on_body_boundary;
 
@@ -133,7 +133,7 @@ pub(crate) fn probe_faces(
             tally.on_boundary += 1;
             continue;
         }
-        match point_in_solid_final(p, outer, outer_aabbs) {
+        match point_in_solid(p, outer, outer_aabbs) {
             Answer::Known(PointClassification::Inside) => tally.inside += 1,
             Answer::Known(PointClassification::Outside) => tally.outside += 1,
             Answer::Known(PointClassification::OnBoundary) => tally.on_boundary += 1,

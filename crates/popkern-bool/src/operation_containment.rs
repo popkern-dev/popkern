@@ -84,7 +84,7 @@ pub(crate) fn coincident_containment(
                 return false;
             }
             for probe in probes {
-                let verdict = crate::classify::point_in_solid_final(&probe, outer, outer_aabbs);
+                let verdict = crate::classify::point_in_solid(&probe, outer, outer_aabbs);
                 if popkern_core::trace::trace_enabled("containment") {
                     eprintln!(
                         "[contain] {fh:?} probe ({:.4},{:.4},{:.4}) -> {verdict:?}",
@@ -172,7 +172,7 @@ fn inward_probes(
                 .map(|k| at + n * (k * eps))
                 .find(|q| {
                     matches!(
-                        crate::classify::point_in_solid_final(q, body, aabbs),
+                        crate::classify::point_in_solid(q, body, aabbs),
                         Answer::Known(crate::error::PointClassification::Inside)
                     )
                 })

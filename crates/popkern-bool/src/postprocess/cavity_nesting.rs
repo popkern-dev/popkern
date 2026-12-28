@@ -28,7 +28,7 @@ use popkern_core::geometry::Point3;
 use popkern_core::geometry::surface::SurfaceEval;
 use popkern_core::topology::{BRep, FaceHandle, RegionHandle, RegionKind};
 
-use crate::classify::point_in_solid_final;
+use crate::classify::point_in_solid;
 use crate::error::{BoolError, PointClassification};
 
 /// One solid region read by its outer shell.
@@ -73,7 +73,7 @@ pub(crate) fn nest_inverted_solid_shells(brep: &mut BRep) -> Result<usize, BoolE
             .collect()
     };
     let inside = |q: &Point3, faces: &[FaceHandle]| {
-        point_in_solid_final(q, brep, &boxes_of(faces)).map(|c| c == PointClassification::Inside)
+        point_in_solid(q, brep, &boxes_of(faces)).map(|c| c == PointClassification::Inside)
     };
     let mut moves: Vec<(&SolidCell, RegionHandle)> = Vec::new();
     for cell in cells.iter().filter(|c| c.volume < 0.0) {

@@ -13,6 +13,7 @@ mod build;
 mod identity;
 mod lamina_part;
 mod nary;
+mod pairwise;
 mod region_nesting;
 mod region_solids;
 mod select;

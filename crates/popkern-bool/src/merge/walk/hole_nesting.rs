@@ -18,6 +18,8 @@ use popkern_core::geometry::intersection::surface_subdivision::Aabb;
 use popkern_core::geometry::{Point3, Vec3};
 use popkern_core::topology::{BRep, FaceHandle};
 
+use crate::error::PointClassification;
+
 use super::super::graph::IntersectionGraph;
 use super::walk_geometry::{self, signed_area};
 
@@ -203,55 +205,58 @@ pub(super) fn promote_disjoint_turnaround_holes(
     promoted
 }
 
-/// Both operands and their face AABBs, computed once per boolean, so
-/// the exterior-disjoint promotion's per-loop membership test does not
-/// rebuild them for every face of every fragment.
+/// Every operand with its face AABBs, computed once per boolean, so the
+/// exterior-disjoint promotion's per-loop membership test does not rebuild
+/// them for every face of every fragment.
 pub(super) struct OppositeAabbs<'a> {
-    brep_a: &'a BRep,
-    brep_b: &'a BRep,
-    a: Vec<(FaceHandle, Aabb)>,
-    b: Vec<(FaceHandle, Aabb)>,
+    bodies: Vec<(&'a BRep, Vec<(FaceHandle, Aabb)>)>,
 }
 
 impl<'a> OppositeAabbs<'a> {
-    /// Both operands' face AABBs: the precomputed ones `known` carries,
-    /// else computed here.
+    /// The operands' face AABBs: the precomputed ones `known` carries of the
+    /// first two, else computed here.
     pub(super) fn new(
-        brep_a: &'a BRep,
-        brep_b: &'a BRep,
+        operands: &[&'a BRep],
         known: Option<&super::OperandHalfEdgeMaps<'_>>,
     ) -> Self {
-        let (a, b) = match known {
-            Some(k) => (k.boxes_a.to_vec(), k.boxes_b.to_vec()),
-            None => (
-                crate::intersect::compute_face_aabbs(brep_a),
-                crate::intersect::compute_face_aabbs(brep_b),
-            ),
-        };
-        Self {
-            brep_a,
-            brep_b,
-            a,
-            b,
-        }
+        let given = known.map_or([None, None], |k| [Some(k.boxes_a), Some(k.boxes_b)]);
+        let bodies = operands
+            .iter()
+            .enumerate()
+            .map(|(i, &body)| {
+                let boxes = given
+                    .get(i)
+                    .copied()
+                    .flatten()
+                    .map_or_else(|| crate::intersect::compute_face_aabbs(body), <[_]>::to_vec);
+                (body, boxes)
+            })
+            .collect();
+        Self { bodies }
     }
 
-    /// The box of the whole operand OPPOSITE `operand` (the union of
-    /// its face boxes); `None` when it has no boxed face.
+    /// The box of all the operands but `operand` (the union of their face
+    /// boxes); `None` when they have no boxed face.
     pub(super) fn body_box(&self, operand: super::super::graph::Operand) -> Option<Aabb> {
-        let (_, boxes) = self.opposite(operand);
-        let corners: Vec<Point3> = boxes.iter().flat_map(|(_, b)| [b.min, b.max]).collect();
+        let corners: Vec<Point3> = self
+            .others(operand)
+            .flat_map(|(_, boxes)| boxes.iter().flat_map(|(_, b)| [b.min, b.max]))
+            .collect();
         Aabb::from_points(&corners)
     }
 
-    /// The solid and AABBs OPPOSITE the given face's operand — the
-    /// membership target for a face-piece of `operand` (an A-face is
-    /// tested against B, a B-face against A).
-    fn opposite(&self, operand: super::super::graph::Operand) -> (&BRep, &[(FaceHandle, Aabb)]) {
-        match operand {
-            super::super::graph::Operand::A => (self.brep_b, &self.b),
-            _ /* B */ => (self.brep_a, &self.a),
-        }
+    /// The operands `operand`'s faces are cut by: every other one. (A third
+    /// body's faces were tested against the first alone, and a stray piece
+    /// of its wall past the second stayed glued in as a hole; PK-1065.)
+    fn others(
+        &self,
+        operand: super::super::graph::Operand,
+    ) -> impl Iterator<Item = &(&'a BRep, Vec<(FaceHandle, Aabb)>)> {
+        self.bodies
+            .iter()
+            .enumerate()
+            .filter(move |(i, _)| *i != operand.index())
+            .map(|(_, body)| body)
     }
 }
 
@@ -285,7 +290,6 @@ pub(super) fn promote_exterior_disjoint_holes(
     operand: super::super::graph::Operand,
     opposite: &OppositeAabbs,
 ) -> Vec<Vec<usize>> {
-    let (opp_brep, opp_aabbs) = opposite.opposite(operand);
     use popkern_core::geometry::curve::CurveEval as _;
     let loop_centroid = |lp: &[usize]| -> Option<Point3> {
         let mut sum = Point3::new(0.0, 0.0, 0.0);
@@ -326,11 +330,18 @@ pub(super) fn promote_exterior_disjoint_holes(
     // Requiring the outer to be strictly Inside is also what keeps the
     // centroid membership honest: a loop whose centroid leaves its own
     // surface (a tapered or non-convex face) fails safe as a kept hole.
-    let outer_inside = loop_centroid(outer_loop).is_some_and(|c| {
-        matches!(
-            crate::classify::point_in_solid(&c, opp_brep, opp_aabbs),
-            Answer::Known(crate::error::PointClassification::Inside)
-        )
+    let reads =
+        |p: &Point3, body: &BRep, boxes: &[(FaceHandle, Aabb)], as_: PointClassification| {
+            crate::classify::point_in_solid(p, body, boxes) == Answer::Known(as_)
+        };
+    let holding: Vec<_> = loop_centroid(outer_loop).map_or_else(Vec::new, |c| {
+        opposite
+            .others(operand)
+            .filter(|(body, boxes)| {
+                reads(&c, body, boxes, PointClassification::Inside)
+                    && body.body_kind().holds_material()
+            })
+            .collect()
     });
     let mut promoted: Vec<Vec<usize>> = Vec::new();
     inner_loops_out.retain(|hole| {
@@ -345,9 +356,9 @@ pub(super) fn promote_exterior_disjoint_holes(
         if hole.len() < 2 {
             return true;
         }
-        // Only a fragment whose outer wall is kept (inside the opposite
-        // operand) can be carrying a discarded protrusion.
-        if !outer_inside {
+        // Only a fragment whose outer wall is kept (inside an opposite
+        // operand) can be carrying a protrusion past that one.
+        if holding.is_empty() {
             return true;
         }
         if !loops_bbox_disjoint(graph, hole, outer_loop) {
@@ -356,8 +367,9 @@ pub(super) fn promote_exterior_disjoint_holes(
         let Some(centroid) = loop_centroid(hole) else {
             return true;
         };
-        let pc = crate::classify::point_in_solid(&centroid, opp_brep, opp_aabbs);
-        let outside = pc == Answer::Known(crate::error::PointClassification::Outside);
+        let outside = holding
+            .iter()
+            .any(|(body, boxes)| reads(&centroid, body, boxes, PointClassification::Outside));
         if outside {
             promoted.push(hole.clone());
             false

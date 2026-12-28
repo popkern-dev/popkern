@@ -148,7 +148,7 @@ fn exterior_disjoint_promotion_separates_protrusion_from_kept_holes() {
     )
     .expect("cube");
     let empty_a = BRep::new();
-    let opposite = hole_nesting::OppositeAabbs::new(&empty_a, &cube, None);
+    let opposite = hole_nesting::OppositeAabbs::new(&[&empty_a, &cube], None);
 
     // Outer wall INSIDE the cube (z = 2.4) — the kept-wall configuration.
     let outer_inside = tri(
@@ -242,4 +242,20 @@ fn exterior_disjoint_promotion_separates_protrusion_from_kept_holes() {
         "no promotion when the outer wall is not kept (outside the operand)"
     );
     assert_eq!(inners2.len(), 1, "the loop stays a hole");
+
+    // A third body's wall is cut by the second as much as by the first
+    // (it was compared with the first alone, which is empty here, and the
+    // protrusion stayed a hole of it).
+    let third = BRep::new();
+    let opposite = hole_nesting::OppositeAabbs::new(&[&empty_a, &cube, &third], None);
+    let mut inners3 = vec![protrusion.clone(), agree_hole.clone()];
+    let promoted3 = hole_nesting::promote_exterior_disjoint_holes(
+        &graph,
+        &mut inners3,
+        &outer_inside,
+        Operand::from_index(2),
+        &opposite,
+    );
+    assert_eq!(promoted3, vec![protrusion]);
+    assert_eq!(inners3, vec![agree_hole]);
 }
