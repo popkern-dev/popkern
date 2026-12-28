@@ -5,8 +5,8 @@ use crate::geometry::Point3;
 
 /// The closest point over the window `[t0, t1]` only (an edge's own
 /// window, which may lie on another period than the curve's declared
-/// range): the best of dense samples, polished by Newton steps clamped
-/// to the window. For many points on one window, [`WindowProjection`].
+/// range): the curve's own search where its kind has one, else the best of
+/// dense samples, polished by Newton steps clamped to the window. For many points on one window, [`WindowProjection`].
 pub fn closest_point_in_window(curve: &dyn CurveEval, point: &Point3, t0: f64, t1: f64) -> f64 {
     WindowProjection::new(curve, t0, t1).closest(point)
 }
@@ -51,6 +51,9 @@ impl<'a> WindowProjection<'a> {
 
     /// The parameter in the window nearest `point`.
     pub fn closest(&self, point: &Point3) -> f64 {
+        if let Some(t) = self.curve.closest_point_between(point, self.window) {
+            return t;
+        }
         let (t0, t1) = self.window;
         let dist = |t: f64| self.curve.point_at(t).distance_to(point);
         let polish = |mut t: f64| -> (f64, f64) {
