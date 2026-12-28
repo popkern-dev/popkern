@@ -38,16 +38,20 @@ impl Chain {
             let Some(t) = end.map(|c| c.t).filter(|_| !curve.is_closed) else {
                 return;
             };
-            let Some(place) = only_place(t, leeway, trims) else {
+            let touch = trims.touch_end(&leeway.point(t), leeway.reach);
+            let shared = touch.map(|touch| touch.place);
+            let Some(place) = shared.or_else(|| only_place(t, leeway, trims)) else {
                 continue;
             };
             let standing = leeway.place(&place.point);
             let stays = |s: f64| {
                 (0..=BETWEEN).all(|k| {
                     let at = t + (s - t) * k as f64 / BETWEEN as f64;
-                    leeway.passes(at, &place.point, standing)
+                    touch.is_some_and(|touch| touch.holds(&leeway.point(at)))
+                        || leeway.passes(at, &place.point, standing)
                 })
             };
+            self.touches.extend(touch);
             self.cuts.retain(|c| c.t == t || !stays(c.t));
             for cut in self.cuts.iter_mut().filter(|c| c.t == t) {
                 cut.point = place.point;

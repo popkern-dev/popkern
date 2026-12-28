@@ -103,7 +103,8 @@ fn lying(at: (f64, f64), radius: f64) -> Vec<Lying> {
 fn pieces(at: (f64, f64), radius: f64) -> Vec<CurveOnSurface> {
     let (plate, rod) = (plate(), rod(at.0, at.1, radius));
     with_curve((&plate, top(&plate)), (&rod, wall(&rod)), |c, s, t, tol| {
-        trimmed(c, s, t, tol).expect("a chain").kept
+        let chain = Chain::of(c, s, t, tol).expect("a chain");
+        trimmed(c, &chain, s, t).kept
     })
 }
 
@@ -213,6 +214,7 @@ fn cuts_are_joined_only_within_the_reach() {
             let mut chain = Chain {
                 cuts: vec![cut(middle), cut(middle + apart / speed)],
                 stretches: Vec::new(),
+                touches: Vec::new(),
             };
             chain.join_cuts(c, tol);
             chain.cuts.len()
@@ -234,7 +236,8 @@ fn a_ring_from_seam_to_seam_is_kept_whole() {
                 is_closed: false,
                 ..c.clone()
             };
-            let cut = trimmed(&from_seam_to_seam, s, t, tol).expect("a chain");
+            let chain = Chain::of(&from_seam_to_seam, s, t, tol).expect("a chain");
+            let cut = trimmed(&from_seam_to_seam, &chain, s, t);
             cut.kept.iter().map(ends).collect::<Vec<_>>()
         })
     };

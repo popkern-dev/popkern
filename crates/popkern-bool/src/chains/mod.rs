@@ -33,6 +33,7 @@ mod passes;
 mod piece_end;
 mod reading;
 mod seams;
+mod touch_ends;
 mod trimmed;
 mod turns;
 
@@ -51,9 +52,10 @@ use popkern_core::topology::{BRep, EdgeHandle, FaceHandle};
 
 use face_trim::FaceTrim;
 use leeway::Leeway;
-pub(crate) use pair::{PairCutter, cut_to_faces};
+pub(crate) use pair::PairCutter;
 use passes::Run;
 pub(crate) use seams::{Laid, with_seam_crossings};
+use touch_ends::TouchEnd;
 use turns::TurnLines;
 
 /// Rounds of reading a curve that may bring no more cuts than it had before.
@@ -148,6 +150,9 @@ struct Stretch {
 struct Chain {
     cuts: Vec<Cut>,
     stretches: Vec<Stretch>,
+    /// The touches the curve ends at whose place is decided for all of the
+    /// curves that end there.
+    touches: Vec<TouchEnd>,
 }
 
 /// The boundaries of the two faces of a pair, each against the other's
@@ -158,6 +163,8 @@ struct PairTrims {
     size: f64,
     /// Where each face's chart passes from one turn to the next.
     turns: TurnLines,
+    /// The touches two or more curves of the pair end at.
+    touch_ends: Vec<TouchEnd>,
 }
 
 impl PairTrims {
@@ -174,6 +181,7 @@ impl PairTrims {
             trims: [trim(a, b)?, trim(b, a)?],
             size: size(a)?.min(size(b)?),
             turns: TurnLines::of(sides),
+            touch_ends: Vec::new(),
         })
     }
 }
@@ -195,6 +203,7 @@ impl Chain {
         let mut chain = Self {
             cuts: Self::met(curve, &run, &leeway, trims),
             stretches: Vec::new(),
+            touches: Vec::new(),
         };
         chain.settle_ends(curve, &leeway, trims);
         // A round that leaves more cuts than any before it found a crossing;
@@ -264,7 +273,9 @@ impl Chain {
         let overlap = enabled(Mechanism::JoinedCutsOverlap);
         let one_place = |a: f64, b: f64| {
             let (p, mid, q) = (c.point_at(a), c.point_at(0.5 * (a + b)), c.point_at(b));
+            let touch = |t: &TouchEnd| [&p, &mid, &q].iter().all(|x| t.holds(x));
             p.distance_to(&q) <= reach && (!overlap || p.distance_to(&mid) <= reach)
+                || self.touches.iter().any(touch)
         };
         self.cuts.sort_by(|a, b| a.t.total_cmp(&b.t));
         let mut kept: Vec<Cut> = Vec::with_capacity(self.cuts.len());
@@ -332,6 +343,7 @@ impl Chain {
             let on = |k: usize| reading::Reader {
                 side: sides[k],
                 trim: &trims.trims[k],
+                touches: &self.touches,
                 on: k,
                 leeway,
             };
