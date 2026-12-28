@@ -209,6 +209,7 @@ fn cuts_are_joined_only_within_the_reach() {
                 t,
                 point: c.curve_3d.point_at(t),
                 kind: CutKind::Edge,
+                of: None,
             };
             let middle = 0.5 * (t0 + t1);
             let mut chain = Chain {
@@ -268,5 +269,33 @@ fn a_ring_along_a_balls_seam_stays_on_the_ball() {
             chain.stretches.iter().map(|s| s.lying).collect::<Vec<_>>()
         });
         assert!(read.iter().all(|l| *l == [Lying::Inside; 2]), "{read:?}");
+    }
+}
+
+/// A wall runs out over the plate's edge at a thousandth of a radian and ends
+/// 4e-6 past it, 4e-9 off the edge. The plate's edge is met where the wall
+/// crosses it, the wall's own edge where it ends: every other pair of these
+/// faces has those two places, so neither gives way to the middle of them.
+#[test]
+fn places_of_two_faces_stay_apart_along_an_edge() {
+    let (lean, past) = (1.0e-3, 4.0e-6);
+    let end = Point3::new(4.0 + lean * past, 2.0 + past, -0.5);
+    let from = Point3::new(4.0 - 3.0 * lean, -1.0, -0.5);
+    let back = Vec3::new(-1.0, 0.0, 0.0);
+    let corners = [from, end, end + back, from + back];
+    let other = BRep::prism(&corners, Vec3::new(0.0, 0.0, 1.0), 1.0).expect("a wall");
+    let outer = face(&other, |s| match s {
+        SurfaceGeometry::Plane { normal, .. } => normal.x > 0.9,
+        _ => false,
+    });
+    let plate = plate();
+    let places = with_curve((&plate, top(&plate)), (&other, outer), |c, s, t, tol| {
+        let chain = Chain::of(c, s, t, tol).expect("a chain");
+        chain.cuts.iter().map(|c| c.point).collect::<Vec<_>>()
+    });
+    for place in [Point3::new(4.0, 2.0, 0.0), Point3::new(end.x, end.y, 0.0)] {
+        let nearest = places.iter().map(|p| p.distance_to(&place));
+        let nearest = nearest.fold(f64::INFINITY, f64::min);
+        assert!(nearest < 1.0e-9, "no cut at {place:?}: {places:?}");
     }
 }

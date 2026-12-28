@@ -55,6 +55,7 @@ impl Chain {
             self.cuts.retain(|c| c.t == t || !stays(c.t));
             for cut in self.cuts.iter_mut().filter(|c| c.t == t) {
                 cut.point = place.point;
+                cut.of = None;
                 cut.kind = match place.corner {
                     true => CutKind::Corner,
                     false => CutKind::Edge,

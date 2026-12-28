@@ -131,6 +131,16 @@ struct Cut {
     t: f64,
     point: Point3,
     kind: CutKind,
+    /// The face whose edge meets the other surface here, by its side.
+    of: Option<usize>,
+}
+
+impl Cut {
+    /// Whether the two are places of edges of different faces. Every pair
+    /// either edge is in has its place, so neither gives way to a third.
+    fn of_two_faces(&self, other: &Self) -> bool {
+        matches!((self.of, other.of), (Some(a), Some(b)) if a != b)
+    }
 }
 
 /// A stretch of the curve from one cut to the next.
@@ -233,7 +243,8 @@ impl Chain {
         trims: &PairTrims,
     ) -> Vec<Cut> {
         let mut cuts = Vec::new();
-        for meeting in trims.trims.iter().flat_map(|t| &t.meetings) {
+        let sides = trims.trims.iter().enumerate();
+        for (k, meeting) in sides.flat_map(|(k, t)| t.meetings.iter().map(move |m| (k, m))) {
             let standing = leeway.place(&meeting.point);
             let kind = match meeting.corner {
                 true => CutKind::Corner,
@@ -249,6 +260,7 @@ impl Chain {
                         t,
                         point: meeting.point,
                         kind,
+                        of: Some(k),
                     }),
             );
         }
@@ -258,6 +270,7 @@ impl Chain {
                 t,
                 point: curve.curve_3d.point_at(t),
                 kind: CutKind::End,
+                of: None,
             }));
         }
         cuts
@@ -362,10 +375,12 @@ impl Chain {
                     reading::Read::Touch { t, point, edge } => {
                         if let Some([from, to]) = ends
                             && from != to
+                            && !self.cuts[from].of_two_faces(&self.cuts[to])
                         {
                             return Ok(Some(self.one_place([from, to], (t, point), curve)));
                         }
-                        // The whole curve runs beside the edge.
+                        // The whole curve runs beside the edge, or the
+                        // stretch from one face's place to the other's.
                         lying[k] = Lying::Along(edge);
                     }
                     reading::Read::Crosses { t, point } => {
@@ -374,6 +389,7 @@ impl Chain {
                             t: if t >= t1 { t - (t1 - t0) } else { t },
                             point,
                             kind: CutKind::Found,
+                            of: None,
                         };
                         self.cuts.push(cut);
                         return Ok(Some(cut));
@@ -404,6 +420,7 @@ impl Chain {
                 t: if t >= t1 { t - (t1 - t0) } else { t },
                 point,
                 kind: a.kind,
+                of: a.of,
             },
         };
         // Where the reading changed sides is where the curve passes the
