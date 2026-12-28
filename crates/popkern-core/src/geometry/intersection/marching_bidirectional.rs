@@ -32,7 +32,14 @@ pub(crate) fn march_both_ways(
     // step is wrapped onto — mechanism and measured rationale in
     // [`principal_branch_seed`] (PK-454).
     let start = principal_branch_seed(
-        start, surface1, u1_range, v1_range, surface2, u2_range, v2_range,
+        start,
+        surface1,
+        u1_range,
+        v1_range,
+        surface2,
+        u2_range,
+        v2_range,
+        tolerance.linear(),
     );
     // A seed past the windows' entry band is on a stretch of the curve no
     // caller asked for: the stretch within it has seeds of its own.
@@ -106,6 +113,16 @@ pub(crate) fn march_both_ways(
         return Marched::point(start.clone(), MarchEnd::Touch);
     }
 
+    // Closed the other way round, that march is the loop: the one that
+    // stopped short (at a crease no step solves across) lies on it already,
+    // and joined on it left the loop open and a part of it twice.
+    let closed = [forward_end, backward_end].contains(&MarchEnd::Closed);
+    let forward = if closed && !forward_closed {
+        Vec::from([start.clone()])
+    } else {
+        forward
+    };
+
     // Reverse backward so it goes from far-negative to start.
     backward.reverse();
 
@@ -129,7 +146,7 @@ pub(crate) fn march_both_ways(
     // node off the record's ends (a cylinder and a cone crossing at their
     // tangency, W3c).
     let backward_node = backward_end == MarchEnd::Node;
-    let is_closed = forward_closed
+    let is_closed = closed
         || if samples.len() > 10 && !forward_node && !backward_node {
             // Two halves of a loop, each ended short of the other's start.
             let (first, last) = (&samples[0], &samples[samples.len() - 1]);

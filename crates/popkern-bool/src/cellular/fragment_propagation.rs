@@ -13,7 +13,7 @@
 //! and PK-428 walk-phantom semantics live in B-side ray verdicts
 //! (the same reason PK-494 scoped witness overrides A-only).
 //!
-//! Every gate failure (graze record, residue record, parity cycle
+//! Every gate failure (graze record, parity cycle
 //! conflict, seed or audit surprise) falls back to the per-fragment
 //! path for the affected component — the plan only ever REMOVES ray
 //! casts whose outcome the audit confirms, never a verdict class.
@@ -144,7 +144,7 @@ pub(super) fn build_plan(
             } => false,
             EdgeSource::Shared { face_a, face_b, .. } => {
                 if !record_is_transversal(graph, h, t, *face_a, *face_b, brep_a, brep_b) {
-                    continue; // graze / residue / unevaluable: no edge
+                    continue; // graze / unevaluable: no edge
                 }
                 true
             }
@@ -269,8 +269,8 @@ fn record_is_transversal(
 ) -> bool {
     let (he_h, he_t) = (&graph.half_edges[h], &graph.half_edges[t]);
     // Normal records carry face_a on one half-edge and face_b (an
-    // operand-B ref) on the other; a residue pair carries the owner
-    // on BOTH. Anything else is not the shape this model covers.
+    // operand-B ref) on the other. Anything else is not the shape this
+    // model covers.
     let (a_side, b_side) = match (he_h.face, he_t.face) {
         (Some(fa), Some(fb)) if fa.operand == Operand::A && fb.operand == Operand::B => {
             (he_h, he_t)

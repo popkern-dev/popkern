@@ -31,6 +31,16 @@ pub enum FaceUvContainment {
     Interior,
 }
 
+impl FaceUvContainment {
+    fn of(read: TrimContainmentForSense) -> Self {
+        match read {
+            TrimContainmentForSense::Outside => Self::Outside,
+            TrimContainmentForSense::Boundary => Self::Boundary,
+            TrimContainmentForSense::Interior => Self::Interior,
+        }
+    }
+}
+
 impl BRep {
     /// Classify `(u, v)` on `surface` against `face`'s trim loops by
     /// even-odd containment.
@@ -67,11 +77,22 @@ impl BRep {
         let band = self.trim_band(surface);
         let query = UvPointForSense { u, v };
         let containment = self.face_trim_classify_uv_band(face, surface, query, band, clear)?;
-        Some(match containment {
-            TrimContainmentForSense::Outside => FaceUvContainment::Outside,
-            TrimContainmentForSense::Boundary => FaceUvContainment::Boundary,
-            TrimContainmentForSense::Interior => FaceUvContainment::Interior,
-        })
+        Some(FaceUvContainment::of(containment))
+    }
+
+    /// [`Self::face_uv_trim_containment`] with an explicit parametric
+    /// boundary band `band` in place of the classifier's own, for a caller
+    /// that measures nearness to the boundary itself.
+    pub fn face_uv_trim_containment_within(
+        &self,
+        face: FaceHandle,
+        surface: &SurfaceGeometry,
+        (u, v): (f64, f64),
+        band: f64,
+    ) -> Option<FaceUvContainment> {
+        let query = UvPointForSense { u, v };
+        self.face_trim_classify_uv_band(face, surface, query, band, &|_| false)
+            .map(FaceUvContainment::of)
     }
 }
 
@@ -140,11 +161,7 @@ impl BRep {
         Some(FacePointContainment {
             uv: (u, v),
             distance: surface.point_at(u, v).distance_to(point),
-            containment: match containment {
-                TrimContainmentForSense::Outside => FaceUvContainment::Outside,
-                TrimContainmentForSense::Boundary => FaceUvContainment::Boundary,
-                TrimContainmentForSense::Interior => FaceUvContainment::Interior,
-            },
+            containment: FaceUvContainment::of(containment),
         })
     }
 

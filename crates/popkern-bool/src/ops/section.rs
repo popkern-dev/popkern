@@ -9,7 +9,8 @@ use popkern_core::geometry::curve_on_surface::CurveOnSurface;
 use popkern_core::geometry::edge_triple::{EdgeTripleOptions, compute_edge_geometry_unanchored};
 use popkern_core::topology::{BRep, FaceHandle};
 
-use crate::clip::{clip_curve_to_faces, edge_triple_to_curve_on_surface, face_vertex_positions};
+use crate::chains::cut_to_faces;
+use crate::clip::{edge_triple_to_curve_on_surface, face_vertex_positions};
 use crate::error::BoolError;
 use crate::intersect::compute_face_aabbs;
 
@@ -96,7 +97,12 @@ pub fn section(a: &BRep, b: &BRep) -> Result<SectionResult, BoolError> {
             };
             for triple in triples {
                 if let Some(cos) = edge_triple_to_curve_on_surface(&triple) {
-                    for clipped in clip_curve_to_faces(a, *face_a, b, *face_b, &cos, None) {
+                    let pieces = cut_to_faces((a, *face_a), (b, *face_b), &cos, tolerance)
+                        .map_err(|why| BoolError::CurveNotCut {
+                            faces: (*face_a, *face_b),
+                            why,
+                        })?;
+                    for clipped in pieces {
                         curves.push(SectionCurve {
                             curve: clipped,
                             face_a: *face_a,

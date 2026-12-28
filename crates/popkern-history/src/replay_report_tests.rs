@@ -250,7 +250,10 @@ fn each_kind_of_decision_lands_in_its_report_field() {
     use popkern_bool::decision::BoolDecision;
     use popkern_core::decision::{CoreDecision, emit};
     let evidence = classified(|| {
-        fall_back(BoolDecision::VertexTableFallback { decline: None });
+        fall_back(BoolDecision::PrimaryFallback {
+            operation: popkern_bool::BoolOperation::Union,
+            declined: None,
+        });
         emit(BoolDecision::TangentPinchUnmet { unmet: Vec::new() });
         emit(CoreDecision::RingCrossingUndecided { pair: (0, 1) });
         emit(BoolDecision::IdentityRepair { repaired: 2 });
@@ -263,7 +266,7 @@ fn each_kind_of_decision_lands_in_its_report_field() {
         });
     });
     assert_eq!(counts(&evidence), (1, 1, 1));
-    assert!(evidence.fallbacks[0].reason.contains("VertexTableFallback"));
+    assert!(evidence.fallbacks[0].reason.contains("PrimaryFallback"));
     assert_eq!(evidence.skipped[0].what, "TangentPinchUnmet");
     assert_eq!(evidence.warnings[0].source, RecordSource::Core);
     assert!(evidence.warnings[0].message.starts_with("Undecided "));

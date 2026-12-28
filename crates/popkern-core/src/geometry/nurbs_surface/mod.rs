@@ -44,16 +44,46 @@ impl NurbsSurface {
     /// The foot of `point` on the surface by Gauss-Newton from `seed`
     /// alone: a local projection for a point near one whose foot is
     /// known (a contact walk's stencil beside its centre). Axes clamp as
-    /// [`SurfaceEval::closest_point`]'s refinement does. The foot is a
+    /// [`SurfaceEval::closest_point`]'s refinement does; a foot held at a
+    /// seam the evaluation wraps is looked for from the seam's other side
+    /// too, and the nearer kept (held there, a foot 3e-7 past the seam was
+    /// answered on it). The search is never freed of the seam instead: a
+    /// free axis has no cap on its step, and from a point far off the
+    /// surface it leapt round the ring without settling. The foot is a
     /// local minimum of the distance, not certified the nearest: the
     /// caller bounds it (PK-1301).
     pub fn closest_point_near(&self, point: &Point3, seed: (f64, f64)) -> Option<(f64, f64)> {
-        let periodic = if self.projection_seed_field().is_some() {
-            (false, false)
-        } else {
-            (true, true)
+        let search = |seeds: &[(f64, f64)], free: bool| {
+            let axes = (free, free);
+            crate::geometry::surface::closest_point_from_seeds(self, point, seeds, axes, 3)
         };
-        crate::geometry::surface::closest_point_from_seeds(self, point, &[seed], periodic, 1)
+        if self.projection_seed_field().is_none() {
+            return search(&[seed], true);
+        }
+        let foot = search(&[seed], false)?;
+        let ((u0, u1), (v0, v1)) = self.parameter_range();
+        if ![u0, u1].contains(&foot.0) && ![v0, v1].contains(&foot.1) {
+            return Some(foot);
+        }
+        let wrap = self.evaluation_wrap();
+        let (across_u, across_v) = (
+            wrap.u.and_then(|w| w.across_the_seam(foot.0)),
+            wrap.v.and_then(|w| w.across_the_seam(foot.1)),
+        );
+        let seeds: Vec<(f64, f64)> = [
+            across_u.map(|u| (u, foot.1)),
+            across_v.map(|v| (foot.0, v)),
+            across_u.zip(across_v),
+        ]
+        .into_iter()
+        .flatten()
+        .collect();
+        if seeds.is_empty() {
+            return Some(foot);
+        }
+        let off = |(u, v): (f64, f64)| self.point_at(u, v).distance_to(point);
+        let past = search(&seeds, false).filter(|&f| off(f) < off(foot));
+        past.or(Some(foot))
     }
 
     /// Knot-span-midpoint + chart-border projection seeds for

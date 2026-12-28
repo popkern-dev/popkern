@@ -36,8 +36,8 @@ fn closure(r: &IntersectionRecord) -> popkern_core::geometry::Point3 {
 fn every_closed_rim_closes_at_a_hit_on_it() {
     let (ball, bore, ix) = drilled_ball();
     let tol = Tolerance::default();
-    let (records, identity) = super::decide((&ball, &bore), &ix, ix.records.clone(), &tol, false);
-    assert!(!identity.graph_identity());
+    let (records, _) =
+        super::decide((&ball, &bore), &ix, ix.records.clone(), &tol, false).expect("decided");
     let closed: Vec<&IntersectionRecord> = records.iter().filter(|r| r.curve.is_closed).collect();
     assert!(!closed.is_empty());
     let moved = records
@@ -46,19 +46,19 @@ fn every_closed_rim_closes_at_a_hit_on_it() {
         .filter(|(r, o)| closure(r).distance_to(&closure(o)) > 1e-9)
         .count();
     assert!(moved > 0, "the tracer's closures already sat at the hits");
-    for r in &closed {
-        let p = closure(r);
-        assert!(
-            identity.hits.iter().any(|h| h.point.distance_to(&p) < 1e-9),
-            "a rim closes at {p:?}, at no hit"
-        );
-    }
     let hits = crate::tolerance_zone::candidates::interfering_hits(
         (&ball, &bore),
         &ix,
         &records,
         tol.linear(),
     );
+    for r in &closed {
+        let p = closure(r);
+        assert!(
+            hits.iter().any(|h| h.point.distance_to(&p) < 1e-9),
+            "a rim closes at {p:?}, at no hit"
+        );
+    }
     let table = crate::tolerance_zone::table::build(
         (&ball, &bore),
         (&hits, &ix.contacts),

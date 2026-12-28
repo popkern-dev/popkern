@@ -7,7 +7,7 @@
 use popkern_core::geometry::intersection::surface_subdivision::Aabb;
 use popkern_core::{
     tolerance::Tolerance,
-    topology::{BRep, FaceHandle},
+    topology::{BRep, EdgeHandle, FaceHandle},
 };
 
 /// A detected edge-face intersection point.
@@ -15,7 +15,7 @@ use popkern_core::{
 #[allow(dead_code)] // Fields used for diagnostic inspection and future integration.
 pub(crate) struct EdgeFaceHit {
     /// The edge handle from the source solid.
-    pub edge: popkern_core::topology::EdgeHandle,
+    pub edge: EdgeHandle,
     /// The face handle from the target solid.
     pub face: FaceHandle,
     /// The 3D intersection point.
@@ -405,4 +405,13 @@ fn detect_edges_vs_faces(
             }
         }
     }
+}
+
+/// The two faces an edge bounds (one face twice for a seam).
+pub(crate) fn faces_of_edge(brep: &BRep, eh: EdgeHandle) -> Option<(FaceHandle, FaceHandle)> {
+    let he = brep.half_edges.get(brep.edges.get(eh)?.half_edge)?;
+    let f1 = brep.loops.get(he.loop_)?.face;
+    let tw = he.mate().and_then(|m| brep.half_edges.get(m))?;
+    let f2 = brep.loops.get(tw.loop_)?.face;
+    Some((f1, f2))
 }

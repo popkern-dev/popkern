@@ -2,7 +2,7 @@
 //! for the file-size limit).
 
 use super::ParamWindow;
-use super::{Gap, NEWTON_STEPS, evaluated_normal, full_periods};
+use super::{Gap, NEWTON_STEPS, evaluated_normal};
 use crate::geometry::Point3;
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use popkern_math::PortableMath;
@@ -15,7 +15,7 @@ const WARM_FOOT_SLACK: f64 = 1e-3;
 /// differences of step `h` (parameter units), kept inside `w`; the point
 /// reached is polished with the gradient's fourth-order stencil.
 pub(super) fn newton_critical(
-    s1: &dyn SurfaceEval,
+    (s1, periods): (&dyn SurfaceEval, Periods),
     gap: &Gap<'_>,
     seed: (f64, f64),
     h: f64,
@@ -32,7 +32,12 @@ pub(super) fn newton_critical(
     } else {
         (h, h)
     };
-    let walk = Walk { s1, gap, w };
+    let walk = Walk {
+        s1,
+        periods,
+        gap,
+        w,
+    };
     let mut uv = walk.run(seed, hu, hv, NEWTON_STEPS, false)?;
     // A central difference's error grows with its step squared: the
     // window's step (a sixth of a length unit at scale 1000) left the
@@ -50,14 +55,15 @@ pub(super) fn newton_critical(
 /// Whether a foot `c` on the edge of `s2`'s domain, residual `r`, is
 /// the nearest point there: square to each free direction within `1e-9`
 /// of `bound`, the residual pointing out of the domain across each
-/// constrained one, and a free direction of length (a pole's collapsed
-/// row is not an edge: a foot crawling to it stops short). A ball read
+/// constrained one, and a free direction of length (a closed chart's seam
+/// is not an edge: the surface goes on across it; nor is a pole's collapsed
+/// row: a foot crawling to it stops short). A ball read
 /// against a fillet strip found every foot on the strip's edge, the
 /// interior test refused them all (their residual all tangential) and
 /// 95% of a march's gap readings fell back to the cold projection, which
 /// answered the same feet.
 fn edge_foot_stationary(
-    s2: &dyn SurfaceEval,
+    s2: &SurfaceGeometry,
     c: (f64, f64),
     r: crate::geometry::Vec3,
     bound: f64,
@@ -73,7 +79,11 @@ fn edge_foot_stationary(
             0.0
         }
     };
-    let (side_u, side_v) = (at(c.0, u0, u1), at(c.1, v0, v1));
+    let closed = crate::geometry::chart::ChartDescriptor::closed_of(s2);
+    let side = |x: f64, (lo, hi): (f64, f64), closed: bool| {
+        if closed { 0.0 } else { at(x, lo, hi) }
+    };
+    let (side_u, side_v) = (side(c.0, (u0, u1), closed.0), side(c.1, (v0, v1), closed.1));
     if side_u == 0.0 && side_v == 0.0 {
         return false;
     }
@@ -94,9 +104,14 @@ fn edge_foot_stationary(
     free || (side_u != 0.0 && side_v != 0.0)
 }
 
+/// The periods of a chart's u and v a window spans whole.
+type Periods = (Option<f64>, Option<f64>);
+
 /// One Newton walk's surroundings.
 struct Walk<'a> {
     s1: &'a dyn SurfaceEval,
+    /// The periods of `s1` the window spans whole.
+    periods: Periods,
     gap: &'a Gap<'a>,
     w: ParamWindow,
 }
@@ -309,11 +324,9 @@ impl Walk<'_> {
         let (s1, w) = (self.s1, self.w);
         // A step leaving the window wraps across a whole period, else
         // stops at the edge (a contact at a pole lies on it).
-        let (wrap_u, wrap_v) = full_periods(s1, w);
-        let (pu, pv) = crate::geometry::chart::ChartDescriptor::evaluation_periods_of(s1);
-        let settle = |x: f64, (lo, hi): (f64, f64), wrap: bool, period: Option<f64>| {
+        let settle = |x: f64, (lo, hi): (f64, f64), period: Option<f64>| {
             let (lo, hi) = (lo.min(hi), lo.max(hi));
-            match period.filter(|_| wrap) {
+            match period {
                 Some(p) => lo + crate::geometry::chart::ops::wrap_into(x - lo, 0.0, p),
                 None => x.clamp(lo, hi),
             }
@@ -367,8 +380,8 @@ impl Walk<'_> {
             let du = -(d * gu - b * gv) / det;
             let dv = -(-b * gu + a * gv) / det;
             let (nu, nv) = (
-                settle(u + du, w.0, wrap_u, pu),
-                settle(v + dv, w.1, wrap_v, pv),
+                settle(u + du, w.0, self.periods.0),
+                settle(v + dv, w.1, self.periods.1),
             );
             // Accept a step that does not grow the gradient, measured
             // per unit length on the surface: in parameter units an

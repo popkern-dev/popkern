@@ -7,7 +7,6 @@
 crates/popkern-assembly/src/interference_contact.rs 1 an interference clearance (as interference.rs) for the contact reading
 crates/popkern-blend/src/apex_construction/exact_boundary_cap/multipatch_inner.rs 1 the cap fit's own tolerance handed to the chart service's collapsed-row query
 crates/popkern-blend/src/types.rs 2 soft supports: the operation's relaxed support band (linear and angular times the soft-support factor), a declared option with its warning
-crates/popkern-bool/src/clip/clip_boundary_coincident.rs 1 operation linear (larger of two body tolerances)
 crates/popkern-bool/src/complex/spans.rs 1 operation linear as a reach carrier
 crates/popkern-bool/src/merge/walk/chart_singular_nodes.rs 2 a chart query at the caller's reach (singular row within linear)
 crates/popkern-bool/src/tolerance_zone/anchor.rs 1 operation linear as the vertex table's reach carrier

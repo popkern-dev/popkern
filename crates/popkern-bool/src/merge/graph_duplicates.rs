@@ -216,23 +216,24 @@ pub(crate) fn remove_common_block_duplicates(
             let (o, t) = (he.origin, graph.half_edges[he.twin].origin);
             (o, t) == (na, nb) || (o, t) == (nb, na)
         };
-        let shared = list.iter().copied().find(|&i| {
+        // Two pieces of a closed curve join the same two vertices: which of
+        // them the edge's piece is, their curves say.
+        let shared = list.iter().copied().filter(|&i| {
             matches!(graph.half_edges[i].source,
                 EdgeSource::Shared { face_a, face_b, .. }
                     if face_a == record.face_a && face_b == record.face_b)
                 && joins(i)
         });
-        let Some(s) = shared else {
-            continue;
-        };
+        let shared: Vec<usize> = shared.collect();
         // Every piece of the edge there lying on the record's piece:
         // both halves of a seam lie on the face, and the record carries
         // the seam now (PK-750); the other arc of a rim split at the
         // block's two vertices joins them too and is not the block.
-        let pieces: Vec<usize> = list
+        let (p0, p1) = (graph.nodes[na].position, graph.nodes[nb].position);
+        let pieces: Vec<(usize, usize)> = list
             .iter()
             .copied()
-            .filter(|&i| {
+            .filter_map(|i| {
                 let of_edge = match graph.half_edges[i].source {
                     EdgeSource::Original(o, e)
                     | EdgeSource::Split {
@@ -241,10 +242,11 @@ pub(crate) fn remove_common_block_duplicates(
                     } => block.operand == o.index() && e == block.edge,
                     EdgeSource::Shared { .. } => false,
                 };
-                of_edge && joins(i) && {
-                    let (p0, p1) = (graph.nodes[na].position, graph.nodes[nb].position);
-                    same_curve(curve_of(graph, i), curve_of(graph, s), (p0, p1), tolerance)
-                }
+                let along = |s: &usize| {
+                    same_curve(curve_of(graph, i), curve_of(graph, *s), (p0, p1), tolerance)
+                };
+                let s = (of_edge && joins(i)).then(|| shared.iter().copied().find(along))??;
+                Some((i, s))
             })
             .collect();
         let other = if block.operand == 0 {
@@ -258,7 +260,7 @@ pub(crate) fn remove_common_block_duplicates(
                 face: record.face_a,
             }
         };
-        for idx in pieces {
+        for (idx, s) in pieces {
             if pairs.iter().any(|&(i, _)| i == idx) {
                 continue;
             }

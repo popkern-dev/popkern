@@ -74,7 +74,7 @@ pub fn side_of_sheet(
         let dist = to_point.length();
         let signed = to_point.dot(&normal) / n_len;
         let foot = popkern_core::geometry::Point3::new(u, v, 0.0);
-        if crate::split_inner_loop::point_inside_face_region_uv(sheet, fh, foot, tolerance) {
+        if crate::uv_containment::point_inside_face_region_uv(sheet, fh, foot, tolerance) {
             if in_trim.is_none_or(|(best, _)| dist < best) {
                 in_trim = Some((dist, signed));
             }

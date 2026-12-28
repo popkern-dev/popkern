@@ -411,6 +411,8 @@ fn judge_scene(scene: &Scene, occ: bool, full: bool) -> Verdict {
                     body.faces.len()
                 ),
             ),
+            (Err(BoolError::NonManifoldResult { contacts }), _)
+                if super::judge_graze::grazes(&placed, op, contacts, tol.linear()) => {}
             (Err(e), w) => fail(
                 &mut failures,
                 "policy",

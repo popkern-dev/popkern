@@ -8,16 +8,10 @@
 #   piece    part of a curve, its account cut with it;
 #   kept     the curve's own account, unchanged;
 #   given    no intersection made it: the reason is required.
+popkern-bool/src/chains/trimmed.rs piece piece 1
+popkern-bool/src/chains/turns.rs cut piece 1
 popkern-bool/src/clip.rs edge_triple_to_curve_on_surface exact 1
-popkern-bool/src/clip/clip_dispatch.rs clip_curve_to_faces_cached piece 1
-popkern-bool/src/clip/clip_line.rs clip_curve_to_single_face piece 1
-popkern-bool/src/clip/clip_residue_reach.rs dropped_side_residues piece 1
-popkern-bool/src/clip/clip_windows.rs clip_curve_uv_space_tuned piece 2
-popkern-bool/src/intersect_band_lattice.rs split_records_at_band_lattice piece 1
 popkern-bool/src/intersect_edge_in_face.rs edge_record shared 1
-popkern-bool/src/intersect_residue_split.rs restrict piece 1
-popkern-bool/src/parallel/ff_parallel_anchor.rs anchored kept 1
-popkern-bool/src/split_open_chain.rs open_chain_pre_pass given 1 A chain of records joined into one line, to split a face along.
 popkern-core/src/geometry/edge_triple/analytic_helpers.rs rebuild_consistent_cos kept 1
 popkern-core/src/geometry/intersection/circle_of_revolution.rs circle_curve_on exact 1
 popkern-core/src/geometry/intersection/cone_cone_apex.rs ruling_piece exact 1

@@ -83,3 +83,27 @@ fn a_point_on_an_edge_is_near_the_boundary_at_every_scale() {
         }
     }
 }
+
+/// Read inside a face, a point under the resolution from its edge is on the
+/// edge, and one three resolutions in stays inside.
+#[test]
+fn inside_by_less_than_the_resolution_is_on_the_edge() {
+    use super::TrimContainment::{Boundary, Interior};
+    use crate::geometry::Point3;
+    let linear = Tolerance::default().linear();
+    let cube = BRep::unit_cube().expect("cube");
+    let top = cube
+        .faces
+        .keys()
+        .find(|&f| {
+            let corners = cube.face_outer_loop_positions(f);
+            corners.iter().all(|p| (p.z - 1.0).abs() < 1e-9)
+        })
+        .expect("a top face");
+    let read = |inside: f64| {
+        let at = Point3::new(0.4, inside * linear, 1.0);
+        cube.on_boundary_in_space(top, &at, Some(Interior), linear)
+    };
+    assert_eq!(read(0.6), Some(Boundary));
+    assert_eq!(read(3.0), Some(Interior));
+}

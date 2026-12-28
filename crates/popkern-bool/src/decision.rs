@@ -181,6 +181,12 @@ pub enum BoolDecision {
         /// The face of the imprinted body.
         face: popkern_core::topology::FaceHandle,
     },
+    /// The vertex table can't say which places are one vertex: the boolean
+    /// declines (`BoolError::VerticesUndecided`).
+    VerticesUndecided {
+        /// Why the table declined.
+        why: ResolutionDecline,
+    },
     /// A surface contact undecided within the linear reach on both
     /// faces, with no record of the pair through it: the boolean
     /// declines (`BoolError::UndecidedContact`).
@@ -202,11 +208,6 @@ pub enum BoolDecision {
         operation: BoolOperation,
         /// The complex's decline, when it reported one.
         declined: Option<BoolError>,
-    },
-    /// The vertex table declined its resolution; graph identity decided.
-    VertexTableFallback {
-        /// The table's decline.
-        decline: Option<ResolutionDecline>,
     },
     /// The N-ary partition declined; the pairwise fold (or the
     /// disjunctive predicate's evaluation) served.

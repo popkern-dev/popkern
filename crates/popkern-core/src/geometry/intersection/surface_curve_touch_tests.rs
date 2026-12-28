@@ -10,6 +10,7 @@ use crate::geometry::intersection::surface_curve::{
 use crate::geometry::surface::SurfaceGeometry;
 use crate::geometry::{Point3, Vec3};
 use crate::tolerance::Tolerance;
+use popkern_math::PortableMath;
 
 /// The equal-radius tee's main cylinder: r = 40 about z.
 fn main_cylinder() -> SurfaceGeometry {
@@ -298,4 +299,70 @@ fn a_crossing_just_inside_a_window_end_keeps_its_place() {
         .collect();
     assert_eq!(t.len(), 1, "{t:?}");
     assert!((t[0] - 1e-7).abs() < 1e-12, "the crossing at {:.3e}", t[0]);
+}
+
+/// A ball pressed two tolerances into a ring's inner arc: the arc's own end
+/// is the deepest place, 2e-8 past the ball, and it crosses the ball a little
+/// way along. Its end lies on nothing, and is no root.
+#[test]
+fn an_end_two_tolerances_deep_is_no_root() {
+    let tolerance = Tolerance::default();
+    let depth = 2.0 * tolerance.linear();
+    for k in 0..40 {
+        let phase = 0.37 + 0.15 * f64::from(k);
+        for (ball, arc, way) in [
+            (1.0, 0.6, 1.0),
+            (1.0, 0.6, -1.0),
+            (0.8, 1.3, 1.0),
+            (0.8, 1.3, -1.0),
+        ] {
+            let out = |a: f64| Vec3::new(a.pcos(), a.psin(), 0.0);
+            let center = Point3::new(0.3, -1.7, 0.9);
+            let sphere = SurfaceGeometry::Sphere {
+                center,
+                radius: ball,
+                axis: Vec3::new(0.0, 0.6, 0.8),
+            };
+            // Touching from outside, moved in by the depth.
+            let curve = CurveGeometry::Arc {
+                center: center + out(phase) * (ball + arc - depth),
+                normal: Vec3::new(0.0, 0.0, 1.0),
+                radius: arc,
+                start_angle: 0.0,
+                end_angle: std::f64::consts::TAU,
+            };
+            let deepest = curve
+                .closest_point(&center)
+                .expect("the nearest place of the arc");
+            let range = if way > 0.0 {
+                (deepest, deepest + 1.5)
+            } else {
+                (deepest - 1.5, deepest)
+            };
+            let tau = std::f64::consts::TAU;
+            let met = intersect_surface_curve_dense(
+                &sphere,
+                (0.0, tau),
+                (0.0, std::f64::consts::PI),
+                &curve,
+                range,
+                &tolerance,
+            )
+            .expect("they meet");
+            for hit in &met.intersections {
+                if let SurfaceCurveIntersection::Point { t, .. } = hit {
+                    let off = (curve.point_at(*t).distance_to(&center) - ball).abs();
+                    assert!(
+                        off <= tolerance.linear_reach(),
+                        "phase {phase} {ball} {arc} {way}: {off:.2e} off at {t} of {range:?}: {met:?}"
+                    );
+                }
+            }
+            assert_eq!(
+                met.intersections.len(),
+                1,
+                "phase {phase} {ball} {arc} {way}: {met:?}"
+            );
+        }
+    }
 }

@@ -147,9 +147,7 @@ pub(crate) fn record_votes(
         let EdgeSource::Shared { face_a, face_b, .. } = graph.half_edges[ghe].source else {
             continue;
         };
-        // The other operand's face at this record. A residue pair
-        // registered twice on ONE operand has no opposite-side wall
-        // here — skip it.
+        // The other operand's face at this record.
         let other_face = match own {
             Operand::A => face_b,
             _ /* B */ => face_a,

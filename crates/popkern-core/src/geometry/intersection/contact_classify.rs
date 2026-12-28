@@ -398,6 +398,29 @@ fn any_perpendicular(n: Vec3) -> Vec3 {
         .unwrap_or(Vec3::new(0.0, 0.0, 1.0))
 }
 
+/// The cosine of the steepest angle two surfaces cross at and are still
+/// read as bending apart along one normal: sixty degrees.
+const STEEPEST: f64 = 0.5;
+
+/// How the gap between two surfaces bends at a place where they are near
+/// parallel, along its two principal directions: the eigenvalues of
+/// `D = II₁ − II₂`, ascending. `None` where a chart is singular there, or
+/// the two stand steeper than sixty degrees: no tangent plane is near both.
+pub fn relative_bending(
+    (s1, uv1): (&SurfaceGeometry, (f64, f64)),
+    (s2, uv2): (&SurfaceGeometry, (f64, f64)),
+) -> Option<[f64; 2]> {
+    let n = unit_normal(s1, uv1)?;
+    if unit_normal(s2, uv2)?.dot(&n).abs() < STEEPEST {
+        return None;
+    }
+    let (e1, e2) = frame(s1, uv1, n);
+    let f1 = frame_form(s1, uv1, n, e1, e2)?;
+    let f2 = frame_form(s2, uv2, n, e1, e2)?;
+    let gap = [0, 1].map(|i| [0, 1].map(|j| f1[i][j] - f2[i][j]));
+    Some(symmetric_eigen(gap).0)
+}
+
 /// Surface `s`'s height form `½ tᵀ II t` over the tangent plane, in the
 /// frame `(e1, e2)`, heights along `n`; `None` at a chart pole.
 fn frame_form(

@@ -16,7 +16,7 @@ pub(super) fn dedup_duplicate_covers(
     graph: &IntersectionGraph,
     sub: &mut FaceChartSubdivision,
     overlap_pairs: &[crate::merge::graph::FacePair],
-    linear: f64,
+    tolerance: &popkern_core::tolerance::Tolerance,
 ) {
     let hes: Vec<usize> = sub.embeddings.keys().copied().collect();
     let mut scale = 0.0_f64;
@@ -102,7 +102,7 @@ pub(super) fn dedup_duplicate_covers(
             // middle by their sag: the curves themselves decide where the
             // graph holds both (one ring of a wire cut along the joint of
             // two of its pieces, a record from each).
-            let one = match apart_in_space(graph, a, b, linear) {
+            let one = match apart_in_space(graph, a, b, tolerance) {
                 Some(apart) => !apart,
                 None => near(ma, mb) || (on_polyline(ma, b) && on_polyline(mb, a)),
             };
@@ -189,16 +189,22 @@ pub(super) fn dedup_duplicate_covers(
 }
 
 /// Whether half-edges `a` and `b` run apart in space: either curve's
-/// middle lies farther than two linear tolerances (each curve's own)
-/// from the other curve. Curves farther apart than that are distinct
-/// (the vertex table's rule), however close the chart puts them: the
+/// middle lies farther than the linear reach from the other curve: the
+/// measure a chain says a curve runs along an edge by. Read at twice that,
+/// a chord 1.6e-8 inside a cap's rim was the rim to the cap and a cut to the
+/// ball it came from (corpus CB-V). However close the chart puts them: the
 /// chart tolerance scales with the face's parameter span, and on a
 /// 116-unit near-tangent cap face it allowed 1.2e-5, taking a 1e-5
 /// lens's two sides for one curve. Distance to the curve, not between
 /// parameter middles, which sit apart along one curve sampled
 /// non-uniformly. `None` where the graph does not hold both curves: the
 /// chart's verdict stands.
-fn apart_in_space(graph: &IntersectionGraph, a: usize, b: usize, linear: f64) -> Option<bool> {
+fn apart_in_space(
+    graph: &IntersectionGraph,
+    a: usize,
+    b: usize,
+    tolerance: &popkern_core::tolerance::Tolerance,
+) -> Option<bool> {
     use popkern_core::geometry::curve::{CurveEval, closest_point_in_window};
     let curve = |h: usize| {
         let he = &graph.half_edges[h];
@@ -213,5 +219,5 @@ fn apart_in_space(graph: &IntersectionGraph, a: usize, b: usize, linear: f64) ->
         let t = closest_point_in_window(&to.geometry, &p, to.t_start, to.t_end);
         to.geometry.point_at(t).distance_to(&p)
     };
-    Some(off(ca, cb).max(off(cb, ca)) > 2.0 * linear)
+    Some(off(ca, cb).max(off(cb, ca)) > tolerance.linear_reach())
 }

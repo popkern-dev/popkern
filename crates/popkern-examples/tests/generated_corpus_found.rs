@@ -23,6 +23,8 @@ mod boundary_junctions;
 mod cone_apex_sweep;
 #[path = "generated_corpus_found/curve_ends.rs"]
 mod curve_ends;
+#[path = "generated_corpus_found/cut_curves.rs"]
+mod cut_curves;
 #[path = "generated_corpus_found/edge_face_witnesses.rs"]
 mod edge_face_witnesses;
 #[path = "generated_corpus_found/glue_declines.rs"]

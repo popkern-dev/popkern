@@ -217,6 +217,8 @@ pub(crate) fn run_trim_stage(
 
     let index = BodyDistanceIndex::build(source);
     let band_tol = *tolerance;
+    // A cavity trimmed away whole is no thinner wall: there is no wall.
+    let skin_left = std::cell::Cell::new(false);
     let keep = |brep: &BRep, fh: FaceHandle, origin: FaceHandle| -> bool {
         if provenance.always_keep.contains(&origin) {
             return true;
@@ -229,10 +231,20 @@ pub(crate) fn run_trim_stage(
         if expected <= band_tol.linear() * 10.0 {
             return true; // on the source boundary: trivially realized
         }
-        face_realizes_distance(brep, fh, expected, &index, &band_tol)
+        let realized = face_realizes_distance(brep, fh, expected, &index, &band_tol);
+        skin_left.set(skin_left.get() || realized);
+        realized
     };
 
-    match trim_self_intersections(result, &scan, &keep) {
+    let trimmed = trim_self_intersections(result, &scan, &keep).and_then(|outcome| {
+        if skin_left.get() {
+            return Ok(outcome);
+        }
+        Err(popkern_bool::BoolError::SelfTrimFailed(
+            "nothing of the offset skin stands its distance from the body".into(),
+        ))
+    });
+    match trimmed {
         Ok(outcome) => {
             warnings.push(ShellWarning::RegionTrimmed {
                 removed_faces: outcome.removed_faces,

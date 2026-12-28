@@ -34,7 +34,7 @@ fn check(brep: &BRep, what: &str) -> usize {
                 let u = u0 + (u1 - u0) * (f64::from(i) + 0.5) / 97.0;
                 let v = v0 + (v1 - v0) * (f64::from(j) + 0.5) / 97.0;
                 let q = popkern_core::geometry::Point3::new(u, v, 0.0);
-                if !crate::split_inner_loop::point_inside_face_region_uv(
+                if !crate::uv_containment::point_inside_face_region_uv(
                     brep,
                     fh,
                     q,

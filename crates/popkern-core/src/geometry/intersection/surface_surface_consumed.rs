@@ -1,6 +1,7 @@
 //! Seed-consumption test for the surface–surface marching driver:
 //! distance from a candidate seed to the curves already traced.
 
+use crate::geometry::intersection::contact_classify::relative_bending;
 use crate::geometry::intersection::marching::MarchSample;
 use crate::geometry::intersection::marching::marching_span::{CubicArc, heading};
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
@@ -83,10 +84,16 @@ impl ConsumedTrace {
         surfaces: (&SurfaceGeometry, &SurfaceGeometry),
         samples: &[MarchSample],
         closed: bool,
+        tolerance: &Tolerance,
     ) -> Self {
+        // In a touch's zone the two normals are parallel to within what the
+        // place is known to, and the heading read off them is any.
         let along: Vec<Option<Vec3>> = samples
             .iter()
-            .map(|s| heading(surfaces, s, 1.0).map(|h| h.along))
+            .map(|s| {
+                let told = Band::at(surfaces, s, tolerance).is_none_or(|b| b.crosses());
+                heading(surfaces, s, 1.0).filter(|_| told).map(|h| h.along)
+            })
             .collect();
         let mut arcs: Vec<CubicArc> = (1..samples.len())
             .map(|k| {
@@ -94,15 +101,19 @@ impl ConsumedTrace {
                 let chord = arc.speeds.0;
                 let length = chord.length();
                 // The direction there, turned the way the trace runs; the
-                // chord's where the surfaces are tangent or a corner turns.
+                // chord's where a corner turns. At one end alone it says
+                // what the other's is, the arc bending evenly.
                 let speed = |d: Option<Vec3>| {
                     let d = d?;
                     let forward = d.dot(&chord);
                     (forward.abs() > 0.8 * length).then(|| d * length.copysign(forward))
                 };
-                if let (Some(a), Some(b)) = (speed(along[k - 1]), speed(along[k])) {
-                    arc.speeds = (a, b);
-                }
+                arc.speeds = match (speed(along[k - 1]), speed(along[k])) {
+                    (Some(a), Some(b)) => (a, b),
+                    (Some(a), None) => (a, chord * 2.0 - a),
+                    (None, Some(b)) => (chord * 2.0 - b, b),
+                    (None, None) => (chord, chord),
+                };
                 arc
             })
             .collect();
@@ -151,19 +162,18 @@ pub(super) fn consume_march(
     seed: &MarchSample,
     trace: ConsumedTrace,
     surfaces: (&SurfaceGeometry, &SurfaceGeometry),
-    radius: f64,
+    (radius, tolerance): (f64, &Tolerance),
 ) {
     let held = trace.passes(&seed.point, radius);
     consumed.push(trace);
     if !held {
         let seed = std::slice::from_ref(seed);
-        consumed.push(ConsumedTrace::through(surfaces, seed, false));
+        consumed.push(ConsumedTrace::through(surfaces, seed, false, tolerance));
     }
 }
 
-/// The normals' sine under which a seed's band stops widening: there the
-/// surfaces are tangent to within a thousandth, and tangency is decided by
-/// the contact classification, not by seed consumption.
+/// The normals' sine under which a seed's band stops widening where the
+/// surfaces' bending can't be read: within a thousandth of tangent.
 const BAND_SINE_FLOOR: f64 = 1e-3;
 
 /// How near a traced polyline `seed` must lie to be on it: `base`
@@ -178,20 +188,58 @@ const BAND_SINE_FLOOR: f64 = 1e-3;
 /// width, twice the half-width: a plane along a frustum's ruling re-traced
 /// its thin loop seven times, each seed converged just past the half-width
 /// from the polylines before it (6.39e-5 against 6.35e-5).
+///
+/// Toward a touch the band widens until it is as wide as the touch's own
+/// zone, where surfaces bending apart as these do stand within the
+/// tolerance: no farther. Held to a sine of a thousandth instead, a seed
+/// twice the zone out from a crossing stood off the loop it lay on, and the
+/// loop was followed twice (PR-V 11103).
 pub(super) fn consumed_reach(
     base: f64,
     (s1, s2): (&SurfaceGeometry, &SurfaceGeometry),
     seed: &MarchSample,
     tolerance: &Tolerance,
 ) -> f64 {
-    let sine = match (
-        s1.normal_at(seed.u1, seed.v1).normalized(),
-        s2.normal_at(seed.u2, seed.v2).normalized(),
-    ) {
-        (Some(n1), Some(n2)) => n1.cross(&n2).length(),
-        _ => return base,
+    let Some(band) = Band::at((s1, s2), seed, tolerance) else {
+        return base;
     };
-    base.max(2.0 * tolerance.linear() / sine.max(BAND_SINE_FLOOR))
+    let held = 2.0 * tolerance.linear() / BAND_SINE_FLOOR;
+    base.max(band.wide.min(band.zone.map_or(held, |z| z.max(held))))
+}
+
+/// The band about a curve in which two surfaces stand within the tolerance
+/// of each other.
+struct Band {
+    /// Its width at a place, by the angle the surfaces cross at there.
+    wide: f64,
+    /// The width of a touch's zone between surfaces bending apart as they do
+    /// there; none where the bending can't be read.
+    zone: Option<f64>,
+}
+
+impl Band {
+    /// The band at `at`; `None` where a surface has no normal.
+    fn at(
+        (s1, s2): (&SurfaceGeometry, &SurfaceGeometry),
+        at: &MarchSample,
+        tolerance: &Tolerance,
+    ) -> Option<Self> {
+        let n1 = s1.normal_at(at.u1, at.v1).normalized()?;
+        let n2 = s2.normal_at(at.u2, at.v2).normalized()?;
+        let both = 2.0 * tolerance.linear();
+        let bending = relative_bending((s1, (at.u1, at.v1)), (s2, (at.u2, at.v2)))
+            .map(|[a, b]| a.abs().max(b.abs()));
+        Some(Self {
+            wide: both / n1.cross(&n2).length(),
+            zone: bending.map(|b| (2.0 * both / b).sqrt()),
+        })
+    }
+
+    /// Whether the surfaces cross there, for all the place is known: it
+    /// stands outside every touch's zone.
+    fn crosses(&self) -> bool {
+        self.zone.is_none_or(|zone| self.wide < zone)
+    }
 }
 
 #[cfg(test)]

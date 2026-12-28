@@ -25,7 +25,7 @@ const MOST_PHANTOMS: u32 = 8;
 /// point stayed on the ball and its name was 3e-5 out, so every longer step
 /// from it was refused and the pcurve crossed the seam twice more (SB-X3
 /// 11257). It is solved again from the name.
-pub(super) fn on_windows(
+pub(crate) fn on_windows(
     surfaces: (&SurfaceGeometry, &SurfaceGeometry),
     windows: [((f64, f64), (f64, f64)); 2],
     periods: MarchPeriods,

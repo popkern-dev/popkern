@@ -108,12 +108,6 @@ pub(super) fn build(
                 overlaps.push((face(oi, o.face_a), face(oj, o.face_b)));
             }
             let mut records = ix.records.clone();
-            // A pair with coincident faces drops its trim residues, as
-            // the two-operand pipeline does: the coincidence's own
-            // records bound the shared patch.
-            if !ix.coincidence.face_overlaps.is_empty() {
-                records.retain(|r| r.residue_owner_a.is_none());
-            }
             // A record the pair's faces are tangent along bounds no
             // region: it goes to the contact reading, as in a
             // two-operand boolean (W3c).

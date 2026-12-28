@@ -1,6 +1,7 @@
 //! Bezier decomposition of a NURBS curve for the surface x curve grid.
 
 use crate::geometry::curve::CurveEval;
+use crate::geometry::curve::CurveGeometry;
 use crate::geometry::nurbs_curve::NurbsCurve;
 use crate::geometry::nurbs_ops::knot_refinement::refine_knot_vector_points;
 
@@ -27,6 +28,39 @@ pub(in crate::geometry::intersection) fn decompose_to_bezier_segments(
     }
     bezier_segments_by_refinement(nurbs, &interior_knots, &knots_to_insert)
         .unwrap_or_else(|| bezier_segments_by_splitting(nurbs))
+}
+
+/// Makes the segments of a conic run over `window` end where it does. A
+/// spline's parameter is the conic's angle at its quarter knots alone: the
+/// arc cut from 0.44 to 1.94 rad ran from 0.455 to 1.957, so its last
+/// crossing was looked for past its end and none before 0.455.
+pub(super) fn end_on_window(
+    curve: &CurveGeometry,
+    segments: &mut [(NurbsCurve, (f64, f64))],
+    window: (f64, f64),
+) {
+    /// A knot off a quarter stands nearer its angle than this.
+    const OFF_ANGLE: f64 = 0.1;
+    match curve {
+        CurveGeometry::Circle { .. }
+        | CurveGeometry::Arc { .. }
+        | CurveGeometry::Ellipse { .. } => {}
+        CurveGeometry::Line { .. }
+        | CurveGeometry::Parabola { .. }
+        | CurveGeometry::Hyperbola { .. }
+        | CurveGeometry::Nurbs(_) => return,
+    }
+    let (lo, hi) = (window.0.min(window.1), window.0.max(window.1));
+    if let Some((_, first)) = segments.first_mut()
+        && (first.0 - lo).abs() < OFF_ANGLE
+    {
+        first.0 = lo;
+    }
+    if let Some((_, last)) = segments.last_mut()
+        && (last.1 - hi).abs() < OFF_ANGLE
+    {
+        last.1 = hi;
+    }
 }
 
 /// The distinct interior knots (values within 1e-14 are one knot) and

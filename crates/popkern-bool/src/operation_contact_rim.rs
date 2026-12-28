@@ -101,7 +101,7 @@ fn beyond_rim(
     let step = (STEP * length).max(100.0 * tolerance.linear());
     let tangent = c.geometry.tangent_at(tm).normalized()?;
     let (u, v) = project_point_to_uv(surface, &m)?;
-    let normal = surface.normal_at(u, v).normalized()?;
+    let normal = popkern_core::geometry::chart::unit_normal(surface, (u, v))?;
     let across = normal.cross(&tangent).normalized()?;
     for side in [1.0, -1.0] {
         let guess = m + across * (side * step);

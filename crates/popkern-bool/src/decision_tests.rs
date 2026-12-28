@@ -58,12 +58,6 @@ fn operation_cases() -> Vec<(BoolDecision, String)> {
         measured_width: 5e-7,
         tolerance: 1e-6,
     };
-    let decline = ResolutionDecline::ToleranceGrowthExceeded {
-        group: 1,
-        candidate: 2,
-        needed: 3e-6,
-        cap: 2e-6,
-    };
     let shadow_event = ComplexShadowEvent {
         operation: op,
         outcome: crate::complex_shadow::ComplexShadowOutcome::Agree,
@@ -180,12 +174,6 @@ fn operation_cases() -> Vec<(BoolDecision, String)> {
                 declined: None,
             },
             format!("PrimaryFallback {op:?} {}", "no error"),
-        ),
-        (
-            BoolDecision::VertexTableFallback {
-                decline: Some(decline.clone()),
-            },
-            format!("VertexTableFallback {:?}", Some(&decline)),
         ),
         (
             BoolDecision::PartitionFallback {
@@ -450,6 +438,9 @@ pub(super) fn every_site() -> Vec<BoolDecision> {
     });
     all.push(BoolDecision::ImprintFaceUndecided {
         face: FaceHandle::default(),
+    });
+    all.push(BoolDecision::VerticesUndecided {
+        why: ResolutionDecline::EndWithoutVertex,
     });
     all.push(BoolDecision::RaysUndecided {
         votes: RayVotes::default(),

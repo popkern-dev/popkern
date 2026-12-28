@@ -11,6 +11,7 @@ use popkern_core::topology::BRep;
 use super::candidates::{
     CandidateVertex, Incidence, SourceKind, handle_bits, own_tolerance, precise_radius,
 };
+use super::smooth_edge_rest::{runs_through, signed_distance};
 use crate::parallel::ff_parallel::ff_parallel_contacts::FaceContact;
 
 /// The candidate of each contact: a precise source (the touch is found
@@ -100,7 +101,8 @@ pub(crate) fn touches_on_no_record(
 /// How an edge rests on a face at a hit.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Rest {
-    /// Inside its span, leaving the face on one side both ways.
+    /// Inside its span, leaving the face on one side both ways, and no
+    /// smooth edge of a surface running on through the face.
     Inside,
     /// At its end, a vertex on the face.
     End,
@@ -119,7 +121,6 @@ pub(crate) fn hit_rests_on_face(
     linear: f64,
 ) -> Option<Rest> {
     use popkern_core::geometry::curve::CurveEval;
-    use popkern_core::geometry::surface::SurfaceEval;
     let operands = [a, b];
     let (Some(&Incidence::Edge { operand, edge, t }), Some(&Incidence::Face { face, uv, .. })) = (
         hit.incidence
@@ -149,21 +150,16 @@ pub(crate) fn hit_rests_on_face(
         popkern_core::geometry::uv_projection::project_point_to_uv(surface, &hit.position)
             .unwrap_or((0.0, 0.0))
     });
-    let signed = |s: f64| -> Option<f64> {
-        let p = curve.geometry.point_at(s);
-        let (u, v) = popkern_core::geometry::uv_projection::project_point_to_uv_near(
-            surface, &p, near.0, near.1,
-        )?;
-        let n = surface.normal_at(u, v).normalized()?;
-        Some((p - surface.point_at(u, v)).dot(&n))
-    };
+    let signed = |s: f64| signed_distance(surface, &curve.geometry.point_at(s), near);
     let mut step = 1e-6 * (hi - lo);
     while step <= hi - lo {
         let (sm, sp) = (t - step, t + step);
         let side = |s: f64| (lo..=hi).contains(&s).then(|| signed(s)).flatten();
         match (side(sm), side(sp)) {
             (Some(dm), Some(dp)) if dm.abs() > reach && dp.abs() > reach => {
-                return (dm.signum() == dp.signum()).then_some(Rest::Inside);
+                let rests = dm.signum() == dp.signum()
+                    && !runs_through(operands[operand], (edge, t), (surface, near), reach);
+                return rests.then_some(Rest::Inside);
             }
             // At the edge's end, its vertex: the edge leaves the face on
             // one side, and an edge of the vertex crossing it would end a

@@ -38,6 +38,18 @@ pub enum CurveCertainty {
     },
 }
 
+impl CurveCertainty {
+    /// How far the curve may stand off its surfaces: what was proved, or
+    /// the widest gap measured (none for one not yet measured).
+    pub fn gap(&self) -> f64 {
+        match *self {
+            Self::Exact => 0.0,
+            Self::Certified { within } => within,
+            Self::Marched { error } | Self::Fitted { error } => error.max(0.0),
+        }
+    }
+}
+
 /// The way a curve was made.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum CurveMethod {

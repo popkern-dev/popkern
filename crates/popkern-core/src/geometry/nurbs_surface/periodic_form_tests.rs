@@ -230,3 +230,94 @@ fn an_open_or_unclamped_ring_does_not_convert() {
             .is_none()
     );
 }
+
+/// A foot just past the seam is found from just this side of it. Held at the
+/// seam, a contact walk beside one read its second derivatives from feet that
+/// were not the nearest, stepped the wrong way and stopped 1.5e-7 from the
+/// place two faces cross at their touch (corpus QQ-V 9739).
+#[test]
+fn a_nearby_foot_is_followed_over_the_seam() {
+    let ring = periodic_ring();
+    assert!(
+        ring.projection_seed_field().is_some(),
+        "a chart of many spans"
+    );
+    for (from, to) in [(1e-7, 1.0 - 3e-7), (1.0 - 1e-7, 3e-7), (0.0, 0.999)] {
+        let p = ring.point_at(to, 0.4);
+        let foot = ring.closest_point_near(&p, (from, 0.4)).expect("a foot");
+        assert!((0.0..=1.0).contains(&foot.0));
+        let off = ring.point_at(foot.0, foot.1).distance_to(&p);
+        assert!(off < 1e-11, "from {from}: {foot:?} stands {off:e} off");
+    }
+}
+
+/// A round vase, its walls waved: what the generated corpus turns on itself.
+fn vase() -> NurbsSurface {
+    let around = [
+        (1.0, 0.0),
+        (1.0, 1.0),
+        (0.0, 1.0),
+        (-1.0, 1.0),
+        (-1.0, 0.0),
+        (-1.0, -1.0),
+        (0.0, -1.0),
+        (1.0, -1.0),
+    ];
+    let up = [
+        (0.8, -1.0),
+        (1.05, -0.5),
+        (0.75, 0.0),
+        (0.95, 0.5),
+        (0.85, 1.0),
+    ];
+    let mut control_points = Vec::new();
+    let mut weights = Vec::new();
+    for k in 0..10 {
+        let (x, y) = around[k % 8];
+        for (r, z) in up {
+            control_points.push(Point3::new(r * x, r * y, z));
+            weights.push(if k % 2 == 0 {
+                1.0
+            } else {
+                std::f64::consts::FRAC_1_SQRT_2
+            });
+        }
+    }
+    NurbsSurface {
+        degree_u: 2,
+        degree_v: 2,
+        knots_u: vec![
+            -0.25, 0.0, 0.0, 0.25, 0.25, 0.5, 0.5, 0.75, 0.75, 1.0, 1.0, 1.25, 1.25,
+        ],
+        knots_v: vec![0.0, 0.0, 0.0, 0.333333, 0.666667, 1.0, 1.0, 1.0],
+        num_u: 10,
+        num_v: 5,
+        weights,
+        control_points,
+    }
+}
+
+/// A point far off is brought to the foot beside its seed's, over the seam
+/// too. With the seam let go altogether the search had no cap on its step: it
+/// leapt round the vase and gave up on another side of it, and a ray's far
+/// samples, read from such feet, looked as if they lay on the surface (the
+/// inside test took ten times as long, corpus QQ-O 10117243).
+#[test]
+fn a_far_point_settles_on_the_foot_beside_its_seed() {
+    let vase = vase();
+    assert!(vase.projection_seed_field().is_some());
+    for far in [1e3, 3e4] {
+        for k in 0..48 {
+            let a = std::f64::consts::TAU * f64::from(k) / 48.0;
+            let p = Point3::new(far * a.cos(), far * a.sin(), 0.1 * far);
+            let nearest = vase.closest_point(&p).expect("the nearest foot");
+            let off = |(u, v)| vase.point_at(u, v).distance_to(&p);
+            for lead in [-0.1, 0.1] {
+                let seed = ((nearest.0 + lead).rem_euclid(1.0), nearest.1);
+                let foot = vase.closest_point_near(&p, seed).expect("a foot");
+                let past = off(foot) - off(nearest);
+                assert!(past < 1e-2, "{far} off at {k}, {lead}: {past:e} past");
+            }
+        }
+    }
+}

@@ -230,10 +230,18 @@ impl VertexTable {
     }
 
     /// Each record's end vertices: the anchors of the groups its ends
-    /// resolved into. `None` when the resolution declined or a record
-    /// end has no candidate.
-    pub(crate) fn record_ends(&self, records: usize) -> Option<Vec<RecordEnds>> {
-        let res = self.resolution.as_ref().ok()?;
+    /// resolved into.
+    ///
+    /// # Errors
+    ///
+    /// The resolution's decline, or a record end no candidate stands for.
+    pub(crate) fn record_ends(&self, records: usize) -> Result<Vec<RecordEnds>, ResolutionDecline> {
+        let res = self.resolution.as_ref().map_err(Clone::clone)?;
+        self.ends_in(res, records)
+            .ok_or(ResolutionDecline::EndWithoutVertex)
+    }
+
+    fn ends_in(&self, res: &Resolution, records: usize) -> Option<Vec<RecordEnds>> {
         let mut ends: Vec<[Option<(Point3, f64)>; 2]> = vec![[None; 2]; records];
         for (i, c) in self.cands.iter().enumerate() {
             if c.source != SourceKind::RecordEndpoint {

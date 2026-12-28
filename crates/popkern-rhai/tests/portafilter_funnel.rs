@@ -7,7 +7,7 @@
 //!   record crosses both the end cylinder's seam and the plane chart's
 //!   circle start: the clip took overlap ends at the loop's own
 //!   parameter end for crossings, then kept the half circle off the face
-//!   (`clip_overlap_ends`, `clip_wrap_complement`).
+//!   (now one chain, cut where a step past the end leaves the edge).
 //! - The inner chamfer on the ring's slightly conical bore (a 1.4 degree
 //!   taper at radius 28) offset half its stations up off the face:
 //!   aiming at the boundary centroid reads a shallow cone wrong

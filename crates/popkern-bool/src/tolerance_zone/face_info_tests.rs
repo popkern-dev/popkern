@@ -22,78 +22,76 @@ fn face_and_corner(c: &popkern_core::topology::BRep) -> (FaceHandle, VertexHandl
 /// A record on (face, face) with an end at the face's corner and a
 /// point inside the face: the corner is on the face, the point in it,
 /// and the record's pieces are its section blocks, on both operands'
-/// faces; a trim residue's pieces only on its owner's.
+/// faces.
 #[test]
 fn face_info_sorts_vertices_on_and_in_and_section_blocks_per_face() {
     let c = cube();
     let (face, corner) = face_and_corner(&c);
     let at = c.vertices[corner].position;
     let far = Point3::new(at.x + 0.5, at.y + 0.5, at.z + 0.5);
-    for (residue, faces) in [(None, 2), (Some(true), 1)] {
-        let mut r = record(line(at, far));
-        r.face_a = face;
-        r.face_b = face;
-        r.residue_owner_a = residue;
-        let records = [r];
-        let inside = CandidateVertex {
-            position: Point3::new(at.x + 0.25, at.y + 0.25, at.z + 0.25),
-            radius: TOL,
-            zone: TOL,
-            source: SourceKind::EdgeFaceHit,
-            incidence: vec![
-                Incidence::Face {
-                    operand: 0,
-                    face,
-                    uv: None,
-                },
-                Incidence::Record {
-                    record: 0,
-                    s: 0.5,
-                    end: None,
-                },
-            ],
-            key: (SourceKind::EdgeFaceHit, 0, 0, 0, 0),
-        };
-        let cands = vec![
-            vertex(0, corner, at),
-            record_end(0, 0.0, false, at),
-            inside,
-            record_end(0, 1.0, true, far),
-        ];
-        let ctx = ResolutionContext {
-            operands: super::operands::Operands::two([&c, &c]),
-            records: &records,
-        };
-        let res = resolve(&cands, &ctx, options(10.0 * TOL)).expect("resolves");
-        let blocks = pave_blocks(
-            &cands,
-            &res,
-            super::operands::Operands::two([&c, &c]),
-            &records,
-            TOL,
-        );
-        let infos = face_infos(
-            &cands,
-            &res,
-            super::operands::Operands::two([&c, &c]),
-            &records,
-            &blocks,
-        );
-        assert_eq!(infos.len(), faces, "{infos:?}");
-        let info = &infos[&(0, face.data().as_ffi())];
-        assert!(info.on_vertices.contains(&res.group_of[0]), "{info:?}");
-        assert_eq!(
-            info.in_vertices.iter().copied().collect::<Vec<_>>(),
-            [res.group_of[2]],
-            "{info:?}"
-        );
-        assert_eq!(info.section_blocks.len(), 2, "{info:?}");
-        assert!(
-            info.section_blocks
-                .iter()
-                .all(|&k| blocks[k].owner == BlockOwner::Record(0))
-        );
-    }
+    let faces = 2;
+    let mut r = record(line(at, far));
+    r.face_a = face;
+    r.face_b = face;
+    let records = [r];
+    let inside = CandidateVertex {
+        position: Point3::new(at.x + 0.25, at.y + 0.25, at.z + 0.25),
+        radius: TOL,
+        zone: TOL,
+        source: SourceKind::EdgeFaceHit,
+        incidence: vec![
+            Incidence::Face {
+                operand: 0,
+                face,
+                uv: None,
+            },
+            Incidence::Record {
+                record: 0,
+                s: 0.5,
+                end: None,
+            },
+        ],
+        key: (SourceKind::EdgeFaceHit, 0, 0, 0, 0),
+    };
+    let cands = vec![
+        vertex(0, corner, at),
+        record_end(0, 0.0, false, at),
+        inside,
+        record_end(0, 1.0, true, far),
+    ];
+    let ctx = ResolutionContext {
+        operands: super::operands::Operands::two([&c, &c]),
+        records: &records,
+    };
+    let res = resolve(&cands, &ctx, options(10.0 * TOL)).expect("resolves");
+    let blocks = pave_blocks(
+        &cands,
+        &res,
+        super::operands::Operands::two([&c, &c]),
+        &records,
+        TOL,
+    );
+    let infos = face_infos(
+        &cands,
+        &res,
+        super::operands::Operands::two([&c, &c]),
+        &records,
+        &blocks,
+    );
+    assert_eq!(infos.len(), faces, "{infos:?}");
+    let info = &infos[&(0, face.data().as_ffi())];
+    assert!(info.on_vertices.contains(&res.group_of[0]), "{info:?}");
+    assert_eq!(
+        info.in_vertices.iter().copied().collect::<Vec<_>>(),
+        [res.group_of[2]],
+        "{info:?}"
+    );
+    assert_eq!(info.section_blocks.len(), 2, "{info:?}");
+    assert!(
+        info.section_blocks
+            .iter()
+            .all(|&k| blocks[k].owner == BlockOwner::Record(0))
+    );
 }
 
 /// Every vertex's record names its members, the rule behind each split

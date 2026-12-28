@@ -80,11 +80,13 @@ fn classification_failed_matches_pattern() {
 fn split_failed_error_formats_correctly() {
     let err = BoolError::SplitFailed {
         face: FaceHandle::default(),
-        reason: "degenerate loop".to_string(),
+        why: Box::new(popkern_core::euler::EulerError::UnknownEdge(
+            Default::default(),
+        )),
     };
     let msg = format!("{err}");
     assert!(msg.contains("face split failed"), "unexpected: {msg}");
-    assert!(msg.contains("degenerate loop"));
+    assert!(msg.contains("is not in the body"));
 }
 
 #[test]

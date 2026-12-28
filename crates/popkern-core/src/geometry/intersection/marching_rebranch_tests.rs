@@ -127,3 +127,25 @@ fn a_sample_past_a_clamped_closure_keeps_its_point() {
         );
     }
 }
+
+/// A seed a little past a clamped closure is named on the chart where it
+/// lies: beside the pole the place its parameters wrap to is another. One
+/// off the surface keeps what it was given.
+#[test]
+fn a_seed_past_a_clamped_closure_is_named_where_it_lies() {
+    let linear = Tolerance::default().linear();
+    let clamped = SurfaceGeometry::Nurbs(ball().to_nurbs());
+    let ((u0, u1), (v0, v1)) = clamped.parameter_range();
+    let v = v0 + 0.0136 * (v1 - v0);
+    for past in [0.05, 0.233, 0.4] {
+        let point = clamped.point_at(u0 - past * (u1 - u0), v);
+        let wrapped = (u1 - past * (u1 - u0), v);
+        let off = |uv: (f64, f64)| clamped.point_at(uv.0, uv.1).distance_to(&point);
+        assert!(off(wrapped) > 10.0 * linear, "{past}: wrapping holds it");
+        let named = named_again(&clamped, wrapped, &point, linear);
+        assert!(off(named) <= linear, "{past}: {:.2e} off", off(named));
+        assert!((u0..=u1).contains(&named.0), "{past}: {named:?}");
+        let above = point + (point - Point3::new(0.0, 0.0, 0.0)) * 0.1;
+        assert_eq!(named_again(&clamped, wrapped, &above, linear), wrapped);
+    }
+}

@@ -57,7 +57,7 @@ pub(crate) use marching_rebranch::rebranch_sample_pub;
 pub(crate) mod marching_span;
 use marching_span::{Heading, first_step, step_across_windows};
 #[path = "marching_step.rs"]
-mod marching_step;
+pub(crate) mod marching_step;
 
 #[path = "marching_settle.rs"]
 pub(crate) mod marching_settle;

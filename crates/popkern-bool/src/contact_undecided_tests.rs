@@ -38,7 +38,6 @@ fn record(face_a: FaceHandle, face_b: FaceHandle, a: Point3, b: Point3) -> Inter
         },
         is_tangent: false,
         is_coincident: false,
-        residue_owner_a: None,
     }
 }
 

@@ -56,7 +56,6 @@ fn record((a, b): (&BRep, &BRep), run: [Point3; 2], ends: [CurveEnd; 2]) -> Inte
         },
         is_tangent: false,
         is_coincident: false,
-        residue_owner_a: None,
     }
 }
 

@@ -413,11 +413,7 @@ impl BRep {
             .get(he.origin)
             .ok_or("missing-vertex")?
             .position;
-        let dest_handle = he
-            .mate()
-            .and_then(|m| self.half_edges.get(m))
-            .ok_or("missing-twin")?
-            .origin;
+        let dest_handle = self.fin_end(half_edge).ok_or("missing-half-edge")?;
         let dest = self
             .vertices
             .get(dest_handle)

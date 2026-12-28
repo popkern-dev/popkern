@@ -152,6 +152,30 @@ impl BRep {
         false
     }
 
+    /// `class`, `face`'s trim reading of `point`, `Boundary` where it says
+    /// inside and a boundary curve passes within the linear reach: one place
+    /// with the boundary, however wide the chart lays it out. Two blends of a
+    /// part 0.13 mm across, tangent to each other at a corner they share, had
+    /// a curve 5e-8 long traced between them there, inside each by 1e-4 of
+    /// its chart and under the resolution (corpus RG-N 10117245).
+    pub(super) fn on_boundary_in_space(
+        &self,
+        face: FaceHandle,
+        point: &Point3,
+        class: Option<TrimContainment>,
+        linear_tol: f64,
+    ) -> Option<TrimContainment> {
+        let reach = linear_tol * (1.0 + crate::tolerance::LINEAR_ROUNDING);
+        match class {
+            Some(TrimContainment::Interior)
+                if self.point_near_face_boundary(face, point, reach) =>
+            {
+                Some(TrimContainment::Boundary)
+            }
+            _ => class,
+        }
+    }
+
     /// `class`, `face`'s trim reading of `point`, confirmed in space: a
     /// `Boundary` (a uv in the trim test's band, ten tolerances wide,
     /// more where the chart is stretched) farther than the linear reach

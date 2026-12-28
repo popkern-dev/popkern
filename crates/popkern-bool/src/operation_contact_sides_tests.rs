@@ -85,3 +85,32 @@ fn touches_that_contradict_each_other_are_recorded() {
     assert_eq!(said(Sides::Silent), 0);
     assert_eq!(said(Sides::Say(Relation::Apart)), 0);
 }
+
+/// A ball face's outward normal is the radius at its chart's poles too,
+/// where the partials alone give rounding. Recorded failing state: read
+/// off the partials, a touch at a rounded box's corner pole was taken for
+/// opposed normals and its union declined for a pinch it does not have
+/// (generated scene 10113207).
+#[test]
+fn the_outward_normal_at_a_pole_is_the_radius() {
+    use popkern_core::geometry::Point3;
+    use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
+    let mut body = ball(2.0, (0.0, 0.0, 0.0));
+    let face = body.faces.keys().next().expect("face");
+    let mut surface = body.faces[face].surface.clone().expect("surface");
+    let (pi, turn) = (std::f64::consts::PI, std::f64::consts::TAU);
+    surface.geometry =
+        SurfaceGeometry::Nurbs(surface.geometry.to_nurbs_in_range((0.0, turn), (0.0, pi)));
+    body.set_face_surface(face, Some(surface.clone()));
+    for v in [0.0, 1e-9, 1.0, pi - 1e-9, pi] {
+        for u in [0.0, 0.7, 3.0] {
+            let at = surface.geometry.point_at(u, v);
+            let out = (at - Point3::new(0.0, 0.0, 0.0)) * 0.5;
+            let (n, _) = super::outward(&body, face, (u, v)).expect("a normal");
+            assert!(
+                n.dot(&out) > 1.0 - 1e-6,
+                "at ({u}, {v}): {n:?} against {out:?}"
+            );
+        }
+    }
+}

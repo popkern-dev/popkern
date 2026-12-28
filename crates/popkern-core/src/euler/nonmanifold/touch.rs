@@ -250,7 +250,7 @@ impl BRep {
     /// short of a ring's extreme found its touch 1.00000000003e-6 off
     /// the ring, whose arc, built 1.7e-11 off its axis, lay 1.0000041e-6
     /// from the curve's end, and the glue declined (PK-1170).
-    fn vertex_at_curve_end(
+    pub(super) fn vertex_at_curve_end(
         &mut self,
         f: FaceHandle,
         p: Point3,
@@ -263,6 +263,7 @@ impl BRep {
                 .find(|&v| b.vertices[v].position.distance_to(&p) <= tol)
         };
         if let Some(v) = at(self) {
+            self.record_vertex_reach(v, self.vertices[v].position.distance_to(&p));
             return Ok(v);
         }
         let reach = 2.0 * Tolerance::default().linear_reach();

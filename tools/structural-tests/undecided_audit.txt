@@ -286,6 +286,9 @@ popkern-bool/src/cellular/fragment_sample_helpers.rs point_near_any_surface bool
 popkern-bool/src/cellular/fragment_sampling.rs run_reversed_along_curve option_bool 1 harmless None: the run is left as walked; the sample is classified in space
 popkern-bool/src/cellular/lens_fragments.rs reclassify_lenses known_only 1 harmless an undecided class takes the side its neighbours across its records agree on
 popkern-bool/src/cellular/lens_fragments.rs transversal bail 1 harmless not shown to cross: the lens is not flipped, its class stays its own
+popkern-bool/src/chains/leeway.rs edge number_default 1 harmless A surface that gives no foot adds nothing to the leeway, which is never under the reach.
+popkern-bool/src/chains/leeway.rs over number_default 2 harmless No bending or no angle read: the other of the two says how far, and the smaller face's size bounds it.
+popkern-bool/src/chains/seams.rs one_place bail 1 harmless No foot shows no one place: both hits are kept, and the vertex table joins them if they are one.
 popkern-bool/src/classify_ray_chart_trim.rs image_honest bail 1 harmless not honest: the pcurve is not used, the next gate decides
 popkern-bool/src/classify_ray_gates.rs multi_turn_band_hit option_bool 1 harmless None: not a multi-turn band; the other gates decide
 popkern-bool/src/classify_ray_solid.rs hits_hole option_bool 1 data None: a hole edge without a pcurve; the ray says nothing
@@ -297,46 +300,12 @@ popkern-bool/src/classify_uv_loops.rs point_in_face_region_exact option_bool 1 d
 popkern-bool/src/classify_uv_loops.rs point_in_loop_exact option_bool 1 data None: an edge without a pcurve
 popkern-bool/src/classify_uv_loops.rs uv_point_in_loop option_bool 1 data None: an edge without a pcurve
 popkern-bool/src/classify_uv_sample.rs inner_loop_uv_contains option_bool 1 data None: a hole edge without a pcurve; the sample is not used
-popkern-bool/src/clip/chart_cell_between.rs beside number_default 1 harmless a chord without an arc has no sag
+popkern-bool/src/clip.rs torus_hit_in_face_cell option_bool 1 harmless None is passed on: the caller casts another ray.
 popkern-bool/src/clip/chart_cell_dissolve.rs edge_dissolve_keeps_cell_resolvable bail 1 harmless a chart with one period has no cell to lose; an unresolved cell refuses
 popkern-bool/src/clip/chart_cell_lens.rs lens_parity number_default 1 harmless a chord without an arc has no sag
 popkern-bool/src/clip/chart_cell_ring.rs ring_closes bool_default 1 harmless an axis without a period does not wind
-popkern-bool/src/clip/clip_boundary_gaps.rs is_gap bail 1 harmless kept: only a piece told outside everywhere is a gap
-popkern-bool/src/clip/clip_boundary_riding.rs point_rides_boundary bail 1 harmless not riding: the region test is asked instead
-popkern-bool/src/clip/clip_boundary_riding.rs rides_boundary_everywhere bail 1 harmless not riding: the general clip decides
-popkern-bool/src/clip/clip_crossing_reports.rs crossings_part_in_3d bail 1 harmless no evidence they part: the crossings stay clustered as before the test
-popkern-bool/src/clip/clip_crossing_reports.rs same_edge_side_verdict option_bool 1 harmless None: on the edge within the reach; the trim query decides
-popkern-bool/src/clip/clip_crossing_side.rs at_crossing number_default 1 harmless no period, no shift
-popkern-bool/src/clip/clip_crossing_side.rs crosses option_bool 1 harmless None: the caller's window stands
-popkern-bool/src/clip/clip_crossing_side.rs flips option_bool 1 harmless None: within the reach of the edge; the caller reads farther out
-popkern-bool/src/clip/clip_crossing_side.rs inside option_bool 1 harmless None: within the margin of the boundary; the caller reads farther out
-popkern-bool/src/clip/clip_crossing_side.rs joined bail 1 harmless not joined: both reports stand
 popkern-bool/src/clip/clip_edge_box.rs edge_clear_of_plane bail 1 harmless true only when proved; false asks the solver
-popkern-bool/src/clip/clip_inner_crossing.rs crosses_inner_loop bail 1 harmless a rim proved clear is skipped; an intersection that fails counts as a crossing
-popkern-bool/src/clip/clip_inner_crossing.rs crosses_inner_loop bool_default 1 harmless a crossing that cannot be computed counts as one: the record is split there, never dropped by a vote
-popkern-bool/src/clip/clip_junction_pins.rs shared_junction_end option_bool 1 harmless None: the ends have a junction each
-popkern-bool/src/clip/clip_lift_crossings.rs closure_crossing number_default 2 harmless no period, no shift
-popkern-bool/src/clip/clip_pierce_windows.rs intervals_clear_of_boundary bail 1 harmless true only when every middle is measured clear; false keeps the tuned window
-popkern-bool/src/clip/clip_seam_inside.rs point_inside_face_uv_seam_aware bail 1 harmless no period: the plain test has answered
-popkern-bool/src/clip/clip_sphere_region.rs sphere_sample_inside option_bool 1 harmless None: in the boundary band; the clip's own probe decides
-popkern-bool/src/clip/clip_uv_banded.rs banded_inside option_bool 1 harmless None: in the boundary band; the sample does not vote
-popkern-bool/src/clip/clip_uv_banded.rs banded_inside_by_chords option_bool 1 harmless None: in the boundary band; the sample does not vote
-popkern-bool/src/clip/clip_window_crossings.rs rotational_chart bail 1 data a face without a surface has no chart
-popkern-bool/src/clip/clip_window_sets.rs record_is_transversal bail 1 harmless not shown to cross: the crossing hull clips instead
-popkern-bool/src/clip/clip_windows_clearance.rs loop_within bail 1 harmless not near any measured edge; the containment test decides
-popkern-bool/src/clip/clip_windows_clearance.rs on_any_boundary_exact bail 1 data a face without a surface has no boundary in space
-popkern-bool/src/clip/clip_windows_clearance.rs on_outer_boundary_exact bail 1 data a face without a surface has no boundary in space
-popkern-bool/src/clip/clip_windows_clearance.rs rides_face_boundary bail 1 harmless not riding: the general clip decides
-popkern-bool/src/clip_boundary_edges.rs is_exact_touch_end bail 1 harmless not a touch: the end is refined, within its own bounds
-popkern-bool/src/clip_boundary_edges.rs on_seam_interior bail 1 harmless not on a seam: the end keeps its place
-popkern-bool/src/clip_endpoint_far.rs retrim_piece_to_junction bail 1 harmless declined: the piece is untouched
-popkern-bool/src/clip_endpoint_refine.rs refine_against_face nearer 1 harmless keeps the nearer of two refinements of one end
-popkern-bool/src/clip_endpoint_refine.rs refine_against_face number_default 1 harmless no tangent: the narrowest band
-popkern-bool/src/clip_far_junction.rs far_junction bool_default 1 harmless an edge not measured near is not a candidate
-popkern-bool/src/clip_retrim_on_source.rs drag_bends bail 1 harmless a point that does not project counts as bent
-popkern-bool/src/clip_retrim_on_source.rs retrim_on_source bail 1 harmless declined: the piece is untouched
 popkern-bool/src/clip_triple_junction.rs refine_to_triple_point bool_default 1 harmless not converged: the seed is returned unchanged
-popkern-bool/src/closed_source_window.rs exact_seam_retrim bail 1 harmless declined: the piece is untouched
 popkern-bool/src/coincidence/fit.rs room known_only 1 harmless a depth not told to be inside is counted as past the wall, and a larger fit is refused
 popkern-bool/src/coincidence/shared_area.rs ends_shared_area bail 1 harmless a record whose edge cannot be read stays where the tangent reading put it
 popkern-bool/src/coincidence/shared_area.rs is_plane bail 1 harmless a face without a surface is in no overlap
@@ -357,25 +326,13 @@ popkern-bool/src/entity_lineage_carry.rs edge_is_carried bail 1 harmless not sho
 popkern-bool/src/error.rs - number_default 3 harmless counts in a message
 popkern-bool/src/face_box.rs straight_loop bail 1 harmless not straight: the curves are boxed
 popkern-bool/src/face_box_analytic.rs every_use_has_a_pcurve bail 1 harmless false: the general box is used
-popkern-bool/src/face_region_probe.rs contains bail 1 harmless the first test's answer; no unknown is read
 popkern-bool/src/history_check.rs along bail 1 harmless only says whether a report of two accounts differing is written, never a shape
 popkern-bool/src/history_check.rs one_surface bail 1 harmless only says whether a report of two accounts differing is written, never a shape
 popkern-bool/src/imprint/sliver.rs analyze_face_polygon known_only 2 harmless stored corners are always told; one that is no number makes no face to keep
 popkern-bool/src/imprint/snap.rs is_micro_edge known_only 1 harmless stored places are always told; an edge to no place is not called short
-popkern-bool/src/intersect_consolidate.rs consolidate_records bool_default 1 harmless one flag per record; ties in a sort
-popkern-bool/src/intersect_consolidate_gap.rs closure_gap_on_a_boundary bail 1 harmless not on a boundary: the midpoint test decides
-popkern-bool/src/intersect_consolidate_gap.rs gap_leaves_a_face bail 1 harmless no midpoint in one chart: the weld's own surface test decides
-popkern-bool/src/intersect_consolidate_gap.rs weld_leaves_a_surface bail 1 harmless a face the weld does not project to: the other is still asked
 popkern-bool/src/intersect_edge_face.rs detect_edges_vs_faces bool_default 1 harmless a hit is dropped only when measured off
 popkern-bool/src/intersect_edge_face_coincident.rs edge_lies_on_surface bail 1 harmless true only when every station is measured on it
-popkern-bool/src/intersect_edge_face_shared_ends.rs stays_on bail 1 harmless true only when every station is measured on it
-popkern-bool/src/intersect_edge_face_zone.rs beside_tangent_crossing bail 1 harmless not shown: the hit keeps its own spelling
-popkern-bool/src/intersect_edge_face_zone.rs surface_gap number_default 1 harmless not measured is infinitely far
 popkern-bool/src/intersect_edge_in_face.rs edge_record known_only 1 harmless a normal of no length (a pole) shows no tangency; the record stays a crossing
-popkern-bool/src/intersect_residue_filter.rs dedupe_same_face_residues bool_default 1 harmless one flag per record
-popkern-bool/src/intersect_residue_split.rs on_operand_boundary bail 1 harmless a face the point does not project to is not near; the class test follows
-popkern-bool/src/intersect_residue_split.rs verdict option_bool 1 harmless None: the residue is kept whole
-popkern-bool/src/intersect_residue_witness.rs retire_unwitnessed_residues bool_default 1 harmless one flag per record
 popkern-bool/src/merge/graph.rs is_within known_only 1 harmless stored places are always told; a place that is no number finds no node
 popkern-bool/src/merge/graph_duplicates.rs remove_collinear_duplicates known_only 1 harmless stored places are always told; an edge is removed only as a sure copy
 popkern-bool/src/merge/graph_duplicates.rs running_against nearer 1 harmless a closed record is read a quarter along, where its two ways are apart
@@ -393,9 +350,6 @@ popkern-bool/src/merge/walk/hole_nesting.rs loops_bbox_disjoint bail 1 harmless 
 popkern-bool/src/merge/walk/hole_nesting.rs promote_exterior_disjoint_holes known_only 1 harmless a hole is made a face of its own only when surely outside; else it stays the hole it was built as
 popkern-bool/src/merge/walk/hole_nesting_chart.rs unrolled_closed number_default 1 harmless no period, no turns
 popkern-bool/src/merge/walk/next_edge.rs next_around_face number_default 1 harmless a curveless self-loop is a point
-popkern-bool/src/merge/walk/region_filter.rs contour_box_holds_any bail 1 harmless a contour with no box counts as holding: the full test runs
-popkern-bool/src/merge/walk/region_filter.rs outside_outer_loop bail 1 harmless only a piece told outside is dropped
-popkern-bool/src/merge/walk/region_filter.rs outside_outer_loop bool_default 1 harmless only a piece told outside is dropped
 popkern-bool/src/merge/walk/walk_geometry.rs curved_walk_normal bool_default 1 data its normal was read from the same surface just above
 popkern-bool/src/merge/walk/walk_geometry.rs pick_by_angle_ext nearer 2 harmless self-loops take their own tangents before this
 popkern-bool/src/merge/walk/walk_loop_measures.rs loop_newell nearer 1 harmless a closed piece keeps the ownership rule
@@ -409,9 +363,8 @@ popkern-bool/src/operation_sense_rescue.rs torn number_default 1 data a body wit
 popkern-bool/src/operation_shortcut_oracle.rs membership option_bool 1 harmless None: the diagnostic does not count the probe
 popkern-bool/src/operation_tangent_pinch.rs on_skin bail 1 harmless not on the skin: no pinch is claimed there, and the contact search still runs
 popkern-bool/src/ops/imprint_classify.rs on_face bail 1 harmless no tool face found: the face is Unclassified
-popkern-bool/src/ops/self_trim_sharpen.rs retrim_edge_to_vertices nearer 1 harmless closed edges returned above; open ends lie apart
 popkern-bool/src/parallel/ff_parallel.rs process_pairs number_default 1 harmless a clock reading for a trace
-popkern-bool/src/parallel/ff_parallel_clip.rs clip_and_classify known_only 1 harmless a normal of no length (a pole) shows no tangency; the record stays a crossing
+popkern-bool/src/parallel/ff_parallel_clip.rs tangent_at_its_middle known_only 1 harmless A normal of no length (a pole) shows no tangency; the record stays a crossing.
 popkern-bool/src/parallel/ff_parallel_contact_curves.rs extend_to_faces nearer 1 harmless only seeds which end a neighbour extends; the bisection checks it
 popkern-bool/src/parallel/ff_parallel_contacts.rs cylinders_cannot_touch bail 1 harmless true only when proved; false searches
 popkern-bool/src/parallel/ff_parallel_reach.rs box_clear_of_surface bail 1 harmless true only when proved; false solves the pair
@@ -443,12 +396,6 @@ popkern-bool/src/postprocess/sliver_removal.rs sliver_lies_on_face_surface bail 
 popkern-bool/src/postprocess/spur_edge.rs tip_at_chart_singularity bail 1 data a face without a surface has no pole
 popkern-bool/src/record_side_witness_gates.rs segment_is_obstructed bail 1 harmless unknown counts as obstructed: the witness abstains
 popkern-bool/src/sheet/lamina.rs back_to_back bail 1 harmless faces without a plane or a boundary are not the two sides of a lamina
-popkern-bool/src/split_helpers.rs is_planar_face bail 1 data a face without a surface is topology alone
-popkern-bool/src/split_helpers.rs point_on_segment known_only 1 harmless stored places are always told; a point that is no number is on no segment
-popkern-bool/src/split_inner_loop.rs hole_contour_contains bail 1 harmless true or false is measured; the early answer is the box's
-popkern-bool/src/split_inner_loop.rs point_inside_face_uv_with_density bail 1 data a face without pcurves bounds no chart region; a result missing one declines
-popkern-bool/src/split_inner_loop.rs point_inside_face_uv_with_density number_default 1 harmless no period: an absolute floor on a chart span
-popkern-bool/src/split_presplit.rs presplit_boundary_at_endpoints number_default 2 harmless a trace's text
 popkern-bool/src/sub_tolerance_near.rs may_reach bail 1 data a face without a surface is never near
 popkern-bool/src/sub_tolerance_probes.rs station_inside bail 1 harmless a station not told inside is not a probe; the boundary's middle stands in
 popkern-bool/src/sub_tolerance_slot.rs closed_slot_in known_only 2 harmless a gap is closed only between two sides surely material; else it stays a gap
@@ -457,6 +404,11 @@ popkern-bool/src/tolerance_zone/candidates.rs outside_face bail 1 harmless unkno
 popkern-bool/src/tolerance_zone/face_side.rs separates bail 1 harmless not shown between them: identity is decided by distance alone
 popkern-bool/src/tolerance_zone/meetings_candidates.rs passes_in number_default 1 harmless past the window's end is infinitely far
 popkern-bool/src/tolerance_zone/resolve_record.rs near_on_record bail 1 data a record the resolution does not hold
+popkern-bool/src/tolerance_zone/smooth_edge_rest.rs runs_through bool_default 1 data An edge without a curve, or a face without a surface, has nothing to step along.
+popkern-bool/src/tolerance_zone/smooth_edge_rest.rs through option_bool 1 data None only where the curve, a surface or a foot is missing; surfaces that never part are measured (false).
+popkern-bool/src/uv_containment.rs hole_contour_contains bail 1 harmless true or false is measured; the early answer is the box's
+popkern-bool/src/uv_containment.rs point_inside_face_uv_with_density bail 1 data a face without pcurves bounds no chart region; a result missing one declines
+popkern-bool/src/uv_containment.rs point_inside_face_uv_with_density number_default 1 harmless no period: an absolute floor on a chart span
 popkern-constraint/src/equations/spline_eval.rs eval_point_periodic number_default 1 data A control point without a weight weighs one.
 popkern-constraint/src/jacobian.rs assemble number_default 1 data A parameter with no column is fixed.
 popkern-constraint/src/jacobian.rs assemble_component number_default 1 data A parameter with no column is fixed.
@@ -487,6 +439,7 @@ popkern-core/src/euler/seam_whole_face.rs distance number_default 1 harmless Inf
 popkern-core/src/euler/sweep/extrude_geometry.rs align_curve_to_endpoints nearer 1 harmless a closed curve's ends tie and it keeps the way it was made
 popkern-core/src/geometry/certify/chord_rectangle.rs piece_bound number_default 1 harmless An unread jet bounds nothing: infinite, and the piece splits.
 popkern-core/src/geometry/certify/chord_triangle.rs piece_bound number_default 1 harmless An unread jet bounds nothing: infinite, and the piece splits.
+popkern-core/src/geometry/certify/curve_bound.rs cutting_helps bail 1 harmless A bound that could not be made says nothing for cutting: the uncut bound stands, and is sound.
 popkern-core/src/geometry/certify/seam_branches.rs branch_range number_default 2 harmless A span with no knot on that side runs on past the pcurve's end: no bound.
 popkern-core/src/geometry/certify/seam_interval.rs interval_bounds bool_default 1 harmless A witness only lowers the reported sup; the certified bound beside it holds either way.
 popkern-core/src/geometry/certify/seam_projection.rs guess number_default 1 harmless A starting guess for Newton; the enclosure proves what it finds.

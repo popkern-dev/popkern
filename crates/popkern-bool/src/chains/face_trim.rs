@@ -1,0 +1,234 @@
+//! What the chains read of one face: its boundary's edges, and the places
+//! where they meet the surface of the face it is cut with.
+//!
+//! An intersection curve lies on both surfaces, so wherever it crosses a
+//! face's boundary the boundary edge meets the other face's surface. Those
+//! places are roots of a curve and a surface, solved for once a face pair,
+//! and every curve of the pair reads them; none is looked for in a chart.
+
+use popkern_core::geometry::Point3;
+use popkern_core::geometry::curve::{CurveEval as _, CurveGeometry, WindowProjection};
+use popkern_core::geometry::intersection::SurfaceCurveIntersection;
+use popkern_core::geometry::intersection::surface_curve::intersect_surface_curve_dense;
+use popkern_core::geometry::intersection::surface_subdivision::Aabb;
+use popkern_core::geometry::surface::{SurfaceEval as _, SurfaceGeometry};
+use popkern_core::tolerance::Tolerance;
+use popkern_core::topology::{BRep, EdgeHandle, FaceHandle, HalfEdgeHandle};
+
+use crate::clip::clip_edge_box::{box_distance, edge_box, edge_clear_of_plane};
+use crate::intersect_edge_face_coincident::edge_lies_on_surface;
+use crate::intersect_edge_face_window::face_window;
+
+/// One edge of a face's boundary.
+pub(super) struct TrimEdge {
+    /// The edge.
+    pub edge: EdgeHandle,
+    curve: CurveGeometry,
+    range: (f64, f64),
+    extent: Aabb,
+    /// Whether the whole edge lies on the other surface.
+    pub on_other: bool,
+}
+
+/// A place where a face's boundary meets the other face's surface.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Meeting {
+    /// The place.
+    pub point: Point3,
+    /// Whether it is a corner of the face, which holds for every edge there.
+    pub corner: bool,
+}
+
+/// A face's boundary as the chains of one face pair read it.
+pub(super) struct FaceTrim {
+    /// The boundary's edges, a seam's left out: a curve crossing one stays
+    /// on the face.
+    pub edges: Vec<TrimEdge>,
+    /// The edges with the face on both sides, its seams.
+    seams: Vec<TrimEdge>,
+    /// Where they meet the other surface, inside the other face's box.
+    pub meetings: Vec<Meeting>,
+    /// Where the seams meet it. They cut no curve here; one that ends beside
+    /// such a place ends on it ([`super::ends`]).
+    pub seam_meetings: Vec<Meeting>,
+}
+
+impl FaceTrim {
+    /// The boundary of `face` against `other`; `None` where either has no
+    /// surface or box, or an edge can't be read.
+    pub fn of(
+        (brep, face): (&BRep, FaceHandle),
+        (other_brep, other): (&BRep, FaceHandle),
+        tolerance: &Tolerance,
+    ) -> Option<Self> {
+        let surface = &other_brep.faces.get(other)?.surface.as_ref()?.geometry;
+        let near = other_brep.face_extent_box(other)?;
+        let window = face_window(other_brep, other, surface, tolerance);
+        let reach = tolerance.linear_reach();
+        let mut trim = Self {
+            edges: Vec::new(),
+            seams: Vec::new(),
+            meetings: Vec::new(),
+            seam_meetings: Vec::new(),
+        };
+        for (edge, both_ways) in outline(brep, face)? {
+            let mut read = TrimEdge::of(brep, edge)?;
+            let (edges, meetings) = match both_ways {
+                true => (&mut trim.seams, &mut trim.seam_meetings),
+                false => (&mut trim.edges, &mut trim.meetings),
+            };
+            if read.extent.overlaps(&near, reach)
+                && !edge_clear_of_plane(brep, edge, surface, reach)
+            {
+                read.meet(meetings, surface, (window.u, window.v), tolerance);
+            }
+            edges.push(read);
+        }
+        Some(trim)
+    }
+
+    /// The boundary's edge nearest `p` within `within`, and its point there.
+    pub fn nearest(&self, p: &Point3, within: f64) -> Option<(&TrimEdge, Point3)> {
+        nearest_of(&self.edges, p, within)
+    }
+
+    /// Whether `p` stands within `reach` of a seam. Both its sides are the
+    /// face, and a chart says so of neither: on the seam itself rounding
+    /// answers.
+    pub fn on_seam(&self, p: &Point3, reach: f64) -> bool {
+        nearest_of(&self.seams, p, reach).is_some()
+    }
+}
+
+/// The nearest of `edges` to `p` within `within`, and its point there.
+fn nearest_of<'a>(
+    edges: &'a [TrimEdge],
+    p: &Point3,
+    within: f64,
+) -> Option<(&'a TrimEdge, Point3)> {
+    let mut best: Option<(f64, &TrimEdge, Point3)> = None;
+    for edge in edges {
+        let limit = best.as_ref().map_or(within, |b| b.0);
+        if box_distance(&edge.extent, p) > limit {
+            continue;
+        }
+        let window = WindowProjection::new(&edge.curve, edge.range.0, edge.range.1);
+        let foot = edge.curve.point_at(window.closest(p));
+        let off = foot.distance_to(p);
+        if off <= limit {
+            best = Some((off, edge, foot));
+        }
+    }
+    best.map(|(_, edge, foot)| (edge, foot))
+}
+
+impl TrimEdge {
+    /// An edge without a curve is the segment between its vertices.
+    fn of(brep: &BRep, edge: EdgeHandle) -> Option<Self> {
+        let data = brep.edges.get(edge)?;
+        let (curve, range) = match data.curve.as_ref() {
+            Some(c) => (
+                c.geometry.clone(),
+                (c.t_start.min(c.t_end), c.t_start.max(c.t_end)),
+            ),
+            None => {
+                let from = brep.half_edges.get(data.half_edge)?.origin;
+                let to = brep.fin_end(data.half_edge)?;
+                let origin = brep.vertices.get(from)?.position;
+                let direction = brep.vertices.get(to)?.position - origin;
+                (CurveGeometry::Line { origin, direction }, (0.0, 1.0))
+            }
+        };
+        let extent = edge_box(brep, edge)
+            .or_else(|| Aabb::from_points(&[curve.point_at(range.0), curve.point_at(range.1)]))?;
+        Some(Self {
+            edge,
+            curve,
+            range,
+            extent,
+            on_other: false,
+        })
+    }
+
+    /// Reads into `meetings` where the edge meets `surface`.
+    fn meet(
+        &mut self,
+        meetings: &mut Vec<Meeting>,
+        surface: &SurfaceGeometry,
+        (u, v): ((f64, f64), (f64, f64)),
+        tolerance: &Tolerance,
+    ) {
+        let reach = tolerance.linear_reach();
+        for t in [self.range.0, self.range.1] {
+            let corner = self.curve.point_at(t);
+            let on = surface
+                .closest_point(&corner)
+                .is_some_and(|(u, v)| surface.point_at(u, v).distance_to(&corner) <= reach);
+            if on {
+                add(meetings, corner, true, reach);
+            }
+        }
+        self.on_other = edge_lies_on_surface(&self.curve, self.range, surface, tolerance);
+        if self.on_other {
+            return;
+        }
+        let met = intersect_surface_curve_dense(surface, u, v, &self.curve, self.range, tolerance);
+        for hit in met.into_iter().flat_map(|m| m.intersections) {
+            match hit {
+                SurfaceCurveIntersection::Point { t, .. } => {
+                    add(meetings, self.curve.point_at(t), false, reach);
+                }
+                SurfaceCurveIntersection::Overlap { t_range } => {
+                    add(meetings, self.curve.point_at(t_range.0), false, reach);
+                    add(meetings, self.curve.point_at(t_range.1), false, reach);
+                }
+            }
+        }
+    }
+}
+
+/// Adds a place once; a corner stands for the places within `reach`.
+fn add(meetings: &mut Vec<Meeting>, point: Point3, corner: bool, reach: f64) {
+    match meetings
+        .iter_mut()
+        .find(|m| m.point.distance_to(&point) <= reach)
+    {
+        Some(m) if corner && !m.corner => *m = Meeting { point, corner },
+        Some(_) => {}
+        None => meetings.push(Meeting { point, corner }),
+    }
+}
+
+/// The edges round `face`, each once, and whether one of its loops runs both
+/// ways along it (a seam, a slit): the face is on both its sides, and does not
+/// end there.
+fn outline(brep: &BRep, face: FaceHandle) -> Option<Vec<(EdgeHandle, bool)>> {
+    let data = brep.faces.get(face)?;
+    let mut edges: Vec<(EdgeHandle, bool)> = Vec::new();
+    for l in std::iter::once(data.outer_loop).chain(data.inner_loops.iter().copied()) {
+        for fin in fins_round(brep, l)? {
+            let he = brep.half_edges.get(fin)?;
+            let mate = he.mate().and_then(|m| brep.half_edges.get(m));
+            let both_ways = mate.is_some_and(|m| m.loop_ == he.loop_ && m.edge == he.edge);
+            if edges.iter().all(|e| e.0 != he.edge) {
+                edges.push((he.edge, both_ways));
+            }
+        }
+    }
+    Some(edges)
+}
+
+/// The fins of a loop; none for a loop that only names a vertex.
+fn fins_round(brep: &BRep, l: popkern_core::topology::LoopHandle) -> Option<Vec<HalfEdgeHandle>> {
+    let start = brep.loops.get(l)?.half_edge;
+    let mut fins = Vec::new();
+    let mut fin = start;
+    while let Some(he) = brep.half_edges.get(fin) {
+        fins.push(fin);
+        fin = he.next;
+        if fin == start || fins.len() > brep.half_edges.len() {
+            break;
+        }
+    }
+    Some(fins)
+}

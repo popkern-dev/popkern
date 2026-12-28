@@ -49,18 +49,6 @@ pub(crate) struct IntersectionRecord {
     pub is_tangent: bool,
     /// True if this bounds a coincident-face region.
     pub is_coincident: bool,
-    /// TRIM-RESIDUE marker (PK-465): `Some(true)` = this piece lies
-    /// inside face A's trim but OUTSIDE face B's — it partitions face
-    /// A only (registered to A on both sides, like a seam) and never
-    /// becomes a two-face result edge. `Some(false)` = the mirror
-    /// (face B's residue). `None` = an ordinary shared record. The
-    /// residue is the other operand's SURFACE crossing beyond the
-    /// shared-edge window: without it, regions of one face that touch
-    /// only across that crossing walk as ONE connected fragment and
-    /// classify with one (necessarily wrong) verdict — measured on
-    /// the angled tap's flank, whose above-plate and in-material
-    /// parts merged around each z-plane record endpoint.
-    pub residue_owner_a: Option<bool>,
 }
 
 /// Complete result of Stage 1 intersection computation.
@@ -217,10 +205,6 @@ pub(crate) fn find_intersections_with_aabbs(
     > = popkern_math::hash::FastHashMap::default();
     // The hits of edges bounding two faces (no seam), where a closed record
     // can touch its pair's boundary (`ff_parallel_anchor`).
-    let mut pair_anchors: popkern_math::hash::FastHashMap<
-        (FaceHandle, FaceHandle),
-        Vec<popkern_core::geometry::Point3>,
-    > = popkern_math::hash::FastHashMap::default();
     let faces_of_edge =
         |brep: &BRep, eh: popkern_core::topology::EdgeHandle| -> Option<(FaceHandle, FaceHandle)> {
             let he_h = brep.edges.get(eh)?.half_edge;
@@ -258,9 +242,6 @@ pub(crate) fn find_intersections_with_aabbs(
                 .any(|q| q.distance_to(&h.point) < tolerance.linear())
             {
                 seeds.push(h.point);
-            }
-            if f1 != f2 {
-                pair_anchors.entry(key).or_default().push(h.point);
             }
         }
     }
@@ -309,10 +290,6 @@ pub(crate) fn find_intersections_with_aabbs(
                     .get(&(face_a, face_b))
                     .cloned()
                     .unwrap_or_default(),
-                anchors: pair_anchors
-                    .get(&(face_a, face_b))
-                    .cloned()
-                    .unwrap_or_default(),
             })
         })
         .collect();
@@ -357,18 +334,6 @@ pub(crate) fn find_intersections_with_aabbs(
         }
     }
 
-    // Consolidate the marching output: the walker can deliver the
-    // same intersection curve several times (different walk seeds,
-    // split at different offsets) and fragment junctions carry up to
-    // ~1e-3 of marching slop. Every downstream consumer (split-stage
-    // face splitting, the cellular graph's endpoint snapping) needs
-    // deduplicated fragments with welded junctions.
-    consolidate_records(&mut records, a, b, tolerance);
-
-    // One parameter for a record's three curves (PK-1031): consumers
-    // evaluate the uv curves at 3D parameters.
-    crate::record_coparam::coparameterize_records(&mut records, a, b, tolerance);
-
     // A contact the classifier left undecided, which no record of its
     // face pair carries, declines: building on it would guess (I4).
     if let Some(declined) =
@@ -386,23 +351,9 @@ pub(crate) fn find_intersections_with_aabbs(
     // record's: the record carries the contact.
     let contact_curves = crate::contact_curves::not_on_records(contact_curves, &records, tolerance);
 
-    // A pierce the solver cannot place (the edge within the reach of the
-    // face along a long stretch, inside a tangent crossing's zone) is
-    // where the records of the edge's faces cross the edge (PK-1292).
-    let edge_face_hits = crate::intersect_edge_face_zone::respell_ill_conditioned_hits(
-        edge_face_hits,
-        &records,
-        (a, b),
-        tolerance,
-    );
-    // A crossing under the tolerance deep has no pierce at all: the records
-    // meeting on the edge witness it (PK-1398).
-    let edge_face_hits = crate::intersect_edge_face_shared_ends::with_shared_record_ends(
-        edge_face_hits,
-        &records,
-        (a, b),
-        tolerance,
-    );
+    // A seam meets the other body where its face's records run over it.
+    let edge_face_hits =
+        crate::chains::with_seam_crossings(edge_face_hits, &records, (a, b), tolerance);
 
     Ok(IntersectionResult {
         records,
@@ -419,31 +370,6 @@ pub(crate) fn find_intersections_with_aabbs(
 #[cfg(test)]
 #[path = "intersect_tests.rs"]
 mod tests;
-
-#[path = "intersect_consolidate.rs"]
-mod intersect_consolidate;
-use intersect_consolidate::consolidate_records;
-
-/// Endpoint position of a record's 3D curve (`end = true` for t_end).
-fn endpoint_of(record: &IntersectionRecord, end: bool) -> popkern_core::geometry::Point3 {
-    use popkern_core::geometry::curve::CurveEval as _;
-    let c = &record.curve.curve_3d;
-    let (t0, t1) = c.parameter_range();
-    c.point_at(if end { t1 } else { t0 })
-}
-
-/// Move a record's 3D endpoint control point to `p` (clamped NURBS:
-/// the endpoint IS a control point).
-fn set_endpoint(record: &mut IntersectionRecord, end: bool, p: popkern_core::geometry::Point3) {
-    let c = &mut record.curve.curve_3d;
-    if end {
-        if let Some(cp) = c.control_points.last_mut() {
-            *cp = p;
-        }
-    } else if let Some(cp) = c.control_points.first_mut() {
-        *cp = p;
-    }
-}
 
 #[cfg(test)]
 #[path = "intersect_edge_face_tests.rs"]

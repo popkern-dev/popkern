@@ -76,10 +76,10 @@ impl DecisionDetail for BoolDecision {
             Self::ContactSidesContradicted { .. } => "ContactSidesContradicted",
             Self::TouchesDisagree { .. } => "TouchesDisagree",
             Self::ImprintFaceUndecided { .. } => "ImprintFaceUndecided",
+            Self::VerticesUndecided { .. } => "VerticesUndecided",
             Self::UndecidedContact { .. } => "UndecidedContact",
             Self::ImprintFallback { .. } => "ImprintFallback",
             Self::PrimaryFallback { .. } => "PrimaryFallback",
-            Self::VertexTableFallback { .. } => "VertexTableFallback",
             Self::PartitionFallback { .. } | Self::PartitionFallbackSheet { .. } => {
                 "PartitionFallback"
             }
@@ -107,6 +107,7 @@ impl DecisionDetail for BoolDecision {
         match self {
             Self::RelationUndecided { .. }
             | Self::RaysUndecided { .. }
+            | Self::VerticesUndecided { .. }
             | Self::ImprintFaceUndecided { .. } => Undecided,
             Self::PinchFaceSplit { .. }
             | Self::RaysDisputed { .. }
@@ -134,10 +135,6 @@ impl DecisionDetail for BoolDecision {
             Self::PrimaryFallback { .. } => FellBack {
                 from: "cell complex",
                 to: "cellular classifier",
-            },
-            Self::VertexTableFallback { .. } => FellBack {
-                from: "vertex table",
-                to: "graph identity",
             },
             Self::PartitionFallback { .. } => FellBack {
                 from: "N-ary partition",
@@ -251,6 +248,7 @@ impl DecisionDetail for BoolDecision {
             }
             Self::TouchesDisagree { probed } => format!("TouchesDisagree probes {probed:?}"),
             Self::ImprintFaceUndecided { face } => format!("ImprintFaceUndecided {face:?}"),
+            Self::VerticesUndecided { why } => format!("VerticesUndecided {why:?}"),
             Self::UndecidedContact { contact: c, reason } => format!(
                 "UndecidedContact faces {:?} {:?} at {:?} gap {:.3e}: {reason}",
                 c.face_a, c.face_b, c.point, c.gap
@@ -263,7 +261,6 @@ impl DecisionDetail for BoolDecision {
                 Some(e) => format!("PrimaryFallback {operation:?} {e}"),
                 None => format!("PrimaryFallback {operation:?} no error"),
             },
-            Self::VertexTableFallback { decline } => format!("VertexTableFallback {decline:?}"),
             Self::PartitionFallback {
                 bodies,
                 expr,

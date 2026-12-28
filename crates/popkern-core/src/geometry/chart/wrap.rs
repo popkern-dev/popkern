@@ -48,6 +48,18 @@ impl AxisWrap {
         }
         Some(self.lo + (t - self.lo).rem_euclid(self.period))
     }
+
+    /// The other end of the domain where `t` is one of its two: the seam's
+    /// place read from its other side.
+    pub fn across_the_seam(&self, t: f64) -> Option<f64> {
+        if t == self.lo {
+            Some(self.hi)
+        } else if t == self.hi {
+            Some(self.lo)
+        } else {
+            None
+        }
+    }
 }
 
 /// The wrap a surface's evaluation applies to `(u, v)`: per axis, `None`
@@ -96,6 +108,8 @@ mod tests {
         };
         assert_eq!(w.apply(6.5), 3.5);
         assert_eq!(w.apply(-0.5), 2.5);
+        let across = [2.0, 5.0, 3.0].map(|t| w.across_the_seam(t));
+        assert_eq!(across, [Some(5.0), Some(2.0), None]);
         let both = EvaluationWrap {
             u: Some(w),
             v: None,

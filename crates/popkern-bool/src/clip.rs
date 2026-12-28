@@ -1,52 +1,11 @@
-//! Curve clipping to face boundaries.
-//!
-//! Clips intersection curves to the polygonal boundaries of BRep faces.
-//! Used by the intersection stage to trim curves that extend beyond face
-//! boundaries due to the UV-box clipping limitations for non-orthogonal
-//! plane parameterizations.
-//!
-//! Line (degree-1) clipping is in the [`clip_line`] submodule.
+//! What a face covers of its chart: its boundary as curves in the chart,
+//! the cell it fills, and pieces of a curve taken by parameter. Where a
+//! curve is cut to a face is `crate::chains`'.
 
 pub(crate) mod chart_cell;
 mod chart_periods;
-mod clip_boundary_gaps;
-mod clip_boundary_riding;
-mod clip_branch_normalize;
-mod clip_crossing_gap;
-mod clip_crossing_graze;
-mod clip_crossing_reports;
-mod clip_crossing_side;
-mod clip_dispatch;
-mod clip_edge_box;
-mod clip_hull_ends;
-mod clip_inner_crossing;
-mod clip_junction_pins;
-pub(crate) use clip_edge_box::{box_distance, edge_box};
-mod clip_boundary_coincident;
-mod clip_chart_units;
-mod clip_lift_crossings;
-mod clip_line;
-mod clip_line_exact;
-mod clip_negative_branch;
-mod clip_overlap_ends;
-mod clip_pierce_cache;
-mod clip_pierce_windows;
-mod clip_pierce_witness;
-mod clip_residue_reach;
-mod clip_rim_reach;
-mod clip_seam_inside;
-mod clip_short_side;
-mod clip_sphere_region;
+pub(crate) mod clip_edge_box;
 mod clip_uv;
-mod clip_uv_band;
-mod clip_uv_banded;
-mod clip_uv_crossings;
-mod clip_window_boundary;
-mod clip_window_crossings;
-mod clip_windows;
-mod clip_windows_clearance;
-mod clip_windows_decisive;
-mod clip_wrap_complement;
 
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::curve::CurveGeometry;
@@ -54,14 +13,7 @@ use popkern_core::geometry::curve_on_surface::CurveOnSurface;
 use popkern_core::topology::{BRep, FaceHandle, HalfEdgeHandle};
 
 pub(crate) use chart_periods::classification_chart_periods;
-pub(crate) use clip_dispatch::{clip_curve_to_faces, clip_curve_to_faces_cached};
-pub(crate) use clip_line::{clip_curve_to_single_face, clip_line_to_face};
-pub(crate) use clip_pierce_cache::PierceInventoryCache;
-#[cfg(test)]
-#[cfg(test)]
-use clip_uv::uv_range_from_crossings;
-pub(crate) use clip_uv::{UvCrossing, clip_curve_to_crossings, clip_curve_wrapped};
-pub(crate) use clip_uv_crossings::find_uv_crossings;
+pub(crate) use clip_uv::clip_curve_wrapped;
 
 /// Stage 2b.58: extract the underlying `CurveOnSurface` (NURBS
 /// triple) from an `EdgeTriple` produced by
@@ -71,7 +23,7 @@ pub(crate) use clip_uv_crossings::find_uv_crossings;
 /// future analytic-curve paths defensively.
 ///
 /// Bridges the EdgeTriple-shape returned by the new factory with
-/// the `CurveOnSurface`-shape that `clip_curve_to_faces` and the
+/// the `CurveOnSurface`-shape that `crate::chains` and the
 /// rest of `popkern-bool`'s pipeline still consume.
 pub(crate) fn edge_triple_to_curve_on_surface(
     triple: &popkern_core::geometry::edge_triple::EdgeTriple,
@@ -346,125 +298,6 @@ pub(crate) fn torus_hit_in_face_cell(
     Some(cell.contains(u, v))
 }
 
-/// True when any edge of the face's outer loop carries CURVED
-/// geometry. The vertex polygon of such a face excludes the bulge
-/// between the curve's endpoints, so Cyrus–Beck clips against the
-/// CHORD and rejects real trims that live in the bulge (measured: a
-/// seat ring's y-side on an ellipse-fronted tilted top was dropped
-/// and the split stage failed on the chained remainder). Curved
-/// boundaries route to the pcurve-exact UV clip.
-pub(crate) fn face_has_curved_boundary(
-    brep: &BRep,
-    face: popkern_core::topology::FaceHandle,
-) -> bool {
-    let Some(face_data) = brep.faces.get(face) else {
-        return false;
-    };
-    let Some(loop_data) = brep.loops.get(face_data.outer_loop) else {
-        return false;
-    };
-    let start = loop_data.half_edge;
-    if !brep.half_edges.contains_key(start) {
-        return false;
-    }
-    let mut he = start;
-    let cap = brep.half_edges.len() + 1;
-    for _ in 0..cap {
-        let d = &brep.half_edges[he];
-        if let Some(curve) = brep.edges.get(d.edge).and_then(|e| e.curve.as_ref()) {
-            let curved = match &curve.geometry {
-                popkern_core::geometry::curve::CurveGeometry::Line { .. } => false,
-                popkern_core::geometry::curve::CurveGeometry::Nurbs(c) => c.degree > 1,
-                popkern_core::geometry::curve::CurveGeometry::Circle { .. }
-                | popkern_core::geometry::curve::CurveGeometry::Arc { .. }
-                | popkern_core::geometry::curve::CurveGeometry::Ellipse { .. }
-                | popkern_core::geometry::curve::CurveGeometry::Parabola { .. }
-                | popkern_core::geometry::curve::CurveGeometry::Hyperbola { .. } => true,
-            };
-            if curved {
-                return true;
-            }
-        }
-        he = d.next;
-        if he == start {
-            break;
-        }
-    }
-    false
-}
-
-/// True when the face's outer vertex polygon turns in both directions
-/// — a REFLEX outline. Cyrus–Beck clipping is CONVEX-only: on a
-/// reflex polygon its centroid-oriented inward normals disagree and
-/// the clip window comes out arbitrary (measured: a seat tool near a
-/// reflex deck's crotch kept 300 mm phantom trim lines spanning far
-/// outside both bodies; interior trims taking the planar-split
-/// fallback fabricated crossings at outline edges). Reflex faces must
-/// route to UV clipping.
-pub(crate) fn face_polygon_is_reflex(
-    brep: &BRep,
-    face: popkern_core::topology::FaceHandle,
-) -> bool {
-    let pts = brep.face_outer_loop_positions(face);
-    if pts.len() < 4 {
-        return false;
-    }
-    // Face normal from Newell's method (robust for any planar
-    // polygon), then check turn-direction consistency.
-    let n = pts.len();
-    let mut nx = 0.0;
-    let mut ny = 0.0;
-    let mut nz = 0.0;
-    for i in 0..n {
-        let p = &pts[i];
-        let q = &pts[(i + 1) % n];
-        nx += (p.y - q.y) * (p.z + q.z);
-        ny += (p.z - q.z) * (p.x + q.x);
-        nz += (p.x - q.x) * (p.y + q.y);
-    }
-    let n_len = (nx * nx + ny * ny + nz * nz).sqrt();
-    if n_len.is_nan() || n_len <= 0.0 {
-        return false;
-    }
-    let mut sign = 0.0_f64;
-    for i in 0..n {
-        let a = &pts[i];
-        let b = &pts[(i + 1) % n];
-        let c = &pts[(i + 2) % n];
-        let e1 = *b - *a;
-        let e2 = *c - *b;
-        let cross = e1.cross(&e2);
-        // The sine of the turn at b, signed by the face normal: scale-
-        // free. The raw product (cross · unnormalised Newell) goes as
-        // size^4 and fell under an absolute 1e-9 for every turn of a
-        // 5 mm glyph outline, so the "4" read convex, Cyrus–Beck
-        // clipped its counter's walls away, and the counter was never
-        // cut (polyhedral dice). Below 1e-9 the turn is collinear.
-        let scale = e1.length() * e2.length() * n_len;
-        if scale.is_nan() || scale <= 0.0 {
-            continue;
-        }
-        let s = (cross.x * nx + cross.y * ny + cross.z * nz) / scale;
-        if s.abs() > 1e-9 {
-            if sign == 0.0 {
-                sign = s.signum();
-            } else if s.signum() != sign {
-                return true;
-            }
-        }
-    }
-    false
-}
-
-/// A trim residue emitted by the clip: owner side (`true` = face A),
-/// the single-face splitting curve, and per-end flags marking which
-/// ends abut a kept sibling's cut bound (PK-472).
-pub(crate) type TrimResidue = (bool, CurveOnSurface, (bool, bool));
-
 #[cfg(test)]
 #[path = "clip_tests.rs"]
 mod tests;
-
-#[cfg(test)]
-#[path = "clip_uv_tests.rs"]
-mod uv_tests;

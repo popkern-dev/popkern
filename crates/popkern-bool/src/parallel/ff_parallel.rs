@@ -23,8 +23,6 @@ use popkern_core::topology::{BRep, FaceHandle};
 use crate::error::{BoolDiagnostics, BoolError, Stage};
 use crate::intersect::{IntersectionRecord, bounded_parameter_range};
 
-#[path = "ff_parallel_anchor.rs"]
-mod ff_parallel_anchor;
 #[path = "ff_parallel_clip.rs"]
 mod ff_parallel_clip;
 #[path = "ff_parallel_contact_curves.rs"]
@@ -33,8 +31,6 @@ mod ff_parallel_contact_curves;
 pub(crate) mod ff_parallel_contacts;
 #[path = "ff_parallel_reach.rs"]
 pub(crate) mod ff_parallel_reach;
-#[path = "ff_parallel_residue.rs"]
-mod ff_parallel_residue;
 #[path = "ff_parallel_trace.rs"]
 mod ff_parallel_trace;
 pub(crate) use ff_parallel_trace::TraceFlags;
@@ -52,10 +48,6 @@ pub(crate) struct FacePairTask {
     /// SSI as march seeds (rescues narrow near-tangent lenses the
     /// interior seeding misses — PK-465).
     pub seeds: Vec<popkern_core::geometry::Point3>,
-    /// The hits among `seeds` of edges bounding two faces (no seam use):
-    /// where a closed record can touch the pair's boundary
-    /// (`ff_parallel_anchor`).
-    pub anchors: Vec<popkern_core::geometry::Point3>,
     /// Each face's box (`compute_face_aabbs`): a curve provably clear
     /// of an analytic face's box is not clipped (PK-1166).
     pub boxes: [popkern_core::geometry::intersection::surface_subdivision::Aabb; 2],
@@ -73,8 +65,8 @@ pub(crate) struct PairFailure {
     pub face_a: FaceHandle,
     /// Face from solid B.
     pub face_b: FaceHandle,
-    /// What the intersection solver answered.
-    pub reason: CoreError,
+    /// What failed.
+    pub error: BoolError,
     /// 3D proxy for where the solver gave up.
     pub location: popkern_core::geometry::Point3,
 }
@@ -85,18 +77,14 @@ impl PairFailure {
     /// candidate order), exactly as the sequential loop reported them.
     pub(crate) fn into_diagnostics(self, records: Vec<IntersectionRecord>) -> BoolDiagnostics {
         BoolDiagnostics {
-            error: Some(BoolError::IntersectionFailed {
-                face_a: self.face_a,
-                face_b: self.face_b,
-                reason: Box::new(self.reason.clone()),
-            }),
+            error: Some(self.error.clone()),
             intersection_curves: records.into_iter().map(|r| r.curve).collect(),
             face_classifications: Vec::new(),
             failed_stage: Some(Stage::Intersection),
             entries: vec![crate::error::DiagnosticEntry {
                 severity: crate::error::Severity::Error,
                 phase: Stage::Intersection,
-                message: format!("Surface intersection failed: {}", self.reason),
+                message: format!("Surface intersection failed: {}", self.error),
                 entities: vec![crate::error::EntityRef::FacePair(self.face_a, self.face_b)],
                 location: Some(self.location),
                 measured_value: None,
@@ -253,23 +241,34 @@ pub(crate) fn process_pairs(
             return Ok(Vec::new());
         };
         let task = &tasks[ti];
-        match &ssi[ui] {
-            Err(reason) => {
-                // §13.1: report a 3D location for the failure. The
-                // midpoint of face_a's bounded UV range is the closest
-                // cheap proxy for "where" the solver gave up.
-                let u_mid = 0.5 * (inp.r1.0.0 + inp.r1.0.1);
-                let v_mid = 0.5 * (inp.r1.1.0 + inp.r1.1.1);
-                Err(PairFailure {
-                    face_a: task.face_a,
-                    face_b: task.face_b,
-                    reason: reason.clone(),
-                    location: inp.surf_a.point_at(u_mid, v_mid),
-                })
+        let failed = |error: BoolError| {
+            // §13.1: report a 3D location for the failure. The
+            // midpoint of face_a's bounded UV range is the closest
+            // cheap proxy for "where" the solver gave up.
+            let u_mid = 0.5 * (inp.r1.0.0 + inp.r1.0.1);
+            let v_mid = 0.5 * (inp.r1.1.0 + inp.r1.1.1);
+            PairFailure {
+                face_a: task.face_a,
+                face_b: task.face_b,
+                error,
+                location: inp.surf_a.point_at(u_mid, v_mid),
             }
-            Ok(result) => Ok(ff_parallel_clip::clip_and_classify(
-                task, inp, result, a, b, tolerance, trace,
-            )),
+        };
+        match &ssi[ui] {
+            Err(reason) => Err(failed(BoolError::IntersectionFailed {
+                face_a: task.face_a,
+                face_b: task.face_b,
+                reason: Box::new(reason.clone()),
+            })),
+            Ok(result) => {
+                ff_parallel_clip::clip_and_classify(task, inp, result, a, b, tolerance, trace)
+                    .map_err(|why| {
+                        failed(BoolError::CurveNotCut {
+                            faces: (task.face_a, task.face_b),
+                            why,
+                        })
+                    })
+            }
         }
     };
     #[cfg(feature = "parallel")]

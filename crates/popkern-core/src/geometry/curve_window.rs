@@ -39,6 +39,16 @@ impl<'a> WindowProjection<'a> {
         }
     }
 
+    /// A distance the window comes no nearer `point` than, from the seed
+    /// samples alone: the nearest one's less the longest step between two,
+    /// which no place between them stands farther from both than.
+    pub fn no_nearer_than(&self, point: &Point3) -> f64 {
+        let steps = self.samples.windows(2);
+        let longest = steps.map(|w| w[0].1.distance_to(&w[1].1));
+        let nearest = self.samples.iter().map(|(_, p)| p.distance_to(point));
+        nearest.fold(f64::INFINITY, f64::min) - longest.fold(0.0, f64::max)
+    }
+
     /// The parameter in the window nearest `point`.
     pub fn closest(&self, point: &Point3) -> f64 {
         let (t0, t1) = self.window;
@@ -81,5 +91,30 @@ impl<'a> WindowProjection<'a> {
             .map(polish)
             .min_by(|a, b| a.0.total_cmp(&b.0))
             .map_or(t0, |(_, t)| t)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::geometry::{CurveGeometry, Vec3};
+
+    #[test]
+    fn a_window_is_no_nearer_than_its_bound() {
+        let ring = CurveGeometry::Circle {
+            center: Point3::new(0.0, 0.0, 0.0),
+            normal: Vec3::new(0.0, 0.0, 1.0),
+            radius: 2.0,
+        };
+        let window = WindowProjection::new(&ring, 0.3, 4.0);
+        for k in 0..50 {
+            let a = 0.13 * f64::from(k);
+            for r in [0.0, 1.9, 2.0, 2.3, 30.0] {
+                let p = Point3::new(r * a.cos(), r * a.sin(), 0.1);
+                let off = ring.point_at(window.closest(&p)).distance_to(&p);
+                let bound = window.no_nearer_than(&p);
+                assert!(bound <= off && off - bound < 0.13, "{bound} for {off}");
+            }
+        }
     }
 }

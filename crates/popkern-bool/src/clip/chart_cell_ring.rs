@@ -46,7 +46,7 @@ pub(super) fn chain_runs(
     };
     let mut ring: Vec<RingRun> = Vec::new();
     let mut prev_end: Option<(f64, f64)> = None;
-    for (he, pcurve) in contour {
+    for (_, pcurve) in contour {
         let (t0, t1) = pcurve.parameter_range();
         // A parameter range against the linear tolerance at the tuned
         // scale, a constant (fixed-resolution.md S2).
@@ -86,7 +86,6 @@ pub(super) fn chain_runs(
         }
         prev_end = run.last().copied();
         ring.push(RingRun {
-            he: *he,
             t0,
             t1,
             sags: super::chart_cell_lens::chord_sags(&run, pcurve, t0, t1),
