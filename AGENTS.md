@@ -326,6 +326,22 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   that is checked and dropped if it fails; a sliver beside a sliver is left
   and said (`SliverLeft`, a skip row in the feature's report). Controls:
   `Mechanism::TinyEdges`, `Mechanism::SliverCures`.
+- **Kinds asked by name, errors as data (PK-1428)** — in popkern-bool and
+  core's intersection code (`geometry/intersection`, `geometry/edge_triple`) a
+  place that tests one kind of surface, curve or answer by hand is on
+  `tools/structural-tests/kind_tests_kept.txt` with its reason, or the
+  structural test fails. One question about a kind has a name on the kind
+  (`SurfaceGeometry::is_plane`, `is_torus`, `as_nurbs`, `is_free_form`,
+  `CurveGeometry::bends`, `is_line`, `angular_span`); anything else is a whole
+  `match`. A `_ => false` hid balls and rings from the blend's test for a
+  stale curve, and a chamfer on a domed pin laid one half of the dome's rim
+  over the other. popkern-bool's errors carry what went wrong as data
+  (`error_faults.rs`, `error_scope.rs`), never as text.
+- **Measures that lost digits (PK-1428)** — a NURBS curve's nearest point is
+  found by its control boxes; an outline is sampled at its knots and where it
+  bends; and a circle seen on a turned plane takes its two radii from half
+  sums and half differences (`decompose_2x2`), never from the root of a
+  difference of squares, which put a rim 1.2e-8 off itself.
 - **Nudging (PK-1428)** — `nudge::boolean_with_nudge`, an opt-in, runs a
   boolean that declined between two named faces again with the smaller of
   them a few resolutions along its normal. Only that face and what hangs off
