@@ -87,11 +87,15 @@ pub(super) fn call(
                 options(pairs)
             )
         }
-        Feature::Imprint { tool } => format!(
-            ".imprint({}{})",
-            tool_var(*tool),
-            options(vec![label_option(label)])
-        ),
+        Feature::Imprint {
+            tool,
+            fit,
+            shortest,
+        } => {
+            let mut pairs = crate::partition_api::imprint_spelling(*fit, *shortest, unit);
+            pairs.push(label_option(label));
+            format!(".imprint({}{})", tool_var(*tool), options(pairs))
+        }
         Feature::KeepPieces { rule } => format!(
             ".keep_pieces({}{})",
             piece_rule(rule, unit),

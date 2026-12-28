@@ -241,9 +241,7 @@ fn a_rim_split_just_before_its_closure_keeps_its_arc() {
 /// is kept as the rim it rides (`clip_boundary_coincident`), its ends
 /// pinned to the junctions and left alone by the endpoint refinement
 /// (negative control: refined, both ends land on one graze root and
-/// the union declines again); union and common serve. (The differences,
-/// a neck within the tolerance, are expected to decline non-manifold
-/// and do not yet.)
+/// the union declines again); union and common serve.
 #[test]
 fn a_cap_curve_riding_a_rim_within_the_tolerance_splits_the_other_wall() {
     use popkern_bool::{BoolOperation, boolean};
@@ -265,5 +263,15 @@ fn a_cap_curve_riding_a_rim_within_the_tolerance_splits_the_other_wall() {
     assert!(
         (sum - operands).abs() <= 1.0e-3 * operands,
         "union and common {sum:e} against the operands {operands:e}"
+    );
+}
+
+/// The same two cylinders half a resolution apart (PK-1315): the
+/// differences are left a neck thinner than the resolution beside the rim,
+/// and decline non-manifold; union and common serve.
+#[test]
+fn a_neck_under_the_resolution_beside_a_rim_is_a_touch() {
+    passes(
+        r#"{"cell":{"a":"Y","b":"Y","config":"V"},"seed":1,"index":10098072,"variant_a":1,"variant_b":2,"b_scale":1.0,"place_b":[[-0.7366026028259968,-0.6404294597810849,-0.21740909032162076,-0.30172781963099127],[0.6761822611377029,-0.703981758838194,-0.21722622527168808,-0.018743178602694588],[-0.013933959690994924,-0.30701757322275636,0.9516018361162084,1.9093310163684194],[0.0,0.0,0.0,1.0]],"scene":[[-0.0006714223883790566,-0.0007205422667380945,-0.00017323630747418978,-0.00013538120177755442],[0.00022382393282986915,0.000025678191560846386,-0.0009742912693700663,0.0026393036792666563],[0.0007064664347836587,-0.0006929354027051105,0.00014403369120443089,0.0012596088773656415],[0.0,0.0,0.0,1.0]],"scale":0.001,"offset":0.5,"rung":{"offset":0.5,"scale":0.001,"steer_a":"Free","steer_b":"Free"},"aligned":true,"shift":0.0,"contact":[-0.0003094035858632285,0.0016029579998604031,0.0024230408772269603],"curve":[],"curve_closed":false,"third":null}"#,
     );
 }

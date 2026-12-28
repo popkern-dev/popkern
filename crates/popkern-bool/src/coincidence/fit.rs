@@ -100,7 +100,7 @@ impl Joined {
 /// # Errors
 ///
 /// [`BoolError::FitTooLarge`], [`BoolError::DegenerateInput`] for a fit that
-/// is no distance, or a face that would not go ([`BoolError::Core`]).
+/// is no distance, or a face that would not go ([`BoolError::CoreError`]).
 pub(crate) fn close_gaps(
     kept: &[&BRep],
     mut body: BRep,
@@ -328,7 +328,7 @@ fn along(curve: &CurveOnEdge) -> f64 {
 }
 
 /// A point of `face` well inside it and the way across it there.
-fn middle(solid: &BRep, face: FaceHandle) -> Option<(Point3, Vec3)> {
+pub(crate) fn middle(solid: &BRep, face: FaceHandle) -> Option<(Point3, Vec3)> {
     let surface = solid.faces.get(face)?.surface.as_ref()?;
     let boundary = solid.face_outer_loop_sample_positions(face, 5);
     let ((u0, u1), (v0, v1)) = popkern_core::geometry::uv_projection::exact_bounded_parameter_range(

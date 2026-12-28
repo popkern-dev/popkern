@@ -29,11 +29,11 @@ impl BoolError {
     /// When `ctx.tolerance` is `Some`, tolerance-adjusting
     /// remediations include a concrete suggested `value` (e.g. the
     /// current `linear` tolerance multiplied by 10) in addition to
-    /// the action and rationale. When `ctx.perturbation_attempted`
+    /// the action and rationale. When `ctx.nudge_attempted`
     /// is `true`, the hint mapping replaces
-    /// `RetryWithPerturbation` with the next-best alternative to
+    /// `RetryWithNudge` with the next-best alternative to
     /// avoid looping — §13.4 "cross-reference with the existing
-    /// perturbation fallback so suggestions don't loop".
+    /// nudging fallback so suggestions don't loop".
     pub fn remediation_hint_with_context(&self, ctx: &RemediationContext) -> Remediation {
         if let Some(gap) = ctx.gap {
             return Remediation::adjust_tolerance(
@@ -54,8 +54,8 @@ impl BoolError {
                  error in one operand is the most common cause.",
             ),
             BoolError::IntersectionFailed { .. } => {
-                if ctx.perturbation_attempted {
-                    // Perturbation already tried and failed — suggest
+                if ctx.nudge_attempted {
+                    // Nudging already tried and failed — suggest
                     // tolerance widening instead, with a concrete value
                     // if the caller provided one.
                     tolerance_bump_hint(
@@ -63,16 +63,16 @@ impl BoolError {
                         "linear",
                         10.0,
                         "Surface intersection solver failed even after \
-                         geometric perturbation. Try increasing `linear` \
+                         nudging one face. Try increasing `linear` \
                          tolerance to widen the solver's convergence \
                          envelope, or heal the input to eliminate \
                          near-tangent face pairs.",
                     )
                 } else {
                     Remediation::new(
-                        RemediationAction::RetryWithPerturbation,
+                        RemediationAction::RetryWithNudge,
                         "Surface intersection solver failed. Try \
-                         `boolean_with_perturbation()` to slightly offset \
+                         `boolean_with_nudge()` to slightly offset \
                          the geometry and retry, or increase `linear` \
                          tolerance to widen the solver's convergence \
                          envelope.",
@@ -90,13 +90,13 @@ impl BoolError {
                  retrying.",
             ),
             BoolError::ClassificationFailed { .. } => {
-                if ctx.perturbation_attempted {
+                if ctx.nudge_attempted {
                     tolerance_bump_hint(
                         ctx,
                         "coincidence",
                         2.0,
                         "Point-in-solid classification failed even after \
-                         perturbation. Try increasing `coincidence` \
+                         nudging. Try increasing `coincidence` \
                          tolerance so the multi-ray sampler treats \
                          near-boundary points deterministically, or heal \
                          the input to eliminate near-tangent face pairs.",
@@ -171,23 +171,23 @@ impl BoolError {
                  shells.",
             ),
             BoolError::InterferenceFailed(_) => {
-                if ctx.perturbation_attempted {
+                if ctx.nudge_attempted {
                     tolerance_bump_hint(
                         ctx,
                         "linear",
                         10.0,
-                        "Interference detection failed after perturbation. \
+                        "Interference detection failed after nudging. \
                          Try increasing `linear` tolerance so the \
                          BVH-backed query treats near-contact pairs as \
                          overlapping.",
                     )
                 } else {
                     Remediation::new(
-                        RemediationAction::RetryWithPerturbation,
+                        RemediationAction::RetryWithNudge,
                         "Interference detection could not determine whether \
                          the bodies overlap. This is usually a near-tangent \
                          or near-coincident configuration. Try \
-                         `boolean_with_perturbation()` or increase `linear` \
+                         `boolean_with_nudge()` or increase `linear` \
                          tolerance.",
                     )
                 }
@@ -239,7 +239,7 @@ impl BoolError {
                  (union groups of them), then run it on the results.",
             ),
             BoolError::RelationUndecided { .. } => Remediation::new(
-                RemediationAction::RetryWithPerturbation,
+                RemediationAction::RetryWithNudge,
                 "The bodies only touch, or cross where no intersection \
                  was found, so it is unknown whether one lies inside the \
                  other. Move one body slightly so they clearly overlap \
@@ -254,14 +254,14 @@ impl BoolError {
             BoolError::HalfCutCurves { .. }
             | BoolError::CurveGaveOut { .. }
             | BoolError::CurveNotCut { .. } => Remediation::new(
-                RemediationAction::RetryWithPerturbation,
+                RemediationAction::RetryWithNudge,
                 "The curve where the bodies meet could not be followed all \
                  the way, which happens where it passes beside a tip or \
                  where the bodies nearly touch. Move one body slightly.",
             ),
             BoolError::UnmatchedSide { .. } | BoolError::VerticesUndecided { .. } => {
                 Remediation::new(
-                    RemediationAction::RetryWithPerturbation,
+                    RemediationAction::RetryWithNudge,
                     "The pieces kept for the result do not match up along an \
                  edge there, which happens where the bodies nearly touch or \
                  nearly share a face. Move one body slightly, or line the \
@@ -275,13 +275,19 @@ impl BoolError {
                  the faces meet.",
             ),
             BoolError::VertexIdentityDefect { .. } => Remediation::new(
-                RemediationAction::RetryWithPerturbation,
+                RemediationAction::RetryWithNudge,
                 "The result holds copies of one point or edge that could \
                  not be joined. Move one body slightly so the operands \
                  meet more clearly there.",
             ),
+            BoolError::NudgeNotReturned { .. } => Remediation::new(
+                RemediationAction::Precheck,
+                "The bodies meet at a place no small move gets past. Move \
+                 one body so the faces clearly cross or clearly clear each \
+                 other there.",
+            ),
             BoolError::UndecidedContact { .. } => Remediation::new(
-                RemediationAction::RetryWithPerturbation,
+                RemediationAction::RetryWithNudge,
                 "Two faces meet at a point within the tolerance where it \
                  cannot be decided whether they touch or cross. Move one \
                  body so the faces clearly cross or clearly clear each \

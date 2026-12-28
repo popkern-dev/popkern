@@ -34,9 +34,6 @@ pub(crate) struct RecordEnds {
     pub start: Point3,
     /// The end's vertex.
     pub end: Point3,
-    /// The larger of the two vertices' tolerances: what decides a
-    /// record whose ends share a node (`consequences::collapse_of`).
-    pub tolerance: f64,
     /// The record's T-junctions: each group holding an interior
     /// incidence on the record, as (record parameter, the group's
     /// anchor), by parameter. The record's edge is split there at
@@ -230,19 +227,25 @@ impl VertexTable {
     }
 
     /// Each record's end vertices: the anchors of the groups its ends
-    /// resolved into.
+    /// resolved into; none cut that bounds nothing (`leave_whole`).
     ///
     /// # Errors
     ///
     /// The resolution's decline, or a record end no candidate stands for.
-    pub(crate) fn record_ends(&self, records: usize) -> Result<Vec<RecordEnds>, ResolutionDecline> {
+    pub(crate) fn record_ends(
+        &self,
+        records: &[IntersectionRecord],
+    ) -> Result<Vec<RecordEnds>, ResolutionDecline> {
         let res = self.resolution.as_ref().map_err(Clone::clone)?;
-        self.ends_in(res, records)
-            .ok_or(ResolutionDecline::EndWithoutVertex)
+        let mut ends = self
+            .ends_in(res, records.len())
+            .ok_or(ResolutionDecline::EndWithoutVertex)?;
+        super::consequences::leave_whole(&self.cands, res, records, &mut ends);
+        Ok(ends)
     }
 
     fn ends_in(&self, res: &Resolution, records: usize) -> Option<Vec<RecordEnds>> {
-        let mut ends: Vec<[Option<(Point3, f64)>; 2]> = vec![[None; 2]; records];
+        let mut ends: Vec<[Option<Point3>; 2]> = vec![[None; 2]; records];
         for (i, c) in self.cands.iter().enumerate() {
             if c.source != SourceKind::RecordEndpoint {
                 continue;
@@ -257,17 +260,15 @@ impl VertexTable {
             };
             let group = &res.groups[res.group_of[i]];
             let anchor = self.cands[group.anchor].position;
-            *ends.get_mut(record)?.get_mut(usize::from(end))? = Some((anchor, group.tolerance));
+            *ends.get_mut(record)?.get_mut(usize::from(end))? = Some(anchor);
         }
         let mut paves = self.record_paves(res, records);
         ends.into_iter()
             .zip(paves.iter_mut())
             .map(|([s, e], paves)| {
-                let ((start, ts), (end, te)) = (s?, e?);
                 Some(RecordEnds {
-                    start,
-                    end,
-                    tolerance: ts.max(te),
+                    start: s?,
+                    end: e?,
                     paves: std::mem::take(paves),
                 })
             })

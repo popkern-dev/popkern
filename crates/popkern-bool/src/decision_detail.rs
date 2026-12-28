@@ -87,10 +87,13 @@ impl DecisionDetail for BoolDecision {
             Self::GeneralDeclined { .. } => "GeneralDeclined",
             Self::CoincidentGlueDeclined { .. } => "CoincidentGlueDeclined",
             Self::IdentityRepair { .. } => "IdentityRepair",
-            Self::PerturbationFallback { .. } => "PerturbationFallback",
-            Self::PerturbationServed { .. } => "PerturbationServed",
+            Self::NudgeFallback { .. } => "NudgeFallback",
+            Self::NudgeServed { .. } => "NudgeServed",
             Self::SheetFlattened { .. } => "SheetFlattened",
             Self::SubTolerance(_) => "SubTolerance",
+            Self::TinyEdgeCollapsed(_) => "TinyEdgeCollapsed",
+            Self::SliverCured(_) => "SliverCured",
+            Self::SliverLeft { .. } => "SliverLeft",
             Self::ChartWalkFallback(_) => "ChartWalkFallback",
             Self::PropagationDecline(_) => "PropagationDecline",
             Self::ComplexShadow(_) => "ComplexShadowEvent",
@@ -113,9 +116,11 @@ impl DecisionDetail for BoolDecision {
             | Self::RaysDisputed { .. }
             | Self::ContactSidesDecided { .. }
             | Self::IdentityRepair { .. }
-            | Self::PerturbationServed { .. }
+            | Self::NudgeServed { .. }
             | Self::SheetFlattened { .. }
             | Self::GapClosed(_)
+            | Self::TinyEdgeCollapsed(_)
+            | Self::SliverCured(_)
             | Self::SubTolerance(_) => Resolved,
             Self::TangentPinchUnmet { .. }
             | Self::ContactCurveUnmarked { .. }
@@ -123,6 +128,7 @@ impl DecisionDetail for BoolDecision {
             | Self::UndecidedContact { .. }
             | Self::CurveGaveOut { .. }
             | Self::GeneralDeclined { .. }
+            | Self::SliverLeft { .. }
             | Self::CoincidentGlueDeclined { .. } => Declined,
             Self::TouchingUnionAnswer { .. } => FellBack {
                 from: "boolean pipeline",
@@ -148,9 +154,9 @@ impl DecisionDetail for BoolDecision {
                 from: "glue at construction's touches",
                 to: "detecting glue",
             },
-            Self::PerturbationFallback { .. } => FellBack {
-                from: "unperturbed boolean",
-                to: "perturbed retries",
+            Self::NudgeFallback { .. } => FellBack {
+                from: "as given",
+                to: "one face nudged",
             },
             Self::ChartWalkFallback(_) => FellBack {
                 from: "chart substrate walk",
@@ -279,17 +285,26 @@ impl DecisionDetail for BoolDecision {
             Self::GeneralDeclined { cause } => format!("GeneralDeclined: {cause}"),
             Self::CoincidentGlueDeclined { error } => format!("CoincidentGlueDeclined {error}"),
             Self::IdentityRepair { repaired } => format!("IdentityRepair {repaired}"),
-            Self::PerturbationFallback {
+            Self::NudgeFallback {
                 operation,
                 declined,
-            } => format!("PerturbationFallback {operation:?} {declined}"),
-            Self::PerturbationServed { operation, offset } => {
-                format!("PerturbationServed {operation:?} offset {offset:?}")
-            }
+            } => format!("NudgeFallback {operation:?} {declined}"),
+            Self::NudgeServed {
+                operation,
+                operand,
+                face,
+                step,
+            } => format!("NudgeServed {operation:?} operand {operand} {face:?} by {step:.1e}"),
             Self::SheetFlattened { deviation } => {
                 format!("SheetFlattened off_plane {deviation:.3e}")
             }
             Self::SubTolerance(feature) => format!("SubTolerance {feature}"),
+            Self::SliverCured(sliver) => format!("SliverCured {sliver}"),
+            Self::SliverLeft { sliver, why } => format!("SliverLeft {sliver}: {why}"),
+            Self::TinyEdgeCollapsed(edge) => format!(
+                "TinyEdgeCollapsed {:?} extent {:.3e} at {:?}",
+                edge.reason, edge.extent, edge.at
+            ),
             Self::ChartWalkFallback(e) => format!(
                 "ChartWalkFallback {} {:?} {}",
                 if e.operand_a { "A" } else { "B" },

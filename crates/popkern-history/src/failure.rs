@@ -155,6 +155,7 @@ impl FeatureFailure {
             BoolError::NoIntersection => ("NoIntersection", None),
             BoolError::IntersectionFailed { .. } => ("IntersectionFailed", None),
             BoolError::CurveNotCut { .. } => ("CurveNotCut", None),
+            BoolError::NudgeNotReturned { .. } => ("NudgeNotReturned", None),
             BoolError::VerticesUndecided { .. } => ("VerticesUndecided", None),
             BoolError::SplitFailed { .. } => ("SplitFailed", None),
             BoolError::ClassificationFailed { .. } => ("ClassificationFailed", None),

@@ -1,8 +1,8 @@
-//! Record insertion: shared edges, node reuse and the point-contact
-//! and consequence rules for records whose ends share a node.
+//! Record insertion: shared edges, node reuse and paves.
 
 use super::*;
 use crate::merge::graph::Operand;
+use crate::tolerance_zone::table::RecordEnds;
 use popkern_core::{
     geometry::{NurbsCurve, Point3, curve_on_surface::CurveOnSurface},
     topology::FaceHandle,
@@ -38,6 +38,17 @@ fn make_record(
     }
 }
 
+/// The record's ends as the table gives ones nothing else is near.
+fn ends_of(record: &IntersectionRecord) -> RecordEnds {
+    let curve = &record.curve.curve_3d;
+    let (t0, t1) = curve.parameter_range();
+    RecordEnds {
+        start: curve.point_at(t0),
+        end: curve.point_at(t1),
+        paves: Vec::new(),
+    }
+}
+
 #[test]
 fn insert_shared_edge_between_two_faces() {
     let mut graph = IntersectionGraph::new();
@@ -58,7 +69,8 @@ fn insert_shared_edge_between_two_faces() {
         face_b,
     );
 
-    insert_intersection_curves(&mut graph, &[record], 1e-6);
+    let ends = [ends_of(&record)];
+    insert_intersection_curves_at(&mut graph, &[record], 1e-6, &ends);
 
     // Should still have 2 nodes (reused existing ones).
     assert_eq!(graph.nodes.len(), 2);
@@ -99,59 +111,12 @@ fn insert_creates_nodes_when_not_found() {
         face_b,
     );
 
-    insert_intersection_curves(&mut graph, &[record], 1e-6);
+    let ends = [ends_of(&record)];
+    insert_intersection_curves_at(&mut graph, &[record], 1e-6, &ends);
 
     // Nodes should be created.
     assert_eq!(graph.nodes.len(), 2);
     assert_eq!(graph.half_edges.len(), 2);
-}
-
-/// A record whose ends share a node: the point-contact gate keeps a
-/// spur longer than 500 tolerances and drops a loop inside them;
-/// with the table deciding vertices, its consequence rule drops the
-/// spur (it bounds nothing) and keeps the loop.
-#[test]
-fn the_table_keeps_loops_and_drops_spurs_whatever_their_size() {
-    let p = |x: f64, y: f64| Point3::new(x, y, 0.0);
-    let cubic = |pts: [Point3; 4]| {
-        let mut r = make_record(pts[0], pts[3], FaceHandle::default(), FaceHandle::default());
-        r.curve.curve_3d = NurbsCurve {
-            degree: 3,
-            knots: vec![0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0],
-            control_points: pts.to_vec(),
-            weights: vec![1.0; 4],
-        };
-        r
-    };
-    let records = [
-        cubic([p(50.0, 0.0), p(50.002, 0.0), p(50.002, 0.0), p(50.0, 0.0)]),
-        cubic([
-            p(60.0, 0.0),
-            p(60.0002, 2e-4),
-            p(60.0002, -2e-4),
-            p(60.0, 0.0),
-        ]),
-    ];
-    let kept_at = |ends: Option<&[crate::tolerance_zone::table::RecordEnds]>| {
-        let mut graph = IntersectionGraph::new();
-        graph.add_node(p(0.0, 0.0), NodeSource::Intersection);
-        graph.add_node(p(100.0, 0.0), NodeSource::Intersection);
-        insert_intersection_curves_at(&mut graph, &records, 1e-6, ends);
-        let xs: Vec<f64> = graph
-            .half_edges
-            .iter()
-            .map(|h| graph.nodes[h.origin].position.x)
-            .collect();
-        xs
-    };
-    assert_eq!(kept_at(None), vec![50.0, 50.0]);
-    let ends = [p(50.0, 0.0), p(60.0, 0.0)].map(|at| crate::tolerance_zone::table::RecordEnds {
-        start: at,
-        end: at,
-        tolerance: 1e-6,
-        paves: Vec::new(),
-    });
-    assert_eq!(kept_at(Some(&ends)), vec![60.0, 60.0]);
 }
 
 #[test]
@@ -190,21 +155,19 @@ fn a_record_arrives_split_at_the_tables_paves() {
         make_record(p(1.0, 0.0), p(1.0, 3.0), fa, fb),
     ];
     let ends = [
-        crate::tolerance_zone::table::RecordEnds {
+        RecordEnds {
             start: p(0.0, 0.0),
             end: p(4.0, 0.0),
-            tolerance: 1e-6,
             paves: vec![(0.25, p(1.0, 0.0))],
         },
-        crate::tolerance_zone::table::RecordEnds {
+        RecordEnds {
             start: p(1.0, 0.0),
             end: p(1.0, 3.0),
-            tolerance: 1e-6,
             paves: Vec::new(),
         },
     ];
     let mut graph = IntersectionGraph::new();
-    insert_intersection_curves_at(&mut graph, &records, 1e-6, Some(&ends));
+    insert_intersection_curves_at(&mut graph, &records, 1e-6, &ends);
     assert_eq!(graph.nodes.len(), 4, "the junction is one node");
     assert_eq!(graph.half_edges.len(), 6, "the first record is two pieces");
     let junction = graph.find_node(&p(1.0, 0.0), 1e-6).expect("junction node");

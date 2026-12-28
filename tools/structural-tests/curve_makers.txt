@@ -10,7 +10,6 @@
 #   given    no intersection made it: the reason is required.
 popkern-bool/src/chains/trimmed.rs piece piece 1
 popkern-bool/src/chains/turns.rs cut piece 1
-popkern-bool/src/clip.rs edge_triple_to_curve_on_surface exact 1
 popkern-bool/src/intersect_edge_in_face.rs edge_record shared 1
 popkern-core/src/geometry/edge_triple/analytic_helpers.rs rebuild_consistent_cos kept 1
 popkern-core/src/geometry/intersection/circle_of_revolution.rs circle_curve_on exact 1

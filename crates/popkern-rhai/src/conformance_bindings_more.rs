@@ -181,7 +181,13 @@ pub(crate) const MORE_BINDINGS: &[Binding] = &[
         &["label"],
         &[],
     ),
-    b("imprint", "imprint", &["tool_body"], &["label"], &[]),
+    b(
+        "imprint",
+        "imprint",
+        &["tool_body"],
+        &["fit", "shortest", "label"],
+        &[],
+    ),
     b(
         "fillet",
         "fillet",

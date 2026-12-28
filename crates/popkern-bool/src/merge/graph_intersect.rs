@@ -14,33 +14,16 @@ use popkern_core::geometry::{
 use super::graph::{EdgeSource, FaceRef, IntersectionGraph, NodeSource, Operand};
 use crate::intersect::IntersectionRecord;
 
-/// Insert intersection curves as shared edges in the graph.
-///
-/// For each [`IntersectionRecord`], looks up start/end nodes of the
-/// intersection curve (they should already exist from edge splitting in
-/// earlier phases), and creates shared half-edge pairs.
-pub(crate) fn insert_intersection_curves(
-    graph: &mut IntersectionGraph,
-    records: &[IntersectionRecord],
-    tolerance: f64,
-) {
-    insert_intersection_curves_at(graph, records, tolerance, None);
-}
-
-/// [`insert_intersection_curves`] with each record's end vertices
-/// decided by the candidate-vertex table (`tolerance_zone`): `ends[i]`
-/// holds record `i`'s start and end vertex positions, the anchors of
-/// the groups its ends resolved into. The node there (within
-/// `tolerance`) is used, or minted at the anchor; the wide adoption
-/// search is not consulted, and a record whose ends share a node is
-/// kept only when the table's consequence rule calls it a loop.
-/// `None` keeps the snap-then-adopt identity and the point-contact
-/// gate.
+/// Insert intersection curves as shared edges in the graph, each end at the
+/// vertex the vertex table resolved it into: `ends[i]` holds record `i`'s,
+/// the anchors of their groups. The node standing there is used, or minted.
+/// A record whose ends share a vertex goes in like any other;
+/// `merge::tiny_edges` says which of those bound nothing.
 pub(crate) fn insert_intersection_curves_at(
     graph: &mut IntersectionGraph,
     records: &[IntersectionRecord],
     tolerance: f64,
-    ends: Option<&[crate::tolerance_zone::table::RecordEnds]>,
+    ends: &[crate::tolerance_zone::table::RecordEnds],
 ) {
     insert_pair_curves(graph, records, tolerance, ends, [Operand::A, Operand::B]);
 }
@@ -52,129 +35,26 @@ pub(crate) fn insert_pair_curves(
     graph: &mut IntersectionGraph,
     records: &[IntersectionRecord],
     tolerance: f64,
-    ends: Option<&[crate::tolerance_zone::table::RecordEnds]>,
+    ends: &[crate::tolerance_zone::table::RecordEnds],
     operands: [Operand; 2],
 ) {
-    // Model scale for the point-contact guard (matches the
-    // post-assembly point-loop retirement's gate — tolerance*500
-    // capped by a fraction of the model diagonal, so coarse-tolerance
-    // fixtures cannot swallow real rims).
-    let point_gate = {
-        let (mut lo, mut hi) = ([f64::MAX; 3], [f64::MIN; 3]);
-        for n in &graph.nodes {
-            let p = n.position;
-            for (i, c) in [p.x, p.y, p.z].into_iter().enumerate() {
-                lo[i] = lo[i].min(c);
-                hi[i] = hi[i].max(c);
-            }
-        }
-        let diag =
-            ((hi[0] - lo[0]).powi(2) + (hi[1] - lo[1]).powi(2) + (hi[2] - lo[2]).powi(2)).sqrt();
-        if diag.is_finite() && diag > 0.0 {
-            (tolerance * 500.0).min(diag * 1.0e-4)
-        } else {
-            tolerance * 20.0
-        }
-    };
+    debug_assert_eq!(records.len(), ends.len(), "every record has its ends");
     let mut paved: Vec<(usize, &[(f64, popkern_core::geometry::Point3)])> = Vec::new();
-    for (ri, record) in records.iter().enumerate() {
+    for (record, placed) in records.iter().zip(ends) {
         let curve_3d = &record.curve.curve_3d;
         let (t_start, t_end) = curve_3d.parameter_range();
 
         let start_pt = curve_3d.point_at(t_start);
         let end_pt = curve_3d.point_at(t_end);
 
-        // Find or create the endpoint nodes. Record ENDPOINTS get a
-        // second, wider search against existing nodes before a new
-        // node is minted: junction identification tolerates more
-        // slack than geometry does. A plane×cylinder ellipse's far
-        // endpoint measured 9e-6 off the true ring corner (its
-        // start was exact) while the corner already existed as an
-        // exact edge-face hit node — the 2e-6 snap missed it, the
-        // ring corner split into two nodes, and the fragment walk
-        // dead-ended on the disconnected ring (the arc-front wedge
-        // leaked 94 open edges). The wide search only ADOPTS
-        // existing nodes; node positions never move.
-        // A table-placed end is its vertex's anchor, where every node
-        // of that vertex sits: it takes that node exactly.
-        let wide = tolerance * 20.0;
-        let mut node_at = |p: popkern_core::geometry::Point3, table: bool| -> usize {
-            let found = if table {
-                graph.find_node_exact(&p)
-            } else {
-                graph
-                    .find_node(&p, tolerance)
-                    .or_else(|| graph.find_node(&p, wide))
-            };
-            match found {
-                Some(idx) => {
-                    if !table {
-                        let d = graph.nodes[idx].position.distance_to(&p);
-                        crate::complex_shadow::subsumed_pass_fired(
-                            "snap_record_end",
-                            usize::from(d > 0.0),
-                            d,
-                        );
-                    }
-                    idx
-                }
-                None => graph.add_node(p, NodeSource::Intersection),
-            }
+        // An end is its vertex's anchor, where every node of that vertex
+        // sits.
+        let mut node_at = |p: popkern_core::geometry::Point3| -> usize {
+            graph
+                .find_node_exact(&p)
+                .unwrap_or_else(|| graph.add_node(p, NodeSource::Intersection))
         };
-        let placed = ends.and_then(|e| e.get(ri));
-        let (start_node, end_node) = match placed {
-            Some(at) => (node_at(at.start, true), node_at(at.end, true)),
-            None => (node_at(start_pt, false), node_at(end_pt, false)),
-        };
-
-        // POINT-CONTACT GUARD (PK-465): a record piece whose
-        // endpoints merged into ONE node and whose whole 3D extent
-        // stays at junction scale carries no boundary information —
-        // it is a zero-length loop at a junction. Registered anyway,
-        // its pair sits in the wedge fan as a zero-angle out-and-back
-        // and the rotational walk U-TURNS through it, fusing the two
-        // regions that meet at the junction (measured: a [0.95,0.95]
-        // clip sliver at the angled tap's mouth-crossing junction
-        // fused the coil flank's bore-void strip with its in-material
-        // region — one merged fragment, one verdict, and the served
-        // body kept the void strip as a ghost weave). The
-        // post-assembly point-loop retirement already removes the
-        // survivors; refusing them here keeps the walk sound.
-        // With the table deciding vertices, its consequence rule
-        // decides instead, by the vertex's own tolerance: a micro edge
-        // or an out-and-back spur bounds nothing, a loop is kept.
-        if start_node == end_node
-            && let Some(at) = placed
-        {
-            let anchor = graph.nodes[start_node].position;
-            let kind = crate::tolerance_zone::consequences::collapse_of(
-                curve_3d,
-                anchor,
-                at.tolerance.max(tolerance),
-            );
-            if kind != crate::tolerance_zone::consequences::Collapse::Loop {
-                if popkern_core::trace::trace_enabled("record-insert") {
-                    eprintln!("  [record-insert] SKIP {kind:?} at n{start_node}");
-                }
-                continue;
-            }
-        } else if start_node == end_node {
-            let anchor = graph.nodes[start_node].position;
-            let extent = (0..=6)
-                .map(|k| {
-                    let t = t_start + (t_end - t_start) * k as f64 / 6.0;
-                    curve_3d.point_at(t).distance_to(&anchor)
-                })
-                .fold(0.0_f64, f64::max);
-            if extent <= point_gate {
-                if popkern_core::trace::trace_enabled("record-insert") {
-                    eprintln!(
-                        "  [record-insert] SKIP point-contact piece at n{start_node} (extent {extent:.3e})"
-                    );
-                }
-                continue;
-            }
-        }
+        let (start_node, end_node) = (node_at(placed.start), node_at(placed.end));
 
         // Build the CurveOnEdge from the 3D intersection curve,
         // HEALING the curve ends onto the adopted nodes: when the
@@ -262,10 +142,8 @@ pub(crate) fn insert_pair_curves(
             pcurve_a,
             pcurve_b,
         );
-        if let Some(at) = placed
-            && !at.paves.is_empty()
-        {
-            paved.push((fwd, &at.paves));
+        if !placed.paves.is_empty() {
+            paved.push((fwd, &placed.paves));
         }
 
         let face_a_ref = FaceRef {

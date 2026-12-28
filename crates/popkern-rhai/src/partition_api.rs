@@ -20,6 +20,8 @@ use crate::error::{IntoScriptResult, argument_error};
 
 /// The options every boolean takes.
 pub(crate) const BOOLEAN_OPTIONS: &[&str] = &["non_manifold", "fit", "label"];
+/// The options an imprint takes.
+const IMPRINT_OPTIONS: &[&str] = &["fit", "shortest", "label"];
 const LABEL_ONLY: &[&str] = &["label"];
 
 /// The tool bodies of a `[t1, t2, ..]` array.
@@ -61,10 +63,14 @@ pub(crate) fn boolean_options(options: &Options) -> Result<BoolOptions, Box<Eval
         non_manifold: options
             .with("non_manifold", non_manifold)?
             .unwrap_or_default(),
-        fit: options
-            .with("fit", args::float)?
-            .map_or(Fit::Resolution, Fit::Within),
+        fit: fit(options)?,
     })
+}
+
+/// A looser `fit`, a distance in the document's unit.
+fn fit(options: &Options) -> Result<Fit, Box<EvalAltResult>> {
+    let given = options.with("fit", args::float)?;
+    Ok(given.map_or(Fit::Resolution, Fit::Within))
 }
 
 /// The options a boolean was asked for with, spelled for its call: those
@@ -76,14 +82,33 @@ pub(crate) fn boolean_spelling(
 ) -> Vec<(&'static str, String)> {
     let policy = non_manifold_spelling(non_manifold)
         .map(|s| ("non_manifold", crate::emit_spelling::quoted(s)));
-    let fit = match fit {
+    policy.into_iter().chain(fit_spelling(fit, unit)).collect()
+}
+
+/// A looser fit spelled for its call.
+fn fit_spelling(fit: Fit, unit: popkern_history::unit::Unit) -> Option<(&'static str, String)> {
+    match fit {
         Fit::Resolution => None,
-        Fit::Within(d) => {
-            let d = crate::emit_spelling::display_value(unit, d);
-            Some(("fit", crate::emit_spelling::float(d)))
-        }
-    };
-    policy.into_iter().chain(fit).collect()
+        Fit::Within(d) => Some(("fit", length_spelling(d, unit))),
+    }
+}
+
+/// The distances an imprint was asked for with: those that are not the
+/// default.
+pub(crate) fn imprint_spelling(
+    fit: Fit,
+    shortest: Option<f64>,
+    unit: popkern_history::unit::Unit,
+) -> Vec<(&'static str, String)> {
+    let shortest = shortest.map(|d| ("shortest", length_spelling(d, unit)));
+    fit_spelling(fit, unit)
+        .into_iter()
+        .chain(shortest)
+        .collect()
+}
+
+fn length_spelling(d: f64, unit: popkern_history::unit::Unit) -> String {
+    crate::emit_spelling::float(crate::emit_spelling::display_value(unit, d))
 }
 
 /// The script spelling of a non-default policy (`None` for the
@@ -180,8 +205,13 @@ impl ScriptBody {
         tool: ScriptBody,
         options: &Dynamic,
     ) -> Result<ScriptBody, Box<EvalAltResult>> {
-        let options = Options::parse("imprint", options, LABEL_ONLY)?;
-        self.partition(PartitionOp::Imprint { tool: tool.body }, &options)
+        let options = Options::parse("imprint", options, IMPRINT_OPTIONS)?;
+        let op = PartitionOp::Imprint {
+            tool: tool.body,
+            fit: fit(&options)?,
+            shortest: options.with("shortest", args::float)?,
+        };
+        self.partition(op, &options)
     }
 }
 

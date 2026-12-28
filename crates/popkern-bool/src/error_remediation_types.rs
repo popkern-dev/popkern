@@ -36,17 +36,17 @@ impl From<popkern_core::error::CoreError> for RemediatedError {
 /// Context a caller can provide to [`BoolError::remediation_hint_with_context`]
 /// so the hint can reference specific tolerance values and avoid
 /// looping suggestions (§13.4 acceptance criterion — "cross-reference
-/// with the existing perturbation fallback so suggestions don't loop").
+/// with the existing nudging fallback so suggestions don't loop").
 #[derive(Debug, Clone, Copy, Default)]
 pub struct RemediationContext<'a> {
     /// The tolerance that produced the failure. When set, tolerance-
     /// adjusting remediations include a specific suggested `value`
     /// computed from the current setting (e.g. `linear * 10`).
     pub tolerance: Option<&'a popkern_core::tolerance::Tolerance>,
-    /// True when perturbation has already been attempted for this
+    /// True when nudging has already been attempted for this
     /// operation and returned another error. Suppresses
-    /// `RetryWithPerturbation` suggestions so callers don't loop.
-    pub perturbation_attempted: bool,
+    /// `RetryWithNudge` suggestions so callers don't loop.
+    pub nudge_attempted: bool,
     /// The widest gap between faces of the operands that nearly touch
     /// ([`crate::gap_to_close`]), when there is one: the hint is then to
     /// close it.
@@ -67,8 +67,8 @@ pub enum RemediationAction {
     LooserFit,
     /// Simplify the input geometry.
     SimplifyGeometry,
-    /// Retry with geometric perturbation.
-    RetryWithPerturbation,
+    /// Retry with one face nudged.
+    RetryWithNudge,
     /// The requested operation is not applicable (e.g. attempting a
     /// boolean on disjoint bodies with no intersection). No action
     /// is needed — the caller should recognise the no-op.

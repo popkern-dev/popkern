@@ -12,10 +12,10 @@ use crate::{boolean_ref, operation, validate};
 /// Perform a boolean and, on failure, return the error together with
 /// a context-aware [`crate::error::Remediation`] hint (§13.4).
 ///
-/// This wraps the boolean pipeline. No perturbation retry runs (plan
+/// This wraps the boolean pipeline. No nudged retry runs (plan
 /// Stage 7d retired it), so the hint carries
-/// `perturbation_attempted: false` and may recommend
-/// [`crate::perturbation::boolean_with_perturbation`] as an explicit
+/// `nudge_attempted: false` and may recommend
+/// [`crate::nudge::boolean_with_nudge`] as an explicit
 /// next step, or the next-best action (typically a tolerance bump).
 ///
 /// The hint also includes a concrete suggested tolerance `value`
@@ -32,9 +32,9 @@ pub fn boolean_with_remediation(
 ) -> Result<(BRep, BoolDiagnostics), crate::error::RemediatedError> {
     popkern_core::kept_report!({
         let tol = popkern_core::tolerance::Tolerance::default();
-        // The straight-through pipeline: no perturbation retry (plan
-        // Stage 7d), so the hint may recommend `boolean_with_perturbation`.
-        let perturbation_attempted = false;
+        // The straight-through pipeline: no nudged retry (plan
+        // Stage 7d), so the hint may recommend `boolean_with_nudge`.
+        let nudge_attempted = false;
         let result = operation::execute_boolean(op, a, b, &tol);
 
         match result {
@@ -42,7 +42,7 @@ pub fn boolean_with_remediation(
             Err(err) => {
                 let ctx = crate::error::RemediationContext {
                     tolerance: Some(&tol),
-                    perturbation_attempted,
+                    nudge_attempted,
                     gap: crate::gap_to_close(&err, &[a, b]).map(|near| near.gap),
                 };
                 let hint = err.remediation_hint_with_context(&ctx);

@@ -64,10 +64,10 @@ rungs: GlueRung crates/popkern-bool/src/general.rs
 names: glue at the found touches; glue where a search finds touches
 tests: crates/popkern-bool/tests/ladder_climbs.rs
 
-[perturbation]
-rungs: PerturbationRung crates/popkern-bool/src/perturbation.rs
-names: unperturbed boolean; perturbed retry
-tests: crates/popkern-bool/tests/ladder_climbs.rs
+[nudge]
+rungs: NudgeRung crates/popkern-bool/src/nudge.rs
+names: as given; one face nudged
+tests: crates/popkern-bool/src/nudge_tests.rs
 
 [face walk]
 rungs: FaceWalkRung crates/popkern-bool/src/merge/walk/face_loops.rs

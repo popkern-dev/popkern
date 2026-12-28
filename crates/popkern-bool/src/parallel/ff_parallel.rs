@@ -89,11 +89,11 @@ impl PairFailure {
                 location: Some(self.location),
                 measured_value: None,
                 remediation: Some(crate::error::Remediation {
-                    action: crate::error::RemediationAction::RetryWithPerturbation,
+                    action: crate::error::RemediationAction::RetryWithNudge,
                     parameter: None,
                     value: None,
                     rationale: "Surface intersection solver failed. \
-                        Try boolean_with_perturbation() to slightly \
+                        Try boolean_with_nudge() to slightly \
                         offset the geometry and retry."
                         .into(),
                 }),

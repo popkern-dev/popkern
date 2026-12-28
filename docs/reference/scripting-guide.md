@@ -855,7 +855,7 @@ END:   blind(d) through_all() up_to_surface([body,] F) offset_from_surface([body
 AXIS:  axis_at([ox,oy,oz], [dx,dy,dz])   axis(E)
 body.extrude(END, #{label, mode})        body.revolve(AXIS, END, #{label, mode})
 body.union(tool) subtract(tool) intersect(tool)      tool = m.tool(|m| …)
-body.split([t, …], KEEP)   body.nary_boolean([t, …], EXPR, #{label, non_manifold, fit})   body.symmetric_difference(t)   body.imprint(t)
+body.split([t, …], KEEP)   body.nary_boolean([t, …], EXPR, #{label, non_manifold, fit})   body.symmetric_difference(t)   body.imprint(t, #{label, fit, shortest})
 body.keep_pieces(KEEP)     piece = body.separate_pieces(KEEP)   (geometric KEEP only: all_pieces, containing, largest)
 m.imprint_class("label/Category/i")   "inside" | "outside" | "on_aligned" | "on_opposed" | "unclassified" | () — the latest imprint's verdict
 KEEP: all_pieces() inside_tools(EXPR) containing([x,y,z]) largest(n)

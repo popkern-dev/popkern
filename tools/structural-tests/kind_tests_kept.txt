@@ -4,7 +4,6 @@
 # and in the end nothing in popkern-bool or core's intersection code is
 # left out (docs/architecture/booleans-and-intersection-curves.md).
 crates/popkern-bool/src/intersect_edge_in_face.rs 1 A curve whose control polygon does not bound it is boxed by its samples, whatever its kind.
-crates/popkern-bool/src/ops/imprint.rs 2 The partition takes two solids; any other body goes to the next rung, which refuses what it cannot take.
 crates/popkern-core/src/geometry/edge_triple/analytic.rs 1 Two planes were answered before this and are not marched again.
 crates/popkern-core/src/geometry/intersection/circle_of_revolution.rs 1 A plane's chart is straight and reads the curve point by point; every other chart takes the fitted reading.
 crates/popkern-core/src/geometry/intersection/cylinder_cone.rs 1 One pair's own arm: `None` hands any other pair to the next, until the table of pairs calls each arm for its pair alone.

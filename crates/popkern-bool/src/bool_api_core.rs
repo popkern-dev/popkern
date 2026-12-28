@@ -102,8 +102,8 @@ pub(crate) fn boolean_under(
         }
     }
 
-    // No perturbation retry: plan Stage 7d retired it after it fired on
-    // no boolean over three whole-suite runs (`boolean_with_perturbation`
+    // No nudged retry: plan Stage 7d retired it after it fired on
+    // no boolean over three whole-suite runs (`boolean_with_nudge`
     // remains an explicit opt-in).
     let (mut result, touches) = operation::execute_boolean_with_touches(
         op,

@@ -16,9 +16,8 @@ use serde::{Deserialize, Serialize};
 /// per BRep operation, serialisable so the tree saves and replays whole.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum Feature {
-    /// A 2D sketch placed on a plane (or face): a constraint sketch
-    /// (JSON, re-solved on replay) or an analytic profile (compiled
-    /// exactly on replay) — see [`SketchPayload`].
+    /// A 2D sketch placed on a plane (or face): constraints re-solved on
+    /// replay, or an analytic profile compiled then ([`SketchPayload`]).
     Sketch {
         /// Description of the plane on which the sketch lives.
         plane: SketchPlaneDesc,
@@ -34,9 +33,8 @@ pub enum Feature {
         /// What produced it.
         origin: SnapshotOrigin,
     },
-    /// Replace the body (the design space) with the stiffest design at
-    /// a volume fraction under the recipe's supports and loads (PK-956), a
-    /// planar-faced body; its kept faces are modified from the space's.
+    /// Replace the body (the design space) with the stiffest planar-faced
+    /// design of a volume fraction under the recipe's loads (PK-956).
     Generative {
         /// The recipe.
         spec: Box<crate::feature_generative::GenerativeDesc>,
@@ -137,6 +135,12 @@ pub enum Feature {
     Imprint {
         /// The imprinting body.
         tool: BodyId,
+        /// How near, in metres, a face of the tool must come to be drawn.
+        #[serde(default, skip_serializing_if = "Fit::is_resolution")]
+        fit: Fit,
+        /// An outline shorter than this is not drawn (the resolution if absent).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        shortest: Option<f64>,
     },
     /// The pieces (solids) of the current body `rule` selects; the
     /// other pieces are removed.
@@ -424,8 +428,7 @@ pub enum Feature {
         primary: crate::pattern::PatternDirection,
         /// Optional secondary direction axis for a 2-D grid pattern.
         secondary: Option<crate::pattern::PatternDirection>,
-        /// When `true`, replicate geometry directly instead of replaying
-        /// parametric history.
+        /// Copies the geometry instead of replaying the features.
         #[serde(default)]
         geometry_pattern: bool,
         /// Per-instance overrides (suppression and parameter values).
@@ -442,8 +445,7 @@ pub enum Feature {
         count: ParameterId,
         /// Total angular span of the pattern in radians.
         total_angle: ParameterId,
-        /// When `true`, replicate geometry directly instead of replaying
-        /// parametric history.
+        /// Copies the geometry instead of replaying the features.
         #[serde(default)]
         geometry_pattern: bool,
         /// Per-instance overrides (suppression and parameter values).
@@ -458,15 +460,13 @@ pub enum Feature {
         curve: EntityName,
         /// Number of instances (including the seed).
         count: ParameterId,
-        /// When `true`, instances are spaced equally along the curve arc
-        /// length.
+        /// Spaces the instances equally by arc length.
         #[serde(default = "default_true")]
         equal_spacing: bool,
         /// When `true`, each instance is oriented tangent to the curve.
         #[serde(default)]
         align_to_curve: bool,
-        /// When `true`, replicate geometry directly instead of replaying
-        /// parametric history.
+        /// Copies the geometry instead of replaying the features.
         #[serde(default)]
         geometry_pattern: bool,
         /// Per-instance overrides (suppression and parameter values).
@@ -494,7 +494,7 @@ pub use crate::feature_shell_kinds::{
 };
 pub use popkern_bool::{BoolOptions, FaceClass, Fit, NonManifoldPolicy, SetExpr};
 
-/// `true`: the `#[serde(default = "default_true")]` of fields defaulting on.
+/// The default of fields that are on unless turned off.
 fn default_true() -> bool {
     true
 }

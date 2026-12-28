@@ -62,7 +62,7 @@ pub(super) fn insert_with_table(
     }
     let ends = over
         .table
-        .record_ends(over.records.len())
+        .record_ends(&over.records)
         .map_err(|why| format!("vertex table declined: {why}"))?;
     let anchors = over.vertex_anchors(bodies.len());
     for (k, body) in bodies.iter().enumerate() {
@@ -88,22 +88,19 @@ pub(super) fn insert_with_table(
             graph,
             &records[p],
             snap,
-            Some(over.pair_slice(p, &ends)),
+            over.pair_slice(p, &ends),
             [Operand::from_index(i), Operand::from_index(j)],
         );
     }
-    crate::cellular::vertex_reach::record_node_zones(
-        graph,
-        bodies,
-        &over.table.vertex_reaches(&over.records),
-        snap,
-    );
+    let reaches = over.table.vertex_reaches(&over.records);
+    crate::cellular::vertex_reach::record_node_zones(graph, bodies, &reaches, snap);
     crate::merge::graph_paves::split_operand_edges_at_paves(
         graph,
         &over.table.operand_edge_paves(),
         snap,
         breps,
     );
+    crate::merge::tiny_edges::collapse_tiny_edges(graph, &reaches, snap);
     Ok(())
 }
 

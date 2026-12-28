@@ -477,7 +477,7 @@ fn consumes(feature: &Feature, body: popkern_history::node::BodyId) -> bool {
     match feature {
         Feature::Boolean { tool_body, .. } => *tool_body == body,
         Feature::Split { tools, .. } | Feature::NaryBoolean { tools, .. } => tools.contains(&body),
-        Feature::Imprint { tool } => *tool == body,
+        Feature::Imprint { tool, .. } => *tool == body,
         _ => false,
     }
 }

@@ -312,6 +312,26 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   residues. Splitting a body along its own curves (self trims, imprints)
   cuts them by the same readings and imprints each piece with
   `BRep::imprint_curve` (`split.rs`).
+- **Tiny edges and slivers (PK-1428)** — an edge whose two ends are one
+  vertex by the vertex table, and that stays within that vertex's reach, or
+  runs out and back along itself, is taken out in one step after the curves
+  are cut and before faces are walked (`merge/tiny_edges.rs`,
+  `TinyEdgeCollapsed` with its length and why); the reach is the table's,
+  never the zone of a touch. An edge between two vertices stays, however
+  short. A finished body's slivers are measured, not guessed from corners
+  (`slivers/measure.rs`): a face's width is the farthest a point of one side
+  stands from the other, the limit the resolution and no more than a tenth of
+  what the least neighbour stands out. Each kind (`SliverKind`: long edge,
+  short edge, ring, thin) has one cure (`slivers/cure.rs`), tried on a copy
+  that is checked and dropped if it fails; a sliver beside a sliver is left
+  and said (`SliverLeft`, a skip row in the feature's report). Controls:
+  `Mechanism::TinyEdges`, `Mechanism::SliverCures`.
+- **Nudging (PK-1428)** — `nudge::boolean_with_nudge`, an opt-in, runs a
+  boolean that declined between two named faces again with the smaller of
+  them a few resolutions along its normal. Only that face and what hangs off
+  it moves (`BRep::bring_faces_onto`); its pieces in the result are brought
+  back onto the surface it came from, and a result that needs a wider
+  tolerance for it declines (`NudgeNotReturned`).
 - **A clamped closed chart runs on past its seam (PK-1428)** — on a
   rational ball the end span carried on stays on the ball, so parameters
   past the seam name a real point and the ones a period back name
