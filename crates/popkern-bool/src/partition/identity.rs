@@ -9,10 +9,7 @@
 //! the table's anchors, operand edges split at its hits and paves, each
 //! pair's records inserted at their ends and paves. It is the only
 //! identity authority: a table that declines declines the partition,
-//! its reason carried in the error (the graph's own identity, with its
-//! after-the-fact crossing split, was a fallback rung, deleted once the
-//! full three-body tier showed it never taken; foundations-completion
-//! "W4 step 4").
+//! its reason carried in the error.
 
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
@@ -22,8 +19,8 @@ use crate::merge::graph::{IntersectionGraph, Operand};
 use crate::tolerance_zone::table_over::{PairInterference, TableOver, build_over};
 
 /// One overlapping body pair: its bodies, its intersection and the
-/// records its graph inserts (coincidence residues dropped, tangent
-/// records gone to the contact reading).
+/// records its graph inserts (tangent records gone to the contact
+/// reading).
 pub(super) struct PairRecords {
     /// The pair's bodies, its records' `face_a` on the first.
     pub bodies: [usize; 2],
@@ -63,12 +60,10 @@ pub(super) fn insert_with_table(
         }
         over = table(bodies, pairs, &records, linear);
     }
-    let Some(ends) = over.table.record_ends(over.records.len()) else {
-        return Err(match over.table.resolution.as_ref() {
-            Err(decline) => format!("vertex table declined: {decline:?}"),
-            Ok(_) => "vertex table left a record end without a vertex".to_string(),
-        });
-    };
+    let ends = over
+        .table
+        .record_ends(over.records.len())
+        .map_err(|why| format!("vertex table declined: {why}"))?;
     let anchors = over.vertex_anchors(bodies.len());
     for (k, body) in bodies.iter().enumerate() {
         crate::merge::graph_build::insert_operand_topology_scoped(
@@ -109,7 +104,6 @@ pub(super) fn insert_with_table(
         snap,
         breps,
     );
-    crate::merge::graph_split_shared::complete_dead_end_cuts(graph, snap, breps);
     Ok(())
 }
 

@@ -30,7 +30,6 @@ fn make_record(
         account: popkern_core::geometry::curve_account::CurveAccount::given(false),
     };
     IntersectionRecord {
-        residue_owner_a: None,
         face_a,
         face_b,
         curve: cos,

@@ -9,8 +9,7 @@
 //! two sides joined, and the decline names the symptom, not the cause
 //! (measured: a cuboid bite through a rim-filleted cylinder, the cutter
 //! wall split along its torus record while the torus was not). This
-//! check names the cause. Trim-residue records partition one face by
-//! design (both halves registered to their owner) and are exempt.
+//! check names the cause.
 //!
 //! The leak needs the unsplit face to pass THROUGH the edge. A record
 //! piece outside that face's trim (in a hole, past its rim) splits only
@@ -57,9 +56,6 @@ pub(crate) fn half_registered_records(
         else {
             continue;
         };
-        if he.face == graph.half_edges[he.twin].face {
-            continue;
-        }
         let uses = |operand: usize, face| {
             edge.radial.iter().any(|fin| {
                 c.faces[c.fins[fin.index()].face.index()]

@@ -1,370 +1,232 @@
-//! Stage 2: Split faces of both solids along intersection curves.
+//! A body's faces split along curves already cut to them.
 //!
-//! Groups intersection records by face, then calls `BRep::split_face` on each
-//! affected face to produce face fragments. Tracks provenance (which original
-//! face each fragment came from) and which edges were created by splitting.
+//! The chains (`crate::chains`) say where a curve lies on both of its faces.
+//! What is left is where the curves of one face meet each other and its
+//! seams. Each is cut there once, for every face it lies on, so the faces
+//! either side of a curve get the same edges; then each piece is made an
+//! edge of the face it runs across.
 
-use popkern_math::hash::FastHashMap as HashMap;
-use popkern_math::hash::FastHashSet as HashSet;
+use std::collections::{BTreeMap, BTreeSet};
 
-use popkern_core::{
-    tolerance::Tolerance,
-    topology::{BRep, EdgeHandle, FaceHandle},
-};
+use popkern_core::euler::EulerError;
+use popkern_core::geometry::curve::{CurveEval as _, CurveGeometry, CurveOnEdge, WindowProjection};
+use popkern_core::geometry::curve_on_surface::CurveOnSurface;
+use popkern_core::geometry::surface::SurfaceGeometry;
+use popkern_core::tolerance::Tolerance;
+use popkern_core::topology::{BRep, EdgeHandle, FaceHandle, LoopHandle};
 
-use crate::error::BoolDiagnostics;
-use crate::intersect::IntersectionRecord;
+use crate::chains::Laid;
+use crate::error::BoolError;
+use crate::intersect_edge_face::faces_of_edge;
 
-#[path = "split_helpers.rs"]
-mod helpers;
-#[path = "split_helpers_uv.rs"]
-mod helpers_uv;
-#[path = "split_island.rs"]
-mod island;
-#[path = "split_open_chain.rs"]
-mod open_chain;
-use helpers::{find_fragment_for_curve, split_one_face};
-use island::island_chain_pre_pass;
-use open_chain::open_chain_pre_pass;
-
-/// Provenance map tracking which original face each fragment came from,
-/// plus which edges were created by the splitting process.
-#[derive(Debug, Clone)]
-pub(crate) struct FragmentMap {
-    /// Maps each new fragment face handle back to the original face it was split from.
-    pub origin: HashMap<FaceHandle, FaceHandle>,
-    /// The set of edges created during splitting (trim curve edges).
-    pub intersection_edges: HashSet<EdgeHandle>,
+/// A curve to split along, and the faces of the body it lies on.
+pub(crate) struct Cut<'a> {
+    pub faces: Vec<FaceHandle>,
+    pub curve: &'a CurveOnSurface,
 }
 
-/// Result of splitting both solids along intersection curves.
-#[cfg(test)]
-#[derive(Debug)]
-pub(crate) struct SplitResult {
-    /// The modified solid A (with faces split).
-    pub a: BRep,
-    /// The modified solid B (with faces split).
-    pub b: BRep,
-    /// Fragment provenance for solid A.
-    pub fragments_a: FragmentMap,
-    /// Fragment provenance for solid B.
-    pub fragments_b: FragmentMap,
+/// A body split along curves.
+pub(crate) struct Split {
+    pub body: BRep,
+    /// The face each new face was split from.
+    from: BTreeMap<FaceHandle, FaceHandle>,
 }
 
-/// Apply all intersection curves for one face of solid A or B.
-///
-/// Processes curves in order. The first curve targets `original_face`.
-/// Subsequent curves locate the correct fragment via UV midpoint test
-/// and split that fragment, with graceful fallback on failure.
-#[allow(clippy::too_many_arguments)]
-fn split_face_curves(
-    brep: &mut BRep,
-    original_face: FaceHandle,
-    entries: &[(usize, bool)],
-    records: &[IntersectionRecord],
-    tolerance: &Tolerance,
-    fragments: &mut FragmentMap,
-) -> Result<(), BoolDiagnostics> {
-    // Island pre-pass: the marching intersector delivers a closed
-    // interior loop (e.g. a boss poking through a plate face) as a
-    // CHAIN of open fragments. Each fragment alone has zero boundary
-    // crossings and is not closed, so the per-curve island path
-    // never fires and the hole is silently dropped (the union then
-    // fails Euler–Poincaré). Chain the fragments by 3D endpoints;
-    // a closed chain whose pieces all lie inside the face becomes an
-    // inner loop carrying the TRUE piece curves.
-    let consumed =
-        island_chain_pre_pass(brep, original_face, entries, records, tolerance, fragments)?;
-
-    // Open-chain pre-pass (the island chainer's open sibling): two
-    // trim curves that DEAD-END at a shared interior point — a
-    // bounded cutter's bottom and side planes meeting at its crease
-    // where the crease pierces this face — can never split
-    // one-at-a-time (each endpoint matches no vertex and no boundary
-    // edge; the T-junction pre-split and the deferred retry both
-    // need an EDGE to exist first). Chain them into one
-    // boundary-to-boundary polyline and split with that.
-    let chained = open_chain_pre_pass(
-        brep,
-        original_face,
-        entries,
-        records,
-        &consumed,
-        tolerance,
-        fragments,
-    )?;
-
-    let mut deferred: Vec<(usize, bool)> = Vec::new();
-    for (i, &(record_idx, use_uv1)) in entries.iter().enumerate() {
-        if consumed.contains(&record_idx) || chained.contains(&record_idx) {
-            continue;
-        }
-        let record = &records[record_idx];
-        let curve_uv = if use_uv1 {
-            &record.curve.curve_uv1
-        } else {
-            &record.curve.curve_uv2
-        };
-
-        let target_face = if i == 0 {
-            original_face
-        } else {
-            // Multi-curve splitting: locate the fragment containing this
-            // curve's UV midpoint and split that fragment.
-            match find_fragment_for_curve(brep, original_face, curve_uv, fragments, tolerance) {
-                Some(frag) => frag,
-                None => continue,
-            }
-        };
-
-        if !brep.faces.contains_key(target_face) {
-            continue;
-        }
-
-        // T-junction order sensitivity: a curve that DEAD-ENDS on
-        // another trim curve can only split once that other curve has
-        // become an edge (the pre-split in split_one_face splits
-        // boundary EDGES, not future trims). Defer failures and retry
-        // after the rest of this face's curves have landed.
-        if split_one_face(
-            brep,
-            target_face,
-            &record.curve.curve_3d,
-            curve_uv,
-            &record.curve,
-            tolerance,
-            records,
-            fragments,
-        )
-        .is_err()
-        {
-            deferred.push((record_idx, use_uv1));
-        }
+impl Split {
+    /// The face of the body given that `face` is all or part of.
+    pub fn origin(&self, face: FaceHandle) -> FaceHandle {
+        self.from.get(&face).copied().unwrap_or(face)
     }
 
-    for pass in 0..2 {
-        if deferred.is_empty() {
-            break;
+    /// Splits `body` along `cuts`. A curve that parts no face (it ends inside
+    /// one) is not left on it.
+    ///
+    /// # Errors
+    ///
+    /// [`BoolError::SplitFailed`] naming the face, and why its curve could not
+    /// be made an edge of it.
+    pub fn along(mut body: BRep, cuts: &[Cut<'_>]) -> Result<Self, BoolError> {
+        give_curves(&mut body, cuts);
+        let stops = stops(&body, cuts);
+        let mut split = Self {
+            body,
+            from: BTreeMap::new(),
+        };
+        let mut pieces: BTreeMap<FaceHandle, Vec<FaceHandle>> = BTreeMap::new();
+        let mut made = Vec::new();
+        let lone = vertex_loops(&split.body);
+        for (cut, stops) in cuts.iter().zip(&stops) {
+            let geometry = CurveGeometry::Nurbs(cut.curve.curve_3d.clone());
+            for &face in &cut.faces {
+                let pieces = pieces.entry(face).or_insert_with(|| vec![face]);
+                for s in stops.windows(2) {
+                    let piece = CurveOnEdge {
+                        geometry: geometry.clone(),
+                        t_start: s[0],
+                        t_end: s[1],
+                    };
+                    let done = split.body.imprint_curve(pieces, &piece);
+                    let Some(edge) = done.map_err(|why| failed(face, why))? else {
+                        continue;
+                    };
+                    made.push((edge.edge, face));
+                    if let Some(new) = edge.new_face {
+                        pieces.push(new);
+                        split.from.insert(new, face);
+                    }
+                }
+            }
         }
-        let batch = std::mem::take(&mut deferred);
-        let last_pass = pass == 1;
-        for (record_idx, use_uv1) in batch {
-            let record = &records[record_idx];
-            let curve_uv = if use_uv1 {
-                &record.curve.curve_uv1
-            } else {
-                &record.curve.curve_uv2
-            };
-            let target_face = match find_fragment_for_curve(
-                brep,
-                original_face,
-                curve_uv,
-                fragments,
-                tolerance,
-            ) {
-                Some(frag) => frag,
-                None => continue,
-            };
-            if !brep.faces.contains_key(target_face) {
+        split.drop_what_parts_nothing(&made, &lone)?;
+        Ok(split)
+    }
+
+    /// Takes out the `made` edges with one face on both sides, and the
+    /// vertices only they held (`lone` were there before).
+    fn drop_what_parts_nothing(
+        &mut self,
+        made: &[(EdgeHandle, FaceHandle)],
+        lone: &BTreeSet<LoopHandle>,
+    ) -> Result<(), BoolError> {
+        for &(edge, face) in made {
+            // A later curve may have split it; its own handle is one part.
+            if faces_of_edge(&self.body, edge).is_some_and(|(f, g)| f == g) {
+                self.body
+                    .kill_imprinted_edge(edge)
+                    .map_err(|why| failed(face, why))?;
+            }
+        }
+        for l in vertex_loops(&self.body).difference(lone) {
+            let face = self.body.loops[*l].face;
+            self.body
+                .kill_vertex_loop(*l)
+                .map_err(|why| failed(face, why))?;
+        }
+        Ok(())
+    }
+}
+
+/// Gives the edges of the faces to cut that have no curve the one the chains
+/// read them by, the segment between their vertices.
+fn give_curves(body: &mut BRep, cuts: &[Cut<'_>]) {
+    for &face in cuts.iter().flat_map(|c| &c.faces) {
+        for edge in body.face_edges(face) {
+            if body.edges.get(edge).is_none_or(|e| e.curve.is_some()) {
                 continue;
             }
-            let result = split_one_face(
-                brep,
-                target_face,
-                &record.curve.curve_3d,
-                curve_uv,
-                &record.curve,
-                tolerance,
-                records,
-                fragments,
-            );
-            match result {
-                Ok(()) => {}
-                Err(e) if last_pass => return Err(e),
-                Err(_) => deferred.push((record_idx, use_uv1)),
+            let Some((from, to)) = body.edge_vertices(edge) else {
+                continue;
+            };
+            let origin = body.vertices[from].position;
+            let direction = body.vertices[to].position - origin;
+            let segment = CurveOnEdge {
+                geometry: CurveGeometry::Line { origin, direction },
+                t_start: 0.0,
+                t_end: 1.0,
+            };
+            body.set_edge_curve(edge, Some(segment));
+        }
+    }
+}
+
+fn failed(face: FaceHandle, why: EulerError) -> BoolError {
+    BoolError::SplitFailed {
+        face,
+        why: Box::new(why),
+    }
+}
+
+fn vertex_loops(body: &BRep) -> BTreeSet<LoopHandle> {
+    body.faces
+        .keys()
+        .flat_map(|f| body.face_vertex_loops(f))
+        .collect()
+}
+
+/// Where each cut is to be cut into edges: its ends, where another cut of one
+/// of its faces crosses it or ends on it, and where it crosses a seam. A
+/// closed one with no such place is cut opposite its closure.
+fn stops(body: &BRep, cuts: &[Cut<'_>]) -> Vec<Vec<f64>> {
+    let seams = seams(body);
+    let curves: Vec<(CurveGeometry, (f64, f64))> = cuts
+        .iter()
+        .map(|c| {
+            let range = c.curve.curve_3d.parameter_range();
+            (CurveGeometry::Nurbs(c.curve.curve_3d.clone()), range)
+        })
+        .collect();
+    (cuts.iter().enumerate())
+        .map(|(k, cut)| {
+            let own = &cut.curve.curve_3d;
+            let (t0, t1) = curves[k].1;
+            let window = WindowProjection::new(own, t0, t1);
+            let reach = Tolerance::default().linear_reach() + cut.curve.account.certainty.gap();
+            let mut at = Vec::new();
+            for &face in &cut.faces {
+                let Some(surface) = surface_of(body, face) else {
+                    continue;
+                };
+                let crossed = |curve: &CurveGeometry, range: (f64, f64), gap: f64| {
+                    (Laid::on(surface, curve, range).crossings(own, reach + gap))
+                        .into_iter()
+                        .map(|t| window.closest(&curve.point_at(t)))
+                        .collect::<Vec<_>>()
+                };
+                for &e in seams.get(&face).into_iter().flatten() {
+                    if let Some(c) = body.edges.get(e).and_then(|e| e.curve.as_ref()) {
+                        at.extend(crossed(&c.geometry, (c.t_start, c.t_end), 0.0));
+                    }
+                }
+                for (j, other) in cuts.iter().enumerate() {
+                    if j == k || !other.faces.contains(&face) {
+                        continue;
+                    }
+                    let (curve, range) = &curves[j];
+                    let gap = other.curve.account.certainty.gap();
+                    at.extend(crossed(curve, *range, gap));
+                    for end in [range.0, range.1].map(|t| curve.point_at(t)) {
+                        let t = window.closest(&end);
+                        if own.point_at(t).distance_to(&end) <= reach + gap {
+                            at.push(t);
+                        }
+                    }
+                }
             }
-        }
-    }
-    Ok(())
-}
-
-/// Chain open intersection fragments into closed interior loops and
-/// add each as an inner loop of `face`. Returns the record indices
-/// consumed as islands.
-#[allow(clippy::too_many_arguments)]
-/// Shoelace area of a face's outer loop in its UV chart.
-pub(super) fn outer_loop_uv_area(brep: &BRep, face: FaceHandle) -> f64 {
-    let mut pts = Vec::new();
-    if let Some(boundary) = crate::clip::face_uv_boundary(brep, face) {
-        for (_he, pcurve) in &boundary {
-            let (t0, t1) = pcurve.parameter_range();
-            for i in 0..8 {
-                let t = t0 + (t1 - t0) * i as f64 / 8.0;
-                pts.push(pcurve.point_at(t));
+            at.sort_by(f64::total_cmp);
+            let far = |a: f64, b: f64| own.point_at(a).distance_to(&own.point_at(b)) > reach;
+            let mut stops = vec![t0];
+            for t in at {
+                let last = stops[stops.len() - 1];
+                if far(last, t) && far(t, t1) {
+                    stops.push(t);
+                }
             }
-        }
-    }
-    let mut a = 0.0;
-    for i in 0..pts.len() {
-        let j = (i + 1) % pts.len();
-        a += pts[i].x * pts[j].y - pts[j].x * pts[i].y;
-    }
-    0.5 * a
+            if stops.len() == 1 && !far(t0, t1) {
+                stops.push(0.5 * (t0 + t1));
+            }
+            stops.push(t1);
+            stops
+        })
+        .collect()
 }
 
-/// Which operand's faces a split trims: `A` with each record's
-/// `curve_uv1` on `face_a`, `B` with `curve_uv2` on `face_b`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum SplitSide {
-    /// The first operand.
-    A,
-    /// The second operand (the two-sided test surface's other side).
-    #[cfg_attr(not(test), allow(dead_code))]
-    B,
+fn surface_of(body: &BRep, face: FaceHandle) -> Option<&SurfaceGeometry> {
+    Some(&body.faces.get(face)?.surface.as_ref()?.geometry)
 }
 
-/// Split `body`'s faces on one `side` of the intersection `records`.
-///
-/// All intersection curves per face are processed in sequence. After each
-/// split, subsequent curves target whichever fragment contains the curve's
-/// midpoint. Faces with no intersection curves map to themselves in the
-/// fragment map.
-///
-/// # Errors
-///
-/// Returns [`BoolDiagnostics`] if any `split_face` call fails.
-pub(crate) fn split_body_along_curves(
-    mut body: BRep,
-    side: SplitSide,
-    records: &[IntersectionRecord],
-    tolerance: &Tolerance,
-) -> Result<(BRep, FragmentMap), BoolDiagnostics> {
-    let mut fragments = FragmentMap {
-        origin: HashMap::default(),
-        intersection_edges: HashSet::default(),
-    };
-    // Group records by face (collect all curves per face).
-    // Deterministic face processing order: the split cascade mutates
-    // faces (fragments feed find_fragment_for_curve), so HashMap
-    // iteration made whole boolean outcomes run-to-run
-    // nondeterministic (measured: the open-chain pre-pass fired in
-    // one of three identical runs).
-    let mut curves: std::collections::BTreeMap<FaceHandle, Vec<(usize, bool)>> =
-        std::collections::BTreeMap::new();
-    for (idx, record) in records.iter().enumerate() {
-        // TRIM-RESIDUE records (PK-465) are graph-partition aids —
-        // they end mid-face at junction nodes and never imprint as
-        // BRep face splits (the splitter's boundary-vertex
-        // precondition rightly rejects them).
-        if record.residue_owner_a.is_some() {
-            continue;
+/// Each face's seams.
+fn seams(body: &BRep) -> BTreeMap<FaceHandle, Vec<EdgeHandle>> {
+    let mut out: BTreeMap<FaceHandle, Vec<EdgeHandle>> = BTreeMap::new();
+    for e in body.edges.keys() {
+        if let Some((f, g)) = faces_of_edge(body, e)
+            && f == g
+        {
+            out.entry(f).or_default().push(e);
         }
-        let (face, use_uv1) = match side {
-            SplitSide::A => (record.face_a, true),
-            SplitSide::B => (record.face_b, false),
-        };
-        curves.entry(face).or_default().push((idx, use_uv1));
     }
-    for (&original_face, entries) in &curves {
-        if !body.faces.contains_key(original_face) {
-            continue;
-        }
-        split_face_curves(
-            &mut body,
-            original_face,
-            entries,
-            records,
-            tolerance,
-            &mut fragments,
-        )?;
-    }
-    // All unsplit faces map to themselves.
-    for face_handle in body.faces.keys() {
-        fragments.origin.entry(face_handle).or_insert(face_handle);
-    }
-    Ok((body, fragments))
-}
-
-/// Both operands split along the records ([`split_body_along_curves`]
-/// on each side): the splitter's two-sided test surface.
-#[cfg(test)]
-pub(crate) fn split_along_curves(
-    a: BRep,
-    b: BRep,
-    records: &[IntersectionRecord],
-    tolerance: &Tolerance,
-) -> Result<SplitResult, BoolDiagnostics> {
-    let (a, fragments_a) = split_body_along_curves(a, SplitSide::A, records, tolerance)?;
-    let (b, fragments_b) = split_body_along_curves(b, SplitSide::B, records, tolerance)?;
-    Ok(SplitResult {
-        a,
-        b,
-        fragments_a,
-        fragments_b,
-    })
-}
-
-/// Split ONE body's faces along self-intersection curves: each record
-/// names two faces of the SAME body; face `face_a` splits with the
-/// record's `curve_uv1`, face `face_b` with `curve_uv2`. A face that
-/// appears in both roles receives all its curves in one sided pass
-/// (per-entry `use_uv1` flags), so fragment targeting stays correct.
-///
-/// # Errors
-///
-/// Returns [`BoolDiagnostics`] if any face split fails.
-pub(crate) fn self_split_along_curves(
-    mut body: BRep,
-    records: &[IntersectionRecord],
-    tolerance: &Tolerance,
-) -> Result<(BRep, FragmentMap), BoolDiagnostics> {
-    let mut fragments = FragmentMap {
-        origin: HashMap::default(),
-        intersection_edges: HashSet::default(),
-    };
-    let mut per_face: std::collections::BTreeMap<FaceHandle, Vec<(usize, bool)>> =
-        std::collections::BTreeMap::new();
-    for (idx, record) in records.iter().enumerate() {
-        if record.residue_owner_a.is_some() {
-            continue;
-        }
-        per_face.entry(record.face_a).or_default().push((idx, true));
-        per_face
-            .entry(record.face_b)
-            .or_default()
-            .push((idx, false));
-    }
-    for (&original_face, entries) in &per_face {
-        if !body.faces.contains_key(original_face) {
-            continue;
-        }
-        split_face_curves(
-            &mut body,
-            original_face,
-            entries,
-            records,
-            tolerance,
-            &mut fragments,
-        )?;
-    }
-    for face_handle in body.faces.keys() {
-        fragments.origin.entry(face_handle).or_insert(face_handle);
-    }
-    Ok((body, fragments))
+    out
 }
 
 #[cfg(test)]
 #[path = "split_tests.rs"]
 mod tests;
-
-#[cfg(test)]
-#[path = "split_extra_tests.rs"]
-mod extra_tests;
-
-#[cfg(test)]
-#[path = "split_extra_overflow_tests.rs"]
-mod extra_overflow_tests;
-
-#[cfg(test)]
-#[path = "split_multicurve_tests.rs"]
-mod multicurve_tests;

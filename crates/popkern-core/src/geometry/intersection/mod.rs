@@ -65,6 +65,7 @@ pub mod surface_surface;
 mod surface_surface_consumed;
 mod surface_surface_crease_split;
 mod surface_surface_seam_dip;
+mod surface_surface_seam_side;
 mod surface_surface_seam_split;
 mod surface_surface_through;
 pub mod surface_surface_typed;

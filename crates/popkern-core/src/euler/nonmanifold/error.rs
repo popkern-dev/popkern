@@ -8,6 +8,12 @@ use crate::topology::{
 /// Why a non-manifold Euler operator declined. The body is unchanged.
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
 pub enum EulerError {
+    /// A curve to imprint runs across none of the faces it was given.
+    #[error("the curve lies on none of the faces at {at:?}")]
+    OffTheFaces {
+        /// A point of the curve.
+        at: crate::geometry::Point3,
+    },
     /// A vertex is not in the body.
     #[error("vertex {0:?} is not in the body")]
     UnknownVertex(VertexHandle),

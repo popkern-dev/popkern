@@ -1,6 +1,7 @@
-//! Pinned scenes of trim residues (the spans of a record inside one
-//! face's trim and outside the other's) and of the corners a face
-//! meets a vertex at twice.
+//! Pinned scenes of curves inside one face's trim and outside the
+//! other's (their residues, no part of the result), and of the corners a
+//! face meets a vertex at twice. A chain ends where either face does, so
+//! no residue is made; the scenes hold it to that.
 
 use super::passes;
 
@@ -8,7 +9,7 @@ use super::passes;
 /// solid (L cell) with a third body; a record cut by the other face's
 /// box inside its owner face left a residue from that end, which
 /// dangled, and the three-body union served a face of zero signed area
-/// (`clip_residue_reach`: such a residue is not emitted).
+/// (such a residue is not emitted).
 #[test]
 fn a_residue_stopping_inside_its_owner_is_not_emitted() {
     passes(
@@ -20,8 +21,7 @@ fn a_residue_stopping_inside_its_owner_is_not_emitted() {
 /// cells, PK-1298): two cones and a third, a five-thousandth across; a
 /// record cut three tolerances short of its owner's edge still
 /// partitions the face, and dropping its residue left two faces of the
-/// union-minus crossing (`clip_residue_reach`: the trim test's boundary
-/// band).
+/// union-minus crossing.
 #[test]
 fn a_residue_three_tolerances_short_of_its_owners_edge_is_kept() {
     passes(
@@ -36,8 +36,7 @@ fn a_residue_three_tolerances_short_of_its_owners_edge_is_kept() {
 /// a crossing with both corners crossed (the lens between the records
 /// an inner loop touching the outer at both ends, spliced at one): the
 /// union declined as non-manifold at a point no two operands touch
-/// (`clip_residue_reach`: a closed record has no end;
-/// `BRep::repair_pinch_corners`).
+/// (`BRep::repair_pinch_corners`).
 #[test]
 fn a_face_met_twice_at_a_crossing_keeps_its_corners_on_its_wedges() {
     passes(
@@ -50,7 +49,7 @@ fn a_face_met_twice_at_a_crossing_keeps_its_corners_on_its_wedges() {
 /// trim residue of one body pair crossed a record of another pair on a
 /// face of their common body, the meeting search skipped residues, and
 /// the N-ary union served half the fold's volume (6.2e-9 against
-/// 1.28e-8). A residue meets the other pairs' records
+/// 1.28e-8). The records of different pairs meet on a face of one body
 /// (`meetings::record_meetings_over`).
 #[test]
 fn a_residue_crossing_another_pairs_record_is_a_vertex() {
@@ -67,7 +66,7 @@ fn a_residue_crossing_another_pairs_record_is_a_vertex() {
 /// plane's extension past the face, not in an opening of it, carving the
 /// revolved face along a phantom, and the three-body union served 26
 /// faces with a duplicated sheet, 1e-4..1e-3 off its pairwise fold
-/// (`clip_residue_reach::off_span_in_opening`, PK-1456).
+/// (PK-1456).
 #[test]
 fn a_residue_on_the_other_surfaces_extension_is_not_emitted() {
     let json = r#"{"cell":{"a":"P","b":"R","config":"X3"},"seed":1,"index":10103117,"variant_a":0,"variant_b":2,"b_scale":1.0,"place_b":[[0.9661216799743203,0.13136840064155964,0.2221513961164226,-1.9053433607031605],[-0.21941926859771615,0.8712760044506385,0.43901401872443013,0.47530101154818105],[-0.1358826112923957,-0.4728852581561511,0.870583395526787,0.3034493049209901],[0.0,0.0,0.0,1.0]],"scene":[[0.6090378533168255,0.37947989102877105,0.6964681654835524,0.8620007989796292],[-0.15788779594581476,-0.802532157256968,0.5753377968288281,2.44588951282549],[0.7772672237516552,-0.4603663203072844,-0.42885721867321425,-0.7267352958912703],[0.0,0.0,0.0,1.0]],"scale":1.0,"offset":0.0,"rung":{"offset":0.0,"scale":1.0,"steer_a":"Free","steer_b":"Free"},"aligned":false,"shift":0.0,"contact":null,"curve":[],"curve_closed":false,"third":{"variant":1,"scale":0.6,"place":[[0.9128468134606599,-0.3703876931398471,-0.1718244799941559,-0.9912053988022673],[-0.4060556006717443,-0.8676096669460975,-0.28700577517672105,0.40198203099435603],[-0.04277317287539674,0.3317625997490134,-0.9423927170187317,-0.5547437137019919],[0.0,0.0,0.0,1.0]]}}"#;

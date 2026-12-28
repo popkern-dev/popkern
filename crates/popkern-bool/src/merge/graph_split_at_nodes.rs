@@ -1,5 +1,5 @@
-//! Splitting shared (intersection-curve) graph edges at nodes that lie
-//! on them, with a conservative bounds prefilter (PK-708).
+//! Whether a node lies on a shared (intersection-curve) graph edge, with a
+//! conservative bounds prefilter (PK-708).
 
 use popkern_core::geometry::Point3;
 
@@ -63,91 +63,8 @@ pub(crate) fn within_bounds(bound: Option<(Point3, Point3)>, p: &Point3, toleran
     })
 }
 
-/// Split a graph edge at an existing node (no new node creation).
-/// Split SHARED (intersection-curve) edges at the given operand
-/// nodes: an edge-face hit puts a node on an operand edge, and any
-/// intersection curve passing THROUGH that node (a boss seam
-/// crossing a boss/plate intersection circle) must be split there or
-/// the loop walk cannot route through the junction. This is the
-/// inverse of [`split_edges_at_shared_nodes`].
-pub(crate) fn split_shared_edges_at_nodes(
-    graph: &mut IntersectionGraph,
-    nodes: &[usize],
-    tolerance: f64,
-) {
-    // Conservative bounds per shared half-edge (PK-708): a node outside
-    // an edge's bounds grown by the tolerance can never test on its
-    // curve, so the expensive curve test runs only where it can match —
-    // the same decisions in the same order, so the same splits. Bounds
-    // cover the whole curve (or, for a line, the edge's span), so a
-    // cached box stays conservative after a split shrinks its edge.
-    // Without them every node met every shared edge on every restart
-    // (a 60-knuckle piano hinge spent 1.0 s of 1.1 s here).
-    let mut bounds: popkern_math::hash::FastHashMap<usize, Option<(Point3, Point3)>> =
-        popkern_math::hash::FastHashMap::default();
-    let mut did_split = true;
-    while did_split {
-        did_split = false;
-        for &node_idx in nodes {
-            let pos = graph.nodes[node_idx].position;
-            let mut i = 0;
-            while i < graph.half_edges.len() {
-                let he = &graph.half_edges[i];
-                if i >= he.twin || !matches!(he.source, EdgeSource::Shared { .. }) {
-                    i += 2;
-                    continue;
-                }
-                let twin_origin = graph.half_edges[he.twin].origin;
-                if he.origin == node_idx || twin_origin == node_idx {
-                    i += 2;
-                    continue;
-                }
-                let bound = *bounds
-                    .entry(i)
-                    .or_insert_with(|| shared_edge_bounds(graph, i));
-                if let Some((lo, hi)) = bound
-                    && (pos.x < lo.x - tolerance
-                        || pos.y < lo.y - tolerance
-                        || pos.z < lo.z - tolerance
-                        || pos.x > hi.x + tolerance
-                        || pos.y > hi.y + tolerance
-                        || pos.z > hi.z + tolerance)
-                {
-                    i += 2;
-                    continue;
-                }
-                let on_curve = node_splits_edge(graph, i, node_idx, tolerance);
-                if popkern_core::trace::trace_enabled("boolean") {
-                    eprintln!(
-                        "  [shared-split] node {node_idx} vs shared he {i}: on_curve={on_curve}"
-                    );
-                }
-                if on_curve {
-                    // A REFUSED split (window-boundary minimizer)
-                    // must not count as progress: at coarse
-                    // tolerance the same (node, piece) re-matches
-                    // every restart and the loop never terminates
-                    // (measured, PK-342 envelope at linear 1e-2:
-                    // two hours spinning here).
-                    did_split = super::graph_split_node::split_at_existing_node(graph, i, node_idx);
-                    if !did_split {
-                        i += 2;
-                        continue;
-                    }
-                    break;
-                }
-                i += 2;
-            }
-            if did_split {
-                break;
-            }
-        }
-    }
-}
-
 /// Whether node `node` lies on the interior of shared half-edge `i`'s
-/// curve within `tolerance` (positionally clear of both its ends):
-/// the junction [`split_shared_edges_at_nodes`] splits there.
+/// curve within `tolerance` (positionally clear of both its ends).
 pub(crate) fn node_splits_edge(
     graph: &IntersectionGraph,
     i: usize,
@@ -212,9 +129,8 @@ pub(crate) fn node_splits_edge(
     }
 }
 
-/// Every (node, shared edge) junction [`split_shared_edges_at_nodes`]
-/// would still split in `graph`: zero once whatever split the records
-/// found every junction the pass finds.
+/// How many times a node lies on a shared edge that runs on past it
+/// unsplit: none where the vertex table found every one.
 pub(crate) fn unsplit_junctions(graph: &IntersectionGraph, tolerance: f64) -> usize {
     let mut count = 0;
     for i in (0..graph.half_edges.len()).filter(|&i| {

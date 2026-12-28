@@ -156,7 +156,7 @@ impl Disc {
         let r = self.radius;
         let disc = ((-r, r), (-r, r));
         let charted = ChartedSurface::new(s1, self.chart.clone(), disc);
-        let (xy, g0) = newton_critical(&charted, gap, start, STEP * r, disc)?;
+        let (xy, g0) = newton_critical((&charted, (None, None)), gap, start, STEP * r, disc)?;
         // A walk stopped at the disc's edge found nothing in it.
         if xy.0.phypot(xy.1) >= r {
             return None;

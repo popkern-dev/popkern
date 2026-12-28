@@ -29,15 +29,7 @@ pub(super) fn anchor_periodic(
 ) {
     let hes: Vec<usize> = sub.embeddings.keys().copied().collect();
     // Seam candidates are OPERAND edges whose two sides both live on
-    // this face (a periodic wall's seam). Trim-RESIDUE record pairs
-    // are also both-sides-on-one-face (single-face registration, the
-    // same seam-like shape) but are interior slits, not border
-    // copies: fed to the seam border assignment they get one side
-    // bumped a whole period (measured, PK-465: the angled tap's
-    // mouth-adjacent owner-A residue embedded at u 6.6-7.8 on a
-    // [0,6.28] wall strip, its branch clusters split 1-in/0-out, and
-    // the wall declined to the 3D-Newell fallback). Shared sources
-    // are excluded.
+    // this face (a periodic wall's seam); shared sources are excluded.
     // A Shared pair that took over the face's own seam (the
     // duplicate-cover pass removed the operand seam in its favour) IS
     // the seam: PK-750's flush box removed a rod's seam for a cut line

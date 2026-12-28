@@ -106,6 +106,11 @@ pub(crate) fn fit_marched_trace(
     results: &mut Vec<crate::geometry::intersection::SurfaceSurfaceIntersection>,
 ) -> Result<(), CoreError> {
     let is_closed = trace.is_closed;
+    let samples = &crate::geometry::intersection::surface_surface_seam_side::named_on_one_side(
+        samples,
+        (surface1, surface2),
+        tolerance,
+    )[..];
     // Segmentation is scoped to pairs where BOTH surfaces carry a
     // periodic axis (the measured defect class: torus × cylinder,
     // torus × torus). Mixed pairs (plane × torus, plane × cylinder)

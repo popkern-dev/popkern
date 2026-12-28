@@ -238,3 +238,30 @@ fn nearly_equal_inner_balls_coincide_and_unequal_ones_touch() {
     assert!(matches!(c.kind, SurfaceContactKind::TangentPoint { .. }));
     assert!(c.ring.is_none());
 }
+
+/// Viviani's point again: the gap bends 0.1 either way along the branches'
+/// two bisectors; a plane under a ball, 1/r all round.
+#[test]
+fn the_gaps_bending_is_said_along_its_two_directions() {
+    let read = |a: &SurfaceGeometry, b: &SurfaceGeometry, p: Point3| {
+        relative_bending((a, uv_of(a, p)), (b, uv_of(b, p))).expect("regular charts")
+    };
+    let (ball, rod) = (
+        sphere((0.0, 0.0, 0.0), 10.0),
+        cylinder_z((5.0, 0.0, 0.0), 5.0),
+    );
+    let [lo, hi] = read(&ball, &rod, Point3::new(10.0, 0.0, 0.0));
+    assert!(
+        (lo + 0.1).abs() < 1e-9 && (hi - 0.1).abs() < 1e-9,
+        "{lo} {hi}"
+    );
+    let side = SurfaceGeometry::Plane {
+        origin: Point3::new(10.0, 0.0, 0.0),
+        normal: Vec3::new(1.0, 0.0, 0.0),
+        u_axis: Vec3::new(0.0, 1.0, 0.0),
+        v_axis: Vec3::new(0.0, 0.0, 1.0),
+    };
+    for bend in read(&ball, &side, Point3::new(10.0, 0.0, 0.0)) {
+        assert!((bend.abs() - 0.1).abs() < 1e-9, "{bend}");
+    }
+}

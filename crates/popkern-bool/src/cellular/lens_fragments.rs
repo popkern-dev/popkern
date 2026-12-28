@@ -32,13 +32,21 @@ fn flipped(class: Answer<PointClassification>) -> Option<PointClassification> {
     }
 }
 
+/// How many times the linear reach a record stands from where its faces
+/// run level before it is told from a tangent one.
+const CLEAR_OF_LEVEL: f64 = 4.0;
+
 /// Whether record half-edge `h` crosses: its two faces' normals at its
-/// middle part by more than the angular tolerance. A tangent record (a
-/// curve the faces touch along) bounds the same side on both of its
+/// middle part by more than the angular tolerance, or by less where it
+/// still stands clear of the place they run level at (the angle over how
+/// fast they bend apart): a piece a micron long beside a tangent crossing
+/// opens by a microradian and is a crossing all the same. A tangent record
+/// (a curve the faces touch along) bounds the same side on both of its
 /// sides, and nothing flips across it (a dimple's rim touching a face
 /// at milli scale, `tangency_corpus` cone-dimple-touching-edge).
 fn transversal(ctx: &ClassifyCtx<'_>, h: usize) -> bool {
     use popkern_core::geometry::curve::CurveEval as _;
+    use popkern_core::geometry::intersection::contact_classify::relative_bending;
     use popkern_core::geometry::surface::SurfaceEval as _;
     let graph = ctx.graph;
     let he = &graph.half_edges[h];
@@ -58,7 +66,7 @@ fn transversal(ctx: &ClassifyCtx<'_>, h: usize) -> bool {
         return false;
     };
     let mid = curve.geometry.point_at(0.5 * (curve.t_start + curve.t_end));
-    let normal = |operand: crate::merge::graph::Operand, face| {
+    let side = |operand: crate::merge::graph::Operand, face| {
         let brep = if operand == crate::merge::graph::Operand::A {
             ctx.brep_a
         } else {
@@ -66,11 +74,20 @@ fn transversal(ctx: &ClassifyCtx<'_>, h: usize) -> bool {
         };
         let s = &brep.faces.get(face)?.surface.as_ref()?.geometry;
         let (u, v) = s.closest_point(&mid)?;
-        s.normal_at(u, v).normalized()
+        Some((s, (u, v), s.normal_at(u, v).normalized()?))
     };
-    normal(operands[0], face_a)
-        .zip(normal(operands[1], face_b))
-        .is_some_and(|(na, nb)| na.cross(&nb).length() > ctx.tolerance.angular())
+    let (Some((sa, uva, na)), Some((sb, uvb, nb))) =
+        (side(operands[0], face_a), side(operands[1], face_b))
+    else {
+        return false;
+    };
+    let sine = na.cross(&nb).length();
+    let clear_of_level = || {
+        relative_bending((sa, uva), (sb, uvb)).is_some_and(|[p, q]| {
+            sine > CLEAR_OF_LEVEL * ctx.tolerance.linear_reach() * p.abs().max(q.abs())
+        })
+    };
+    sine > ctx.tolerance.angular() || clear_of_level()
 }
 
 /// Give each lens fragment the side its decided neighbours across its

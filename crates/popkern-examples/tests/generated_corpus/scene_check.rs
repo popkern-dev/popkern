@@ -301,11 +301,16 @@ pub(crate) fn check(scene: &Scene) -> Result<(), Reject> {
             }
         }
         Config::X | Config::X3 => {
-            let sample: Vec<bool> = probes(&placed.b_mesh, 400)
-                .into_iter()
-                .map(|p| in_a.inside(p))
-                .collect();
-            if !(sample.iter().any(|x| *x) && sample.iter().any(|x| !*x)) {
+            // A thin overlap is a few probes of thousands, and which of them
+            // a sample holds turns with the mesh: only all of them say no.
+            let overlap = |cap: usize| {
+                let side: Vec<bool> = probes(&placed.b_mesh, cap)
+                    .into_iter()
+                    .map(|p| in_a.inside(p))
+                    .collect();
+                side.contains(&true) && side.contains(&false)
+            };
+            if !overlap(400) && !overlap(usize::MAX) {
                 return Err(Reject::NotOverlapping);
             }
         }

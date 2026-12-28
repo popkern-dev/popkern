@@ -11,8 +11,8 @@
 //!
 //! - both on one boundary loop (the outer loop): the face splits in two
 //!   (`mef`), holes and vertex loops going to the side holding them;
-//! - on the outer loop and a hole: the hole joins the outer loop
-//!   (`mekr`);
+//! - on two loops: they become one, the outer loop where one of them is
+//!   it (`mekr`);
 //! - on a boundary loop and a vertex loop: the edge is a spur of the
 //!   loop, the vertex loop absorbed;
 //! - on two vertex loops: a slit, one inner loop of the edge's two fins.
@@ -140,11 +140,9 @@ impl BRep {
                 let m = self.mef(h0, h1).map_err(core)?;
                 (m.edge, m.half_edge, Some(m.face))
             }
-            (Stand::Fin(h0, l0), Stand::Fin(h1, _)) => {
-                let (ho, hi) = if l0 == outer { (h0, h1) } else { (h1, h0) };
-                if self.half_edges[ho].loop_ != outer {
-                    return Err(decline("the ends lie on two holes"));
-                }
+            (Stand::Fin(h0, _), Stand::Fin(h1, l1)) => {
+                // Two holes become one, or a hole goes into the outer loop.
+                let (ho, hi) = if l1 == outer { (h1, h0) } else { (h0, h1) };
                 self.mekr(ho, hi).map_err(core)?;
                 let e = self
                     .edge_between(face, v0, v1)

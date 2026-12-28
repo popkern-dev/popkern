@@ -104,7 +104,7 @@ pub(crate) fn next_in_chart(
     // TWIN-SLOT ANGLE SNAP: an arrival's back direction and its own
     // twin's departure direction are the same geometric ray, but they
     // are measured from two independently built embeddings (each side
-    // of a single-face residue pair builds its own), and the
+    // of an edge with one face on both sides builds its own), and the
     // endpoint-refined δ-samples can disagree below the acceptance
     // cone — the ψ tie then breaks EITHER way. When the arrival
     // sorts a hair before its twin's departure, the clockwise sweep

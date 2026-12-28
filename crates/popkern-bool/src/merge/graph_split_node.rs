@@ -8,8 +8,8 @@ use super::graph::{EdgeSource, GraphHalfEdge, IntersectionGraph};
 /// split (window-boundary minimizer) MUST NOT count as progress in
 /// a caller's restart loop (measured, PK-491/PK-342: at linear 1e-2
 /// a node re-matched the same piece every restart while the guard
-/// refused the split; the tolerance-envelope sweep spun for two
-/// hours in `split_shared_edges_at_nodes`).
+/// refused the split; a tolerance-envelope sweep spun for two
+/// hours).
 pub(super) fn split_at_existing_node(
     graph: &mut IntersectionGraph,
     he_idx: usize,
@@ -303,41 +303,4 @@ fn split_at_node(
         }
     }
     true
-}
-
-/// Split original edges at edge-face pierce hits, preserving pcurves,
-/// and return the created/adopted node indices. Shared by the
-/// cellular and graph-merge pipelines. `pair` names the operands of
-/// the hits' A and B sides (their indices in `breps` and the graph).
-pub(crate) fn split_edges_at_face_hits(
-    graph: &mut IntersectionGraph,
-    hits: &[crate::intersect_edge_face::EdgeFaceHit],
-    snap_tol: f64,
-    breps: Option<(&[&popkern_core::topology::BRep], f64)>,
-    pair: [usize; 2],
-) -> Vec<usize> {
-    let mut nodes = Vec::new();
-    for hit in hits {
-        let cls = super::graph_split::classify_endpoint(graph, &hit.point, snap_tol);
-        if let super::graph_split::EndpointClass::OnEdge(he_idx, _t) = cls {
-            nodes.push(super::graph_split::split_graph_edge_with_pcurves(
-                graph, he_idx, hit.point, breps,
-            ));
-            continue;
-        }
-        // A tolerant edge holds the hit within its own tolerance, past
-        // the snap (`graph_paves::split_operand_edges_at_hits`).
-        let operand = if hit.edge_of_a { pair[0] } else { pair[1] };
-        let reach = super::graph_paves::edge_tolerance(breps, operand, hit.edge).max(snap_tol);
-        if reach > snap_tol {
-            super::graph_paves::split_operand_edge_at(
-                graph,
-                (operand, hit.edge),
-                hit.point,
-                reach,
-                breps,
-            );
-        }
-    }
-    nodes
 }

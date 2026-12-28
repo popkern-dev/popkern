@@ -56,7 +56,9 @@ fn every_bool_error_variant_has_a_remediation_hint() {
         pair_failed(),
         BoolError::SplitFailed {
             face: FaceHandle::default(),
-            reason: "test".into(),
+            why: Box::new(popkern_core::euler::EulerError::UnknownEdge(
+                Default::default(),
+            )),
         },
         BoolError::ClassificationFailed {
             face: FaceHandle::default(),
@@ -209,7 +211,9 @@ fn context_aware_hint_fills_suggested_value_from_tolerance() {
     // should be the current linear tolerance × 10.
     let hint = BoolError::SplitFailed {
         face: FaceHandle::default(),
-        reason: "test".into(),
+        why: Box::new(popkern_core::euler::EulerError::UnknownEdge(
+            Default::default(),
+        )),
     }
     .remediation_hint_with_context(&ctx);
     assert_eq!(hint.action, RemediationAction::IncreaseTolerance);
@@ -227,7 +231,9 @@ fn context_aware_hint_without_tolerance_has_no_value() {
     let ctx = RemediationContext::default();
     let hint = BoolError::SplitFailed {
         face: FaceHandle::default(),
-        reason: "test".into(),
+        why: Box::new(popkern_core::euler::EulerError::UnknownEdge(
+            Default::default(),
+        )),
     }
     .remediation_hint_with_context(&ctx);
     assert_eq!(hint.action, RemediationAction::IncreaseTolerance);

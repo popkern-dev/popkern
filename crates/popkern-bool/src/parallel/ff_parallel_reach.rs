@@ -1,10 +1,9 @@
 //! Whether a face pair can meet at all, before it is solved, and
 //! whether its intersection curve can reach a face, before it is
-//! clipped (PK-1166).
+//! cut to them (PK-1166).
 //!
-//! A record lies on both faces, and a trim residue within the clip's
-//! boundary band (ten tolerances) of a trim, so a curve farther than
-//! that from either face's box yields nothing. Its clip is not free:
+//! A record lies on both faces, so a curve farther than the pad (ten
+//! tolerances) from either face's box yields nothing. Cutting it is not free:
 //! the boss of a disc union, its bottom plane against the disc's wall,
 //! carried the wall's whole circle 27 units from the boss, and the
 //! clip that kept none of it, with the retry an empty clip makes,

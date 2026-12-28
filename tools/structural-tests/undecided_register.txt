@@ -208,3 +208,16 @@ permitted: internal
 corpus_count: outside the boolean corpus
 mechanism: other points of the face, then the tool's faces under it
 task: PK-1424
+
+[BoolError::VerticesUndecided]
+variant: crates/popkern-bool/src/error.rs BoolError::VerticesUndecided
+recorded_as: VerticesUndecided
+outcome: decline (the boolean returns the error)
+trigger: the vertex table can't say how many vertices a group of places is
+  (joining one needs a tolerance past the growth cap, or the fewest
+  vertices can't be told), or a curve's end lies on none of them
+permitted: none
+corpus_count: 0 (526 scenes of the boolean samples, 2026-12-27)
+mechanism: chain ends settled on the boundary's own places before the table
+  reads them (chains/ends.rs)
+task: PK-1428

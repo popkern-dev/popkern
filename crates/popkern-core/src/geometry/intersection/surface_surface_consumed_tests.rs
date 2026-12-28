@@ -1,4 +1,5 @@
 use super::*;
+use crate::geometry::PortableMath;
 
 /// Two planes crossing along the x axis, whose curve's heading is the axis.
 fn planes() -> (SurfaceGeometry, SurfaceGeometry) {
@@ -25,7 +26,7 @@ fn samples(points: &[Point3]) -> Vec<MarchSample> {
 
 fn trace(points: &[Point3], closed: bool) -> ConsumedTrace {
     let (a, b) = planes();
-    ConsumedTrace::through((&a, &b), &samples(points), closed)
+    ConsumedTrace::through((&a, &b), &samples(points), closed, &Tolerance::default())
 }
 
 /// A helix of `n` points (runs of the index cross many chunks, the last
@@ -100,7 +101,7 @@ fn a_seed_between_samples_is_on_the_curve() {
     let chord = line[0].point + (line[1].point - line[0].point) * 0.5;
     assert!(chord.distance_to(&on) > 1e-5);
     for line in [line.to_vec(), line.iter().rev().cloned().collect()] {
-        let trace = ConsumedTrace::through((&tube, &floor), &line, false);
+        let trace = ConsumedTrace::through((&tube, &floor), &line, false, &Tolerance::default());
         assert!(trace.passes(&on, 1e-9));
         assert!(!trace.passes(&chord, 1e-6));
     }
@@ -113,11 +114,70 @@ fn a_marched_seed_is_consumed() {
     let line = [Point3::new(0.0, 0.0, 0.0), Point3::new(9.0, 0.0, 0.0)];
     let seed = &samples(&[Point3::new(5.0, 1.0, 0.0)])[0];
     let mut consumed = Vec::new();
-    consume_march(&mut consumed, seed, trace(&line, false), (&a, &b), 0.1);
+    consume_march(
+        &mut consumed,
+        seed,
+        trace(&line, false),
+        (&a, &b),
+        (0.1, &Tolerance::default()),
+    );
     assert!(point_near_traces(&seed.point, &consumed, 0.1));
     assert!(!point_near_traces(&seed.point, &consumed[..1], 0.1));
     let on = &samples(&[Point3::new(5.0, 0.0, 0.0)])[0];
     let mut consumed = Vec::new();
-    consume_march(&mut consumed, on, trace(&line, false), (&a, &b), 0.1);
+    consume_march(
+        &mut consumed,
+        on,
+        trace(&line, false),
+        (&a, &b),
+        (0.1, &Tolerance::default()),
+    );
     assert_eq!(consumed.len(), 1);
+}
+
+/// A ball of radius 10 and a rod of radius 5 through its middle touch at
+/// (10, 0, 0), where their curve crosses itself. The normals are parallel
+/// there and tell no heading; the first arc bends as its other end says.
+#[test]
+fn a_trace_leaves_a_tangent_crossing_along_its_curve() {
+    let axis = Vec3::new(0.0, 0.0, 1.0);
+    let ball = SurfaceGeometry::Sphere {
+        center: Point3::new(0.0, 0.0, 0.0),
+        radius: 10.0,
+        axis,
+    };
+    let rod = SurfaceGeometry::Cylinder {
+        origin: Point3::new(5.0, 0.0, 0.0),
+        axis,
+        radius: 5.0,
+    };
+    let at = |turn: f64| {
+        let point = Point3::new(
+            5.0 + 5.0 * turn.pcos(),
+            5.0 * turn.psin(),
+            10.0 * (0.5 * turn).psin(),
+        );
+        let ((u1, v1), (u2, v2)) = (
+            ball.closest_point(&point).expect("on the ball"),
+            rod.closest_point(&point).expect("on the rod"),
+        );
+        MarchSample {
+            u1,
+            v1,
+            u2,
+            v2,
+            point,
+        }
+    };
+    // An end as a march finds it: the crossing to within the tolerance, its
+    // normals' cross product some way between the two branches.
+    let tolerance = Tolerance::default();
+    let mut end = at(0.0);
+    end.u1 += 1.0e-9;
+    end.v1 += 3.0e-9;
+    let line = [end, at(0.05), at(0.1)];
+    let trace = ConsumedTrace::through((&ball, &rod), &line, false, &tolerance);
+    for turn in [0.01, 0.02, 0.03, 0.04] {
+        assert!(trace.passes(&at(turn).point, 1e-5), "{turn}");
+    }
 }

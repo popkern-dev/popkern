@@ -36,7 +36,6 @@ mod hole_nesting_chart;
 mod identity;
 mod identity_peel;
 mod next_edge;
-mod region_filter;
 mod split_chain;
 pub(crate) mod walk_geometry;
 mod walk_loop_measures;
@@ -103,7 +102,6 @@ pub(crate) fn walk_all_fragments_ext(
         chart_primary,
         overlap_pairs,
         opposite_aabbs: &opposite_aabbs,
-        carried_holes: identity.map_or([None, None], |m| m.carried_holes),
         tolerance,
         fragments: &mut fragments,
         chart_views: &mut chart_views,
@@ -165,8 +163,6 @@ struct FaceWalk<'g, 'o> {
     chart_primary: bool,
     overlap_pairs: &'g [crate::merge::graph::FacePair],
     opposite_aabbs: &'g hole_nesting::OppositeAabbs<'g>,
-    /// Each operand's holes the scope carries ([`OperandHalfEdgeMaps`]).
-    carried_holes: [Option<&'g HashSet<popkern_core::topology::LoopHandle>>; 2],
     tolerance: &'g popkern_core::tolerance::Tolerance,
     fragments: &'o mut Vec<Fragment>,
     chart_views: &'o mut popkern_math::hash::FastHashMap<FaceRef, fragment_chart::WalkView>,
@@ -183,30 +179,11 @@ fn walk_face(ctx: &mut FaceWalk<'_, '_>, face_ref: &FaceRef, he_indices: &[usize
         chart_primary,
         overlap_pairs,
         opposite_aabbs,
-        carried_holes,
         tolerance,
         ref mut fragments,
         ref mut chart_views,
         ref mut walk_fallbacks,
     } = ctx;
-    // Record pieces inside a hole of either of their faces lie on
-    // neither's boundary (see `region_filter`). Walking them chained zero-area
-    // doubled rings into the face's inner loops (PK-428).
-    let filtered_hes;
-    let he_indices = match region_filter::drop_record_pieces_off_either_face(
-        graph,
-        face_ref,
-        he_indices,
-        operands,
-        carried_holes,
-        tolerance,
-    ) {
-        Some(kept) => {
-            filtered_hes = kept;
-            &filtered_hes
-        }
-        None => he_indices,
-    };
     walk_trace::dump_face_pre(graph, face_ref, he_indices);
     let Some(FaceLoops {
         mut loops,

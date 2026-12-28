@@ -43,8 +43,8 @@ pub(super) fn seeds(
     let (wrap_u, wrap_v) = full_periods(s1, w1);
     let index = |i: isize, j: isize| -> Option<usize> {
         let n = GRID as isize;
-        let i = if wrap_u { i.rem_euclid(n) } else { i };
-        let j = if wrap_v { j.rem_euclid(n) } else { j };
+        let i = if wrap_u.is_some() { i.rem_euclid(n) } else { i };
+        let j = if wrap_v.is_some() { j.rem_euclid(n) } else { j };
         (i >= 0 && j >= 0 && i < n && j < n).then(|| i as usize * GRID + j as usize)
     };
     let point = |k: usize| {

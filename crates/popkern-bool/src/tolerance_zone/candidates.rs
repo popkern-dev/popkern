@@ -61,8 +61,7 @@ pub(crate) enum Incidence {
         /// The face.
         face: FaceHandle,
         /// Where on the face, in its chart and period branch; `None`
-        /// where the producer carries no chart for it (a trim residue's
-        /// other face).
+        /// where the producer carries no chart for it.
         uv: Option<(f64, f64)>,
     },
     /// A face-face record at curve parameter `s`.
@@ -123,8 +122,7 @@ pub(crate) struct CandidateVertex {
 
 /// Where `record` lies at `s` on its face of operand B (`on_b`) or A,
 /// by that face's own uv curve, when that uv reproduces the record's
-/// point there within `radius`: a trim residue lies on its owner face
-/// alone and carries no chart for the other, and a uv curve's end can
+/// point there within `radius`: a uv curve's end can
 /// miss its 3D end (measured: 3e-3 to 2e-2 along cone and sphere
 /// walls, the edge-face hit at the same point exact), which is no chart
 /// evidence of where on the face the point lies.
@@ -135,10 +133,9 @@ fn chart_uv(
     s: f64,
     (position, radius): (Point3, f64),
 ) -> Option<(f64, f64)> {
-    let (curve, brep, face) = match (record.residue_owner_a, on_b) {
-        (Some(owner_a), _) if owner_a == on_b => return None,
-        (_, false) => (&record.curve.curve_uv1, a, record.face_a),
-        (_, true) => (&record.curve.curve_uv2, b, record.face_b),
+    let (curve, brep, face) = match on_b {
+        false => (&record.curve.curve_uv1, a, record.face_a),
+        true => (&record.curve.curve_uv2, b, record.face_b),
     };
     let p = curve.point_at(s);
     let surface = &brep.faces.get(face)?.surface.as_ref()?.geometry;
@@ -151,8 +148,7 @@ pub(super) fn handle_bits(k: impl Key) -> u64 {
 
 /// Every candidate of a boolean between `a` and `b`, sorted by key:
 /// the intersection result's edge-face hits and the ends of `records`,
-/// the records the graph build inserts (residues stripped, closed
-/// records rotated, multi-turn records cut at their band lattice), and
+/// the records the graph build inserts (closed records rotated), and
 /// the operand vertices within reach of them.
 ///
 /// An operand vertex interferes only where the operands meet, and
@@ -403,8 +399,7 @@ fn collect_sites(
 }
 
 /// Whether `hit` lies within `reach` of an end of a record on its
-/// face: a record is clipped to the trims of the faces it lies on (a
-/// trim residue to its owner's only), so its ends are on the face and
+/// face: a record is clipped to the trims of the faces it lies on, so its ends are on the face and
 /// a hit there needs no trim query. The query rebuilds the face's loop
 /// polygon per point (measured: 2.2 ms a boolean for eight hits on a
 /// disc face of 250 edges).
@@ -415,14 +410,10 @@ fn at_record_end(
     reach: f64,
 ) -> bool {
     records.iter().any(|r| {
-        let (face, on) = if face_op == 0 {
-            (r.face_a, r.residue_owner_a != Some(false))
-        } else {
-            (r.face_b, r.residue_owner_a != Some(true))
-        };
+        let face = if face_op == 0 { r.face_a } else { r.face_b };
         let curve = &r.curve.curve_3d;
         let (s0, s1) = curve.parameter_range();
-        on && face == hit.face
+        face == hit.face
             && [s0, s1]
                 .iter()
                 .any(|&s| curve.point_at(s).distance_to(&hit.point) <= reach)

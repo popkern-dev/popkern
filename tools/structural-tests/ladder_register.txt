@@ -49,11 +49,6 @@ rungs: SelectionRung crates/popkern-bool/src/complex/serve.rs
 names: cell complex; cell complex, split into bodies; cellular classifier
 tests: crates/popkern-bool/tests/ladder_climbs.rs
 
-[vertex identity]
-rungs: IdentityRung crates/popkern-bool/src/cellular/vertex_identity.rs
-names: vertex table; graph identity
-tests: crates/popkern-bool/tests/ladder_climbs.rs
-
 [N-body boolean]
 rungs: NaryRung crates/popkern-bool/src/partition/nary.rs
 names: partition; pairwise booleans

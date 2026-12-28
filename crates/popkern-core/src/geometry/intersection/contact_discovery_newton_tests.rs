@@ -25,7 +25,7 @@ fn square() -> NurbsSurface {
 /// along the edge, or one inside the domain, is not.
 #[test]
 fn an_edge_foot_is_stationary_only_where_square_to_the_edge() {
-    let s = square();
+    let s = SurfaceGeometry::Nurbs(square());
     let p = Point3::new(0.4, -0.3, 0.2);
     let at = |c: (f64, f64)| p - s.point_at(c.0, c.1);
     let bound = at((0.4, 0.0)).length();
@@ -78,6 +78,7 @@ fn the_closed_form_gap_gradient_is_the_gaps_differences() {
     let w = ball.parameter_range();
     let walk = Walk {
         s1: &ball,
+        periods: (None, None),
         gap: &gap,
         w,
     };
@@ -99,4 +100,67 @@ fn the_closed_form_gap_gradient_is_the_gaps_differences() {
     assert!(walk.slope(0.7, 2.6, (1.0, 0.5)).is_none());
     assert!(walk.slope(0.7, 2.6, (0.3, 0.0)).is_none());
     assert!(walk.slope(0.7, 2.6, (0.3, 0.5)).is_some());
+}
+
+/// A cylinder made as a closed clamped NURBS crosses a wider one lying
+/// across it at their touch, 1e-7 beside its seam: walked to from either
+/// side of the seam, the touch is one point. Held at the seam, the walk
+/// from the far side stopped 1e-7 short of it, and the two loops of the
+/// crossing ended at two points (corpus BB-V 21210).
+#[test]
+fn a_touch_beside_a_closed_charts_seam_is_one_point_from_either_side() {
+    let mut control_points = Vec::new();
+    let mut weights = Vec::new();
+    let ring = [
+        (1.0, 0.0),
+        (1.0, 1.0),
+        (0.0, 1.0),
+        (-1.0, 1.0),
+        (-1.0, 0.0),
+        (-1.0, -1.0),
+        (0.0, -1.0),
+        (1.0, -1.0),
+        (1.0, 0.0),
+    ];
+    for (i, (x, y)) in ring.into_iter().enumerate() {
+        for z in [-1.0, 1.0] {
+            control_points.push(Point3::new(x, y, z));
+            weights.push([1.0, std::f64::consts::FRAC_1_SQRT_2][i % 2]);
+        }
+    }
+    let rod = SurfaceGeometry::Nurbs(NurbsSurface {
+        degree_u: 2,
+        degree_v: 1,
+        knots_u: vec![
+            0.0, 0.0, 0.0, 0.25, 0.25, 0.5, 0.5, 0.75, 0.75, 1.0, 1.0, 1.0,
+        ],
+        knots_v: vec![0.0, 0.0, 1.0, 1.0],
+        control_points,
+        num_u: 9,
+        num_v: 2,
+        weights,
+    });
+    let beside = 1e-7_f64;
+    let touch = Point3::new(beside.pcos(), -beside.psin(), 0.0);
+    let wide = SurfaceGeometry::Cylinder {
+        origin: Point3::new(-touch.x, -touch.y, 0.0),
+        axis: crate::geometry::Vec3::new(-touch.y, touch.x, 0.0),
+        radius: 2.0,
+    };
+    let windows = (
+        rod.parameter_range(),
+        ((0.0, std::f64::consts::TAU), (-3.0, 3.0)),
+    );
+    let scale = super::super::ContactScale {
+        linear: 1e-8,
+        extent: 1.0,
+    };
+    for u in [0.001, 0.01, 0.99, 0.999] {
+        let seed = (u, 0.501);
+        let found =
+            super::super::contact_from((&rod, windows.0), (&wide, windows.1), seed, 1e-6, scale)
+                .expect("the touch");
+        let off = found.point.distance_to(&touch);
+        assert!(off < 1e-9, "from u = {u}: {off:.1e} off");
+    }
 }

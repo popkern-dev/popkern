@@ -89,9 +89,12 @@ pub(crate) struct VertexGroup {
 }
 
 /// A resolution that cannot commit its vertices.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, thiserror::Error)]
 pub enum ResolutionDecline {
     /// A candidate touches a group only the growth cap keeps it out of.
+    #[error(
+        "candidate {candidate} joins vertex {group} only at a tolerance of {needed:e} m, past {cap:e} m"
+    )]
     ToleranceGrowthExceeded {
         /// The group.
         group: usize,
@@ -105,6 +108,10 @@ pub enum ResolutionDecline {
     /// A component too large to search exactly whose canonical-order
     /// partition has more vertices than its lower bound: it may not be
     /// the fewest, and the table never guesses (`partition`).
+    #[error(
+        "{} candidates make {vertices} vertices and perhaps as few as {lower_bound}",
+        members.len()
+    )]
     CandidateResolutionAmbiguous {
         /// The component's index in canonical order.
         component: usize,
@@ -115,6 +122,9 @@ pub enum ResolutionDecline {
         /// The largest set of mutually incompatible candidates.
         lower_bound: usize,
     },
+    /// Every vertex was decided and a record's end lies on none.
+    #[error("the end of an intersection curve lies on no vertex")]
+    EndWithoutVertex,
 }
 
 /// Resolution parameters.

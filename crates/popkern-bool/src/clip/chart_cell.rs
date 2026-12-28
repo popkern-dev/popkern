@@ -9,16 +9,14 @@
 //! `docs/architecture/periodic-chart-cell-clipping.md`.
 
 use popkern_core::tolerance::Tolerance;
-use popkern_core::topology::{BRep, FaceHandle, HalfEdgeHandle};
+use popkern_core::topology::{BRep, FaceHandle};
 
 /// One boundary pcurve's chained sample run.
 pub(crate) struct RingRun {
-    he: HalfEdgeHandle,
     t0: f64,
     t1: f64,
     samples: Vec<(f64, f64)>,
-    /// The boundary pcurve the samples chord, for polishing a window
-    /// end onto it (`chart_cell_crossings::polish_crossing`).
+    /// The boundary pcurve the samples chord.
     pcurve: popkern_core::geometry::pcurve::Pcurve,
     /// Each chord's sag off the pcurve (`chart_cell_lens::chord_sags`).
     sags: Vec<f64>,
@@ -46,11 +44,6 @@ pub(crate) struct ChartCell {
     /// True when the ring closes in the plane (no net period
     /// winding) — the precondition for even-odd containment.
     closes: bool,
-    /// True when the ring runs counter-clockwise (positive area).
-    counter_clockwise: bool,
-    /// Coincidence band for boundary riding (the model's linear
-    /// tolerance, read in uv): see `chart_cell_riding`.
-    band: f64,
     /// The largest chord sag: how far the face reaches past the ring.
     max_sag: f64,
 }
@@ -139,8 +132,6 @@ pub(crate) fn face_chart_cell(
         u_period,
         v_period,
         closes: true,
-        counter_clockwise: area2 > 0.0,
-        band: tolerance.linear(),
         max_sag,
     })
 }
@@ -219,145 +210,8 @@ impl ChartCell {
     }
 }
 
-/// Windows of `curve_uv`'s parameter range that lie inside the cell,
-/// by dense sampling + bisection refinement at the in/out transitions.
-/// A stretch riding the cell boundary takes one half-open verdict
-/// (`chart_cell_riding`). Empty when the curve never enters the cell.
-pub(crate) fn cell_windows(
-    cell: &ChartCell,
-    curve_uv: &popkern_core::geometry::nurbs_curve::NurbsCurve,
-) -> Vec<(f64, f64)> {
-    use popkern_core::geometry::curve::CurveEval as _;
-    let (t0, t1) = curve_uv.parameter_range();
-    let n = (curve_uv.control_points.len() * 4).clamp(96, 1024);
-    let ts: Vec<f64> = (0..=n)
-        .map(|i| t0 + (t1 - t0) * (i as f64) / (n as f64))
-        .collect();
-    let nudges = chart_cell_riding::riding_nudges(cell, curve_uv, &ts);
-    let (ts, nudges) = chart_cell_between::with_hidden_crossings(cell, curve_uv, &ts, &nudges);
-    let n = ts.len() - 1;
-    let at = |t: f64, nudge: Option<(f64, f64)>| {
-        let q = curve_uv.point_at(t);
-        let (du, dv) = nudge.unwrap_or((0.0, 0.0));
-        cell.contains(q.x + du, q.y + dv)
-    };
-    let refine = |mut lo: f64, mut hi: f64, lo_in: bool, nudge: Option<(f64, f64)>| -> f64 {
-        for _ in 0..40 {
-            let mid = 0.5 * (lo + hi);
-            if at(mid, nudge) == lo_in {
-                lo = mid;
-            } else {
-                hi = mid;
-            }
-        }
-        0.5 * (lo + hi)
-    };
-    let mut windows: Vec<(f64, f64)> = Vec::new();
-    let rounding = 64.0 * f64::EPSILON * t0.abs().max(t1.abs()).max(t1 - t0);
-    let mut prev_in = at(ts[0], nudges[0]);
-    let mut inside_since = prev_in.then_some(t0);
-    for i in 1..=n {
-        let now_in = at(ts[i], nudges[i]);
-        if now_in != prev_in {
-            // A transition at a riding stretch's end refines on the
-            // stretch's own (nudged) verdict.
-            let nudge = nudges[i - 1].or(nudges[i]);
-            let mut cross = refine(ts[i - 1], ts[i], prev_in, nudge);
-            if nudge.is_none() {
-                // A chord's sag moves its crossing along a shallow
-                // record by sag / sin(angle): sixteen sampling intervals
-                // either side (a u-circle of radius 2200 chorded in 32
-                // steps sags 10, and its crossing stood 1.4e-3 of the
-                // record short of the pcurve's; scene 557).
-                // Never past the transition before it, so windows keep
-                // their order.
-                let before = inside_since.or(windows.last().map(|w| w.1));
-                let lo = before.map_or(ts[i.saturating_sub(17)], |b| {
-                    ts[i.saturating_sub(17)].max(b)
-                });
-                let hi = ts[(i + 16).min(n)];
-                cross = cell.polish_crossing(curve_uv, cross, (lo, hi));
-            }
-            if prev_in {
-                // An entry and exit polished onto one root are a touch,
-                // not a piece: the record meets the cell at a point (a
-                // Villarceau circle at the torus's pinch, its window
-                // 1.1e-15 long round 0.5), and a window within rounding
-                // of no length is no span a curve can be split to
-                // (FD3 S3). The floor is the parameter's representable
-                // resolution, not a geometric tolerance.
-                if let Some(start) = inside_since.take()
-                    && cross - start > rounding
-                {
-                    windows.push((start, cross));
-                }
-            } else {
-                inside_since = Some(cross);
-            }
-        }
-        prev_in = now_in;
-    }
-    if let Some(start) = inside_since {
-        windows.push((start, t1));
-    }
-    windows
-}
-
-/// The pair-clip entry: cell-fold windows for a cell-resolvable face,
-/// `None` to keep the caller's tuned machinery. On a CLOSED record a
-/// window through the record's parameter seam is ONE wrapped window
-/// (exit beyond the range end, the joint clip's convention): the cell
-/// of a face straddling the chart seam holds the arc of a u-circle
-/// whose parameter starts at u = 0 as two windows, and the pieces met
-/// at a junction no edge carries (measured, PK-942: a torus halved on
-/// its equator under rotation_z(0.7) served 8 curveless edges there).
-pub(crate) fn cell_clip(
-    brep: &BRep,
-    face: FaceHandle,
-    uv: &popkern_core::geometry::nurbs_curve::NurbsCurve,
-    is_closed: bool,
-) -> Option<super::clip_uv::UvClipResult> {
-    use popkern_core::geometry::curve::CurveEval as _;
-    let cell = face_chart_cell(brep, face, &Tolerance::default())?;
-    let mut windows = cell_windows(&cell, uv);
-    let (t0, t1) = uv.parameter_range();
-    if is_closed
-        && windows.len() >= 2
-        && let (Some(&(first_in, first_out)), Some(&(last_in, last_out))) =
-            (windows.first(), windows.last())
-        && first_in == t0
-        && last_out == t1
-    {
-        windows.pop();
-        windows[0] = (last_in, first_out + (t1 - t0));
-    }
-    if popkern_core::trace::trace_enabled("clip") {
-        eprintln!(
-            "  [cell-clip] {face:?} cell u[{:.3},{:.3}] v[{:.3},{:.3}] -> {} window(s)",
-            cell.u_range.0,
-            cell.u_range.1,
-            cell.v_range.0,
-            cell.v_range.1,
-            windows.len()
-        );
-    }
-    Some(if windows.is_empty() {
-        super::clip_uv::UvClipResult::Outside
-    } else {
-        super::clip_uv::UvClipResult::Windows(windows)
-    })
-}
-
-#[path = "chart_cell_crossings.rs"]
-mod chart_cell_crossings;
-pub(crate) use chart_cell_crossings::cell_crossings;
-
-#[path = "chart_cell_between.rs"]
-mod chart_cell_between;
 #[path = "chart_cell_lens.rs"]
 mod chart_cell_lens;
-#[path = "chart_cell_riding.rs"]
-mod chart_cell_riding;
 #[path = "chart_cell_ring.rs"]
 mod chart_cell_ring;
 
@@ -389,14 +243,11 @@ mod tests {
                 None => {
                     eprintln!("{fh:?}: NOT cell-resolvable");
                     if let Some(bnd) = crate::clip::face_uv_boundary(&torus, fh) {
-                        for (he, pc) in &bnd {
+                        for (_, pc) in &bnd {
                             let (t0, t1) = pc.parameter_range();
                             let p0 = pc.point_at(t0);
                             let p1 = pc.point_at(t1);
-                            eprintln!(
-                                "    he {he:?} ({:.4},{:.4})->({:.4},{:.4})",
-                                p0.x, p0.y, p1.x, p1.y
-                            );
+                            eprintln!("    ({:.4},{:.4})->({:.4},{:.4})", p0.x, p0.y, p1.x, p1.y);
                         }
                     }
                 }

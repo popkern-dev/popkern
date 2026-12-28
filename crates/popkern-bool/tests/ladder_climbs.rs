@@ -153,19 +153,6 @@ fn each_selection_serves() {
 }
 
 #[test]
-fn graph_identity_serves_where_the_vertex_table_declines() {
-    let _alone = alone();
-    let (a, b) = crossing();
-    cut_is_served_by(
-        &a,
-        &b,
-        &[("vertex identity", "vertex table")],
-        "vertex identity",
-        "graph identity",
-    );
-}
-
-#[test]
 fn each_face_walk_serves() {
     let _alone = alone();
     let (a, b) = crossing();

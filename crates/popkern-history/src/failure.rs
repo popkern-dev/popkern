@@ -154,6 +154,8 @@ impl FeatureFailure {
         let (bool_kind, stage) = match error {
             BoolError::NoIntersection => ("NoIntersection", None),
             BoolError::IntersectionFailed { .. } => ("IntersectionFailed", None),
+            BoolError::CurveNotCut { .. } => ("CurveNotCut", None),
+            BoolError::VerticesUndecided { .. } => ("VerticesUndecided", None),
             BoolError::SplitFailed { .. } => ("SplitFailed", None),
             BoolError::ClassificationFailed { .. } => ("ClassificationFailed", None),
             BoolError::MergeFailed { stage, .. } => ("MergeFailed", Some(stage.clone())),

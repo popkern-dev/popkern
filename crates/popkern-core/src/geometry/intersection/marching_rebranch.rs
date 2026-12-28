@@ -206,6 +206,28 @@ pub(crate) fn rebranch_out_of_window(
     ok
 }
 
+/// The parameters of `p` on `surface`, `uv` where they name it within
+/// `linear`; else those found again from there, and `uv` where it is not on
+/// the surface. A ball's seed at u = -0.233, past its seam on the end span
+/// carried on, wrapped to 0.767, a place 2.7e-5 from the seed's at 0.849:
+/// the march from there ran onto another of the balls' curves and over the
+/// pole, and the curve came back three times (corpus BB-O 1009).
+pub(super) fn named_again(
+    surface: &SurfaceGeometry,
+    uv: (f64, f64),
+    p: &Point3,
+    linear: f64,
+) -> (f64, f64) {
+    let holds = |q: &(f64, f64)| surface.point_at(q.0, q.1).distance_to(p) <= linear;
+    if holds(&uv) {
+        return uv;
+    }
+    crate::geometry::uv_projection::project_point_to_uv_near(surface, p, uv.0, uv.1)
+        .filter(holds)
+        .or_else(|| surface.closest_point(p).filter(holds))
+        .unwrap_or(uv)
+}
+
 /// Public-in-crate wrapper over [`rebranch_out_of_window`] for the
 /// seed phase (see the call in `surface_surface.rs`).
 #[allow(clippy::too_many_arguments)]

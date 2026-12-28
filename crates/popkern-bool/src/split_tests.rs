@@ -1,299 +1,132 @@
-// Structural lint marker: this file is test code, included via #[path] under #[cfg(test)].
-#[cfg(test)]
-use super::*;
-use crate::error::{BoolError, Stage};
-use popkern_core::{
-    geometry::{Point3, Vec3, nurbs_curve::NurbsCurve},
-    tolerance::Tolerance,
-    topology::BRep,
-};
+use popkern_core::geometry::curve::{CurveEval as _, CurveGeometry};
+use popkern_core::geometry::curve_account::CurveAccount;
+use popkern_core::geometry::curve_on_surface::CurveOnSurface;
+use popkern_core::geometry::{Point3, Vec3};
+use popkern_core::topology::{BRep, FaceHandle};
 
-fn tol() -> Tolerance {
-    Tolerance::default()
+use super::{Cut, Split};
+
+/// A curve as the splitter reads it: by its points alone.
+fn on(curve: CurveGeometry, to: f64) -> CurveOnSurface {
+    let curve = curve.to_nurbs_in_range((0.0, to));
+    let (t0, t1) = curve.parameter_range();
+    let is_closed = curve.point_at(t0).distance_to(&curve.point_at(t1)) < 1e-12;
+    CurveOnSurface {
+        curve_uv1: curve.clone(),
+        curve_uv2: curve.clone(),
+        curve_3d: curve,
+        is_closed,
+        account: CurveAccount::given(is_closed),
+    }
 }
 
-/// Translate all vertices and geometry of a BRep by a vector offset.
-#[allow(dead_code)]
-fn translate(mut brep: BRep, offset: Vec3) -> BRep {
-    use popkern_core::geometry::{curve::CurveGeometry, surface::SurfaceGeometry};
-    for (_, vertex) in &mut brep.vertices {
-        vertex.position = vertex.position + offset;
-    }
-    for (_, face) in &mut brep.faces {
-        if let Some(ref mut sof) = face.surface
-            && let SurfaceGeometry::Plane { ref mut origin, .. } = sof.geometry
-        {
-            *origin = *origin + offset;
-        }
-    }
-    for (_, edge) in &mut brep.edges {
-        if let Some(ref mut coe) = edge.curve
-            && let CurveGeometry::Line { ref mut origin, .. } = coe.geometry
-        {
-            *origin = *origin + offset;
-        }
-    }
-    brep
+fn line(p: [f64; 3], q: [f64; 3]) -> CurveOnSurface {
+    let [p, q] = [p, q].map(|[x, y, z]| Point3::new(x, y, z));
+    let along = CurveGeometry::Line {
+        origin: p,
+        direction: q - p,
+    };
+    on(along, 1.0)
 }
 
-#[test]
-fn no_records_returns_unchanged_breps() {
-    let a = BRep::unit_cube().expect("cube a");
-    let b = BRep::unit_cube().expect("cube b");
-    let a_faces: Vec<_> = a.faces.keys().collect();
-    let b_faces: Vec<_> = b.faces.keys().collect();
-
-    let result = split_along_curves(a, b, &[], &tol()).expect("no records should succeed");
-
-    // All faces map to themselves.
-    for &fh in &a_faces {
-        assert_eq!(
-            result.fragments_a.origin.get(&fh),
-            Some(&fh),
-            "unsplit face in A should map to itself"
-        );
-    }
-    for &fh in &b_faces {
-        assert_eq!(
-            result.fragments_b.origin.get(&fh),
-            Some(&fh),
-            "unsplit face in B should map to itself"
-        );
-    }
-
-    // No intersection edges.
-    assert!(result.fragments_a.intersection_edges.is_empty());
-    assert!(result.fragments_b.intersection_edges.is_empty());
+fn circle(centre: [f64; 3], radius: f64) -> CurveOnSurface {
+    let [x, y, z] = centre;
+    let round = CurveGeometry::Circle {
+        center: Point3::new(x, y, z),
+        normal: Vec3::new(0.0, 0.0, 1.0),
+        radius,
+    };
+    on(round, std::f64::consts::TAU)
 }
 
-#[test]
-fn split_with_synthetic_record() {
-    // Build a BRep with one square face, split an edge to create a vertex
-    // at the midpoint, then create a synthetic IntersectionRecord that
-    // connects two midpoint vertices.
-    let mut brep_a = BRep::new();
-    let mvfs = brep_a.mvfs(Point3::new(0.0, 0.0, 0.0)).expect("mvfs");
-    let mev1 = brep_a
-        .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
-        .expect("mev1");
-    let mev2 = brep_a
-        .mev(mev1.half_edge_twin, Point3::new(1.0, 1.0, 0.0))
-        .expect("mev2");
-    let mev3 = brep_a
-        .mev(mev2.half_edge_twin, Point3::new(0.0, 1.0, 0.0))
-        .expect("mev3");
-    let mef_r = brep_a
-        .mef(mev3.half_edge_twin, mev1.half_edge)
-        .expect("mef");
+/// The face holding `p` inside.
+fn face_at(body: &BRep, p: [f64; 3]) -> FaceHandle {
+    let p = Point3::new(p[0], p[1], p[2]);
+    (body.faces.keys())
+        .find(|&f| {
+            body.face_point_trim_containment(f, &p)
+                .is_some_and(|c| c.distance < 1e-9)
+        })
+        .expect("a face there")
+}
 
-    // Split two opposite edges at midpoints.
-    let split1 = brep_a.split_edge(mev1.edge, 0.5).expect("split1");
-    let split2 = brep_a.split_edge(mev3.edge, 0.5).expect("split2");
+fn cube_top() -> (BRep, FaceHandle) {
+    let cube = BRep::unit_cube().expect("cube");
+    let top = face_at(&cube, [0.4, 0.3, 1.0]);
+    (cube, top)
+}
 
-    let p1 = brep_a.vertices[split1.vertex].position;
-    let p2 = brep_a.vertices[split2.vertex].position;
-
-    let face_a_handle = mef_r.face;
-    let faces_before = brep_a.faces.len();
-
-    // Create a synthetic curve connecting the two midpoints.
-    let trim_3d = NurbsCurve {
-        degree: 1,
-        knots: vec![0.0, 0.0, 1.0, 1.0],
-        control_points: vec![p1, p2],
-        weights: vec![1.0, 1.0],
-    };
-    let trim_uv = trim_3d.clone();
-
-    use popkern_core::geometry::curve_on_surface::CurveOnSurface;
-    let curve = CurveOnSurface {
-        curve_3d: trim_3d,
-        curve_uv1: trim_uv.clone(),
-        curve_uv2: trim_uv,
-        is_closed: false,
-        account: popkern_core::geometry::curve_account::CurveAccount::given(false),
-    };
-
-    let record = IntersectionRecord {
-        residue_owner_a: None,
-        face_a: face_a_handle,
-        face_b: face_a_handle, // dummy — won't be used for B
-        curve,
-        is_tangent: false,
-        is_coincident: false,
-    };
-
-    // Use a trivial BRep for B (no faces affected).
-    let brep_b = BRep::new();
-
-    let result =
-        split_along_curves(brep_a, brep_b, &[record], &tol()).expect("split should succeed");
-
-    // A should have one more face than before.
-    assert_eq!(result.a.faces.len(), faces_before + 1);
-
-    // The face_a_handle should appear as an origin value.
-    let fragments_from_a: Vec<_> = result
-        .fragments_a
-        .origin
+fn split(body: BRep, face: FaceHandle, curves: &[CurveOnSurface]) -> Split {
+    let cuts: Vec<Cut<'_>> = curves
         .iter()
-        .filter(|&(_, &origin)| origin == face_a_handle)
+        .map(|curve| Cut {
+            faces: vec![face],
+            curve,
+        })
         .collect();
-    assert_eq!(
-        fragments_from_a.len(),
-        2,
-        "splitting one face should produce two fragments"
-    );
-
-    // Intersection edges should be populated.
-    assert!(
-        !result.fragments_a.intersection_edges.is_empty(),
-        "split should create intersection edges"
-    );
+    let split = Split::along(body, &cuts).expect("split");
+    let errors = split.body.validate_all();
+    assert!(errors.is_empty(), "{errors:?}");
+    split
 }
 
-/// Build a square BRep with two midpoint vertices and return (brep, face, p1, p2).
-fn build_splittable_square(
-    origin: Point3,
-) -> (BRep, popkern_core::topology::FaceHandle, Point3, Point3) {
-    let mut brep = BRep::new();
-    let mvfs = brep.mvfs(origin).expect("mvfs");
-    let mev1 = brep
-        .mev_at_vertex(mvfs.vertex, mvfs.loop_, origin + Vec3::new(1.0, 0.0, 0.0))
-        .expect("mev1");
-    let mev2 = brep
-        .mev(mev1.half_edge_twin, origin + Vec3::new(1.0, 1.0, 0.0))
-        .expect("mev2");
-    let mev3 = brep
-        .mev(mev2.half_edge_twin, origin + Vec3::new(0.0, 1.0, 0.0))
-        .expect("mev3");
-    let mef_r = brep.mef(mev3.half_edge_twin, mev1.half_edge).expect("mef");
-    let split1 = brep.split_edge(mev1.edge, 0.5).expect("split1");
-    let split2 = brep.split_edge(mev3.edge, 0.5).expect("split2");
-    let p1 = brep.vertices[split1.vertex].position;
-    let p2 = brep.vertices[split2.vertex].position;
-    (brep, mef_r.face, p1, p2)
+/// The pieces `face` is in.
+fn pieces(split: &Split, face: FaceHandle) -> usize {
+    (split.body.faces.keys())
+        .filter(|&f| split.origin(f) == face)
+        .count()
 }
 
+/// Two curves crossing inside the face make four pieces, whichever comes
+/// first: neither is cut only at its ends.
 #[test]
-fn split_both_sides_succeeds() {
-    // Build two identical square BReps and a synthetic curve that connects
-    // their midpoints. Both A and B faces should be split successfully,
-    // exercising the B-side success path.
-    let (brep_a, face_a_h, p1_a, p2_a) = build_splittable_square(Point3::new(0.0, 0.0, 0.0));
-    let (brep_b, face_b_h, _p1_b, _p2_b) = build_splittable_square(Point3::new(0.0, 0.0, 0.0));
-
-    let trim_3d = NurbsCurve {
-        degree: 1,
-        knots: vec![0.0, 0.0, 1.0, 1.0],
-        control_points: vec![p1_a, p2_a],
-        weights: vec![1.0, 1.0],
-    };
-    use popkern_core::geometry::curve_on_surface::CurveOnSurface;
-    let curve = CurveOnSurface {
-        curve_3d: trim_3d.clone(),
-        curve_uv1: trim_3d.clone(),
-        curve_uv2: trim_3d,
-        is_closed: false,
-        account: popkern_core::geometry::curve_account::CurveAccount::given(false),
-    };
-    let record = IntersectionRecord {
-        residue_owner_a: None,
-        face_a: face_a_h,
-        face_b: face_b_h,
-        curve,
-        is_tangent: false,
-        is_coincident: false,
-    };
-
-    let a_faces_before = brep_a.faces.len();
-    let b_faces_before = brep_b.faces.len();
-
-    let result = split_along_curves(brep_a, brep_b, &[record], &tol())
-        .expect("both-sides split should succeed");
-
-    // Both A and B should have gained a face.
-    assert_eq!(
-        result.a.faces.len(),
-        a_faces_before + 1,
-        "A should gain a face"
-    );
-    assert_eq!(
-        result.b.faces.len(),
-        b_faces_before + 1,
-        "B should gain a face"
-    );
-    // Both should have intersection edges.
-    assert!(!result.fragments_a.intersection_edges.is_empty());
-    assert!(!result.fragments_b.intersection_edges.is_empty());
-}
-
-#[test]
-fn split_b_side_failure_returns_diagnostics() {
-    // Create a valid brep_a (empty — no split needed) and a brep_b with
-    // a single face. Then construct an IntersectionRecord that refers to
-    // brep_b's face with an invalid curve that will cause split_face to fail.
-    // This exercises the split-B error path.
-
-    let brep_a = BRep::new();
-
-    let mut brep_b = BRep::new();
-    let mvfs = brep_b.mvfs(Point3::new(0.0, 0.0, 0.0)).expect("mvfs");
-    let mev1 = brep_b
-        .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
-        .expect("mev1");
-    let mev2 = brep_b
-        .mev(mev1.half_edge_twin, Point3::new(1.0, 1.0, 0.0))
-        .expect("mev2");
-    let mev3 = brep_b
-        .mev(mev2.half_edge_twin, Point3::new(0.0, 1.0, 0.0))
-        .expect("mev3");
-    let mef_r = brep_b
-        .mef(mev3.half_edge_twin, mev1.half_edge)
-        .expect("mef");
-    let face_b_h = mef_r.face;
-
-    // Build a split record that has face_a = non-existent (so A-split skips)
-    // but face_b = valid face in brep_b. Use a degenerate curve (zero-length)
-    // that will cause split_face to fail.
-    let degenerate_curve = NurbsCurve {
-        degree: 1,
-        knots: vec![0.0, 0.0, 1.0, 1.0],
-        // Both endpoints at (2,2,0) — far outside the face, will fail split.
-        control_points: vec![Point3::new(2.0, 2.0, 0.0), Point3::new(2.0, 2.0, 0.0)],
-        weights: vec![1.0, 1.0],
-    };
-    use popkern_core::geometry::curve_on_surface::CurveOnSurface;
-    let curve = CurveOnSurface {
-        curve_3d: degenerate_curve.clone(),
-        curve_uv1: degenerate_curve.clone(),
-        curve_uv2: degenerate_curve,
-        is_closed: false,
-        account: popkern_core::geometry::curve_account::CurveAccount::given(false),
-    };
-
-    // Use a non-existent face handle for face_a so A-side split is skipped.
-    let dummy_face_a = popkern_core::topology::FaceHandle::default();
-    let record = IntersectionRecord {
-        residue_owner_a: None,
-        face_a: dummy_face_a, // not in brep_a → A-side skip
-        face_b: face_b_h,
-        curve,
-        is_tangent: false,
-        is_coincident: false,
-    };
-
-    let result = split_along_curves(brep_a, brep_b, &[record], &tol());
-    // Expect either success (if split_face is lenient) or a SplitFailed error.
-    // Either way the function should not panic.
-    match result {
-        Ok(_) => { /* split_face was lenient — acceptable */ }
-        Err(diag) => {
-            assert!(
-                matches!(diag.error, Some(BoolError::SplitFailed { .. })),
-                "expected SplitFailed diagnostic"
-            );
-            assert_eq!(diag.failed_stage, Some(Stage::Split));
-        }
+fn curves_that_cross_part_the_face_in_four() {
+    let (cube, top) = cube_top();
+    let mut curves = vec![
+        line([0.3, 0.0, 1.0], [0.4, 1.0, 1.0]),
+        line([0.0, 0.6, 1.0], [1.0, 0.7, 1.0]),
+    ];
+    for _ in 0..2 {
+        assert_eq!(pieces(&split(cube.clone(), top, &curves), top), 4);
+        curves.reverse();
     }
+}
+
+/// Two that end on each other, a corner inside the face, part it once.
+#[test]
+fn curves_that_end_on_each_other_part_the_face_together() {
+    let (cube, top) = cube_top();
+    let curves = [
+        line([0.5, 0.0, 1.0], [0.5, 0.5, 1.0]),
+        line([0.0, 0.5, 1.0], [0.5, 0.5, 1.0]),
+    ];
+    assert_eq!(pieces(&split(cube, top, &curves), top), 2);
+}
+
+/// A curve that ends inside the face parts nothing and is not left there.
+#[test]
+fn a_curve_that_ends_inside_leaves_no_trace_on_the_face() {
+    let (cube, top) = cube_top();
+    let split = split(cube, top, &[line([0.5, 0.0, 1.0], [0.5, 0.5, 1.0])]);
+    assert_eq!(pieces(&split, top), 1);
+    assert_eq!(split.body.edges.len(), 13); // The edge it ends on is in two.
+    assert!(split.body.face_vertex_loops(top).is_empty());
+}
+
+#[test]
+fn a_ring_inside_the_face_is_a_hole_and_the_disc_in_it() {
+    let (cube, top) = cube_top();
+    let split = split(cube, top, &[circle([0.5, 0.5, 1.0], 0.2)]);
+    assert_eq!(pieces(&split, top), 2);
+    assert_eq!(split.body.faces[top].inner_loops.len(), 1);
+}
+
+/// A ring round a cylinder is cut where it runs over the seam, wherever its
+/// own closure lies, and both of its ends stand on that one vertex.
+#[test]
+fn a_ring_round_a_cylinder_is_cut_at_the_seam() {
+    let rod = BRep::cylinder(0.3, 2.0).expect("rod");
+    let side = face_at(&rod, [-0.3, 0.0, 1.0]);
+    let split = split(rod, side, &[circle([0.0, 0.0, 0.7], 0.3)]);
+    assert_eq!(pieces(&split, side), 2);
 }

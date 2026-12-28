@@ -145,6 +145,7 @@ fn is_perturbable_error(err: &BoolError) -> bool {
         err,
         BoolError::CoincidentFaces { .. }
             | BoolError::IntersectionFailed { .. }
+            | BoolError::CurveNotCut { .. }
             | BoolError::ClassificationFailed { .. }
     )
 }

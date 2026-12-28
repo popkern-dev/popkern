@@ -168,7 +168,7 @@ impl BRep {
     }
 
     /// Every fin of `face`'s loops.
-    pub(super) fn face_fins(&self, face: FaceHandle) -> Vec<crate::topology::HalfEdgeHandle> {
+    pub fn face_fins(&self, face: FaceHandle) -> Vec<crate::topology::HalfEdgeHandle> {
         let Some(f) = self.faces.get(face) else {
             return Vec::new();
         };

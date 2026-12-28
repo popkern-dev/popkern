@@ -10,13 +10,15 @@ use crate::error::CoreError;
 use crate::geometry::curve_account::CurveEnd;
 use crate::geometry::intersection::degeneracy::DegeneracyHandler;
 use crate::geometry::intersection::marching::marching_rules::{Holds, Rules};
+use crate::geometry::intersection::marching::marching_step::on_windows;
 use crate::geometry::intersection::marching::{
-    MarchEnd, MarchSample, departures_at_ends, march_both_ways, seed_on_curve,
+    MarchEnd, MarchSample, departures_at_ends, march_both_ways, march_periods, seed_on_curve,
 };
 use crate::geometry::intersection::starting_points::find_branch_points;
 use crate::geometry::intersection::surface_surface_consumed::{
     ConsumedTrace, consume_march, consumed_reach, point_near_traces,
 };
+use crate::geometry::surface::SurfaceGeometry;
 use crate::tolerance::Tolerance;
 
 /// The most curves one pair of surfaces may meet in. A corrugated sheet
@@ -46,6 +48,24 @@ fn followed_ends(whole: &[MarchSample], samples: &[MarchSample], ends: [MarchEnd
     Followed {
         is_closed: ends == [MarchEnd::Closed; 2],
         ends: [end(0), end(1)],
+    }
+}
+
+/// `padded`, the entry band about a window of `surface`'s rows, short of a
+/// cone's tip. Past the tip lies the cone's other half: followed from there,
+/// a curve ran over the tip onto the half asked for, and one loop came back
+/// three times (CR-V 10097067).
+fn short_of_tip(surface: &SurfaceGeometry, window: (f64, f64), padded: (f64, f64)) -> (f64, f64) {
+    match surface {
+        SurfaceGeometry::Cone { .. } if window.0 >= 0.0 => (padded.0.max(0.0), padded.1),
+        SurfaceGeometry::Cone { .. }
+        | SurfaceGeometry::Plane { .. }
+        | SurfaceGeometry::Cylinder { .. }
+        | SurfaceGeometry::Sphere { .. }
+        | SurfaceGeometry::Torus { .. }
+        | SurfaceGeometry::Nurbs(_)
+        | SurfaceGeometry::Gregory(_)
+        | SurfaceGeometry::PolyhedralSpline(_) => padded,
     }
 }
 
@@ -83,9 +103,9 @@ pub(super) fn march_seeds(
     let (periodic_u1, periodic_v1) = crate::geometry::chart::ChartDescriptor::closed_of(surface1);
     let (periodic_u2, periodic_v2) = crate::geometry::chart::ChartDescriptor::closed_of(surface2);
     let march_u1 = pad_window(u1_range, periodic_u1);
-    let march_v1 = pad_window(v1_range, periodic_v1);
+    let march_v1 = short_of_tip(surface1, v1_range, pad_window(v1_range, periodic_v1));
     let march_u2 = pad_window(u2_range, periodic_u2);
-    let march_v2 = pad_window(v2_range, periodic_v2);
+    let march_v2 = short_of_tip(surface2, v2_range, pad_window(v2_range, periodic_v2));
 
     // RESCUE rungs when seeding-and-marching emits nothing: exact
     // implicit-distance sign changes on a knot-span grid (a phantom basin
@@ -106,6 +126,16 @@ pub(super) fn march_seeds(
             // found as it lies on its own.
             let seed = seed_on_curve((surface1, surface2), &seed, Holds::Crossing, tolerance)
                 .unwrap_or(seed);
+            // Past the seam of a clamped closed chart its point is of the
+            // last span run on, off the surface: compared so, it lay on no
+            // curve, and a tube cut across was followed 221 times.
+            let seed = on_windows(
+                (surface1, surface2),
+                [(march_u1, march_v1), (march_u2, march_v2)],
+                march_periods(surface1, surface2),
+                seed,
+                (Holds::Crossing, tolerance.linear()),
+            );
             // Skip if already traced through this region.
             let reach = consumed_reach(consumed_radius, (surface1, surface2), &seed, tolerance);
             if point_near_traces(&seed.point, &consumed, reach) {
@@ -141,7 +171,8 @@ pub(super) fn march_seeds(
             // starves the honest re-seeds — tangent-chart uv registration
             // is sloppy enough that a blob's samples can all read
             // out-of-window while later seeds trace the real crossing).
-            let full_trace = ConsumedTrace::through((surface1, surface2), &samples, is_closed);
+            let full_trace =
+                ConsumedTrace::through((surface1, surface2), &samples, is_closed, tolerance);
 
             // The entry band exists so an out-of-window seed can walk into
             // the caller's windows — it must not widen the EMITTED curve:
@@ -183,6 +214,7 @@ pub(super) fn march_seeds(
                     (surface1, surface2),
                     &samples,
                     false,
+                    tolerance,
                 ));
                 continue;
             }
@@ -196,7 +228,7 @@ pub(super) fn march_seeds(
                 &seed,
                 full_trace,
                 (surface1, surface2),
-                reach,
+                (reach, tolerance),
             );
 
             // 4. Segment at UV period jumps, weld marched closure, fit
@@ -242,3 +274,7 @@ pub(super) fn march_seeds(
     }
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "surface_surface_marched_tests.rs"]
+mod tests;

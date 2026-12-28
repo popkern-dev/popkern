@@ -288,9 +288,39 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   about (`merge/walk/chart_embedding_follow.rs`); at the pole itself the
   longitude is the one the curve leaves along, not the chart's zero; and rays that leave a node
   within the tie band of each other are ordered by their angle in space,
-  not in a chart stretched there (`chart_metric.rs`). A record that leaves
-  a face and comes back is cut where it crosses the boundary
-  (`clip/clip_boundary_gaps.rs`).
+  not in a chart stretched there (`chart_metric.rs`).
+- **Chains (PK-1428)** — an intersection curve is cut to its two faces in
+  one place, `popkern-bool/src/chains/`, and nothing after it cuts,
+  filters or joins records again. Each boundary edge of a face is solved
+  against the other face's surface once per pair, so every curve through a
+  place is cut at one point. A curve passes a place it can't be told apart
+  from: its distance off both surfaces over the sine they cross at, bounded
+  by how they bend apart where they touch (`leeway.rs`), read there and
+  never the most a curve is allowed. A stretch between two cuts is read at
+  stations clear of the boundary, inside, outside, along an edge or a
+  touch; stations that disagree mean a missed cut, which is searched for,
+  never outvoted (`reading.rs`). A touch or an overlap is a crossing only
+  where a step past it leaves the edge, never at a loop's own parameter
+  end. A curve is cut too where it crosses a seam (`seams.rs`) and where a
+  many-turn face, a thread's root, passes from one turn to the next with no
+  seam edge there (`turns.rs`). Exactly the resolution off an edge is
+  along it (`within_linear`, never a bare `linear()`), a stretch outside
+  one face is not asked about the other, and a curve passes a point
+  wherever a step of it, halved while it bends, comes nearest
+  (`passes.rs`). What can't be decided declines
+  `ChainDeclined`. No piece lies in one face alone, so there are no trim
+  residues. Splitting a body along its own curves (self trims, imprints)
+  cuts them by the same readings and imprints each piece with
+  `BRep::imprint_curve` (`split.rs`).
+- **A clamped closed chart runs on past its seam (PK-1428)** — on a
+  rational ball the end span carried on stays on the ball, so parameters
+  past the seam name a real point and the ones a period back name
+  another. Whoever wraps a point's parameters checks they still name it
+  and finds it again where they don't (`named_again`, `on_windows`); an
+  unchecked seed marched onto another branch and the boolean served a
+  wrong body. A run's direction at its end is the curve's own: the end
+  segment is halved until it agrees (`chart_embedding_ends.rs`), never
+  replaced by a coarse chord.
 - **Non-manifold boolean results decline** — operands touching only
   along an edge, a line or at a point make a result with zero-thickness
   contacts. `boolean()` returns `BoolError::NonManifoldResult` with the
@@ -352,10 +382,10 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   every thread.
 - **Vertex table** — `popkern-bool/src/tolerance_zone/` resolves every
   intersection's candidate vertices together and decides the cellular
-  graph's record-end vertices and paves; a declined resolution falls
-  back to the graph's snap-then-adopt identity for that boolean (a
-  `VertexTableFallback` shadow line, and its candidates under
-  `POPKERN_COMPLEX_ARTIFACT`).
+  graph's record-end vertices and paves, alone: a declined resolution
+  declines the boolean (`BoolError::VerticesUndecided`, its candidates
+  under `POPKERN_COMPLEX_ARTIFACT`), and no pass moves or joins a record's
+  end after it.
 - **N-body operations** — `popkern_bool::partition` builds one cell
   complex over N solids (`popkern-bool/src/partition/`); `select` /
   `nary_boolean` keep the regions a `SetExpr` accepts, `region_solids`
@@ -379,10 +409,7 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   the full three-body tier's last declines being intersection curves
   ending off their surfaces, filed to hardening). A closed record's
   meeting beside its closure is refined across it
-  (`meetings::wrapped_window`), and a trim residue's end shared with
-  a kept piece follows that piece's junction refinement
-  (`parallel/ff_parallel_residue.rs`: two pieces of one source meet
-  at one point). The meeting search
+  (`meetings::wrapped_window`). The meeting search
   samples a long curve again near a short one it may cross
   (`meetings_sample::near_other`), searches each side of a refined
   meeting's bracket again for a second pass (two shallow crossings
@@ -391,9 +418,7 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   not the reach where they come within the reach, one place per
   stretch at its nearest point (`meetings_candidates.rs`: two rims
   1.5e-6 deep in each other cross twice; one pair's records are
-  placed at their exact contact instead). A trim residue meets no
-  record of its own pair but does meet another pair's (a residue of
-  (A, B) crossing a record of (B, C) on a face of B is a vertex).
+  placed at their exact contact instead).
   When a stage still declines, `nary_boolean` falls back to
   two-operand booleans, logged as a `PartitionFallback` shadow line.
   In the feature tree they are `Feature::Split { tools, keep }`,
@@ -658,12 +683,7 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   did not touch, a stored body of a coarser tolerance loading with
   its defaults made explicit, `BRep::stamp_defaults_at`); a
   candidate lies on a record's interior, and two records meet, within
-  the reach plus the records' fit deviation; a clip's uv boundary
-  crossing is one only where the curves come within the reach in
-  space (`clip/clip_crossing_gap.rs`: a near miss under the
-  tolerance in a stretched chart is past it in space), and a closed
-  record's lone pair of crossings grazing the boundary within the reach
-  (the same side beyond both) is none (`clip/clip_crossing_graze.rs`).
+  the reach plus the records' fit deviation.
   Two curves passing within the tolerance meet where they run parallel
   in their stretch within it, else where they come nearest (a shallow
   crossing), never at the stretch's middle or a minimum of a flat
@@ -674,11 +694,8 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   curve as densely as it needs (`postprocess/junction_reconcile.rs`);
   a glued vertex keeps the glued-away one's tolerance; a recorded
   vertex reach carries the reach's rounding allowance; and a declined
-  partition answers as its pairwise fold does (PK-1183). A clipped end refined
-  a short way onto a junction on its source, where dragging its end
-  control point would bend it off itself, is a re-trim of the source
-  on the piece's own domain (`clip_retrim_on_source.rs`), and
-  circle, arc and ellipse boxes are exact, never sampled (a sampled
+  partition answers as its pairwise fold does (PK-1183).
+  Circle, arc and ellipse boxes are exact, never sampled (a sampled
   rim box missed its extreme and the hole filter kept a piece in the
   hole, `geometry/analytic_curve_box.rs`). A decided vertex records how far
   its edges' ends lie from it, up to its group's grown tolerance
@@ -694,9 +711,9 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   (`boundary_first_pole_sweep.rs`), and the measuring quadrature reads
   a corner as its pole row only where it stands for it (a pole to
   rounding, or a face vertex at the pole within its tolerance;
-  `body_quadrature_pole.rs`; PK-1178); the projected pcurve's local
+  `body_quadrature_singular.rs`; PK-1178); the projected pcurve's local
   refinement also runs on a chart with a singular row
-  (`geometry/chart_singularity.rs`), splits the intervals straying
+  (`geometry/chart/singularity.rs`), splits the intervals straying
   within a tenth of the worst and waits while one still turns past a
   quarter period; a seam's border window carries the reach measured
   in space where the chart is stretched beside a pole
@@ -762,14 +779,7 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   a separate path signed faces by their `orientation` flag, which is a
   winding contract, not a material side (G2 bodies read 42% low,
   PK-1193).
-- **Clip on a face boundary (PK-1190)** — a record lying along a face's
-  boundary edge (a slot's round end standing on a plate) overlaps that
-  edge: an overlap end, or a point hit, is a crossing only where a step
-  past it leaves the edge (`clip/clip_overlap_ends.rs`; a closed loop
-  wraps round its closure, a periodic chart compares whole-period
-  shifts), never the loop's own parameter end; and a closed record's
-  hull swaps to its wrapped complement when the complement rides the
-  face's boundary (`clip/clip_wrap_complement.rs`). A chamfer on a
+- **Chamfer sides on a curved face (PK-1190)** — a chamfer on a
   curved face offsets each station along the chart normal × the curve
   tangent with one sign measured against the face's trim
   (`InteriorHint::ChartSigned`): the boundary centroid read a shallow
@@ -962,14 +972,9 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   (`surface_surface_consumed::consume_march`); a pass that drops samples
   must keep that. An overlap the contact search finds is met only by a
   curve through its loop, else its loop samples are marched, on analytic
-  pairs too (`surface_surface_typed::unmet_overlap_seeds`). Records of an
-  edge's two faces ending at one point of it are its crossing, unless the
-  edge stays on the face from there to its end, whose vertex it then is
-  (`intersect_edge_face_shared_ends.rs`). A point known to lie on a
+  pairs too (`surface_surface_typed::unmet_overlap_seeds`). A point known to lie on a
   surface is projected with `project_point_on_surface` (a cold free-form
-  projection can stop at a seam or on the next turn). A record piece off
-  either of its faces is dropped from both (`merge/walk/region_filter.rs`),
-  carried holes unread.
+  projection can stop at a seam or on the next turn).
 - **Results that must pinch, and corners on the ball (PK-1395, 1396,
   1408, 1409)** — two faces tangent where their surfaces cross make a
   result pinch, known from the operands alone (popkern-bool

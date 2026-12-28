@@ -10,7 +10,6 @@ pub mod plane_section;
 pub mod section;
 pub mod self_intersect;
 pub mod self_trim;
-mod self_trim_sharpen;
 pub mod split_slice;
 
 #[cfg(test)]

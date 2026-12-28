@@ -21,6 +21,8 @@ mod surface_surface_torus_seed;
 mod surface_surface_marched;
 #[path = "surface_surface_trim.rs"]
 mod surface_surface_trim;
+#[path = "surface_surface_window_dips.rs"]
+mod surface_surface_window_dips;
 use surface_surface_marched::march_seeds;
 
 use super::surface_surface_typed::SurfaceWindow;

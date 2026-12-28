@@ -10,10 +10,7 @@ use crate::complex::serve::SelectionRung;
 use crate::error::{BoolDiagnostics, BoolOperation};
 use crate::intersect::IntersectionResult;
 use crate::merge::graph::{IntersectionGraph, Operand};
-use crate::merge::graph_duplicates::remove_collinear_duplicates;
 use crate::merge::graph_intersect::insert_intersection_curves_at;
-use crate::merge::graph_split::split_shared_edges_at_nodes;
-use crate::merge::graph_split_shared::split_edges_at_shared_nodes;
 use crate::merge::radial::sort_all_radial;
 use crate::merge::walk::walk_all_fragments_ext;
 
@@ -84,38 +81,10 @@ impl<'a> Arrangement<'a> {
         // cylinder seam — the crossing — by construction. A circle from
         // an offset walk start (or a swept boss whose seam is elsewhere)
         // must be rotated to that convention.
-        // With the table deciding vertices, it decides where closed
-        // records close (`vertex_identity::decide`).
-        let mut rotated: Vec<crate::intersect::IntersectionRecord> =
+        // The vertex table decides where they close
+        // (`vertex_identity::decide`).
+        let rotated: Vec<crate::intersect::IntersectionRecord> =
             intersection_result.records.clone();
-        // COINCIDENT-INTERFACE containment (PK-465): trim residues are
-        // unproven on booleans that carry coplanar face overlaps — the
-        // tuned flush arbitration owns those interfaces, and residues
-        // riding them destabilized the flush-gusset family's walks
-        // (29.6 loop gap measured). Strip every residue there; the
-        // transversal fixtures the mechanism serves (the angled tap)
-        // carry no overlaps.
-        if !intersection_result.coincidence.face_overlaps.is_empty() {
-            rotated.retain(|r| r.residue_owner_a.is_none());
-        }
-        crate::intersect_residue_filter::drop_kept_flank_residues(
-            &mut rotated,
-            op,
-            original_a,
-            original_b,
-            &intersection_result.aabbs_a,
-            &intersection_result.aabbs_b,
-            tolerance,
-        )
-        .map_err(|error| BoolDiagnostics {
-            error: Some(error),
-            ..BoolDiagnostics::default()
-        })?;
-        // Multi-turn bands get a node where a record crosses their period
-        // lattice above the seam (PK-919).
-        let rotated = crate::intersect_band_lattice::split_records_at_band_lattice(
-            rotated, original_a, original_b,
-        );
         let shared_areas = !intersection_result.coincidence.is_empty();
         let (rotated, identity) = super::vertex_identity::decide(
             (original_a, original_b),
@@ -123,8 +92,17 @@ impl<'a> Arrangement<'a> {
             rotated,
             tolerance,
             shared_areas,
-        );
-        let graph_splits_junctions = identity.graph_identity();
+        )
+        .map_err(|why| {
+            popkern_core::decision::emit(crate::decision::BoolDecision::VerticesUndecided {
+                why: why.clone(),
+            });
+            BoolDiagnostics {
+                error: Some(crate::error::BoolError::VerticesUndecided { why }),
+                failed_stage: Some(crate::error::Stage::Merge),
+                ..BoolDiagnostics::default()
+            }
+        })?;
 
         // Insert original topology from both operands, each table-held
         // vertex at its anchor.
@@ -149,31 +127,17 @@ impl<'a> Arrangement<'a> {
             scopes.and_then(|s| s.b.as_ref()),
             Some(anchors_b),
         );
-        identity.split_edges_at_hits(&mut graph, snap_tol, breps);
-        insert_intersection_curves_at(&mut graph, &rotated, snap_tol, identity.ends.as_deref());
+        crate::merge::graph_paves::split_operand_edges_at_hits(
+            &mut graph,
+            &identity.hit_paves,
+            snap_tol,
+            breps,
+        );
+        // The records arrive split at every place another entity meets them
+        // (the table's paves, plan §4.3a).
+        insert_intersection_curves_at(&mut graph, &rotated, snap_tol, Some(&identity.ends));
         let bodies = [original_a, original_b];
         super::vertex_reach::record_node_zones(&mut graph, &bodies, &identity.reaches, snap_tol);
-        // Split SHARED edges at record×record T-junctions: one record's
-        // endpoint frequently lands mid-span of another (a dovetail
-        // rail's flank trace ends ON the joint-shoulder trace), and the
-        // walk cannot route the junction without a node-split there
-        // (measured: the rail's floor strip never became a fragment and
-        // the carve went non-manifold). Every node is a candidate — the
-        // splitter skips nodes not on a shared edge's interior. With the
-        // table deciding vertices the records arrived split at its paves
-        // (T-junction consequences, plan §4.3a), common-block scenes too,
-        // and the pass serves only the graph's own identity: a declined
-        // table or the kill switch.
-        if graph_splits_junctions {
-            let all_nodes: Vec<usize> = (0..graph.nodes.len()).collect();
-            let before = graph.half_edges.len();
-            split_shared_edges_at_nodes(&mut graph, &all_nodes, snap_tol);
-            crate::complex_shadow::subsumed_pass_fired(
-                "split_shared_edges_at_nodes",
-                (graph.half_edges.len() - before) / 2,
-                0.0,
-            );
-        }
         if popkern_core::trace::trace_enabled("boolean") {
             let mut i = 0;
             while i < graph.half_edges.len() {
@@ -204,50 +168,21 @@ impl<'a> Arrangement<'a> {
         // edge crossing a boss/plate intersection circle) must get a
         // node there or the loop walk cannot route through it.
         if !intersection_result.edge_face_hits.is_empty() || shared_areas {
-            // With the table deciding, the records' ends split the operand
-            // edges it put them on; the dead-end completion (march slop
-            // beyond the table's reach) still runs.
-            if graph_splits_junctions {
-                let before = graph.half_edges.len();
-                split_edges_at_shared_nodes(&mut graph, snap_tol, breps);
-                crate::complex_shadow::subsumed_pass_fired(
-                    "split_edges_at_shared_nodes",
-                    graph.half_edges.len().saturating_sub(before) / 2,
-                    0.0,
-                );
-            } else {
-                crate::merge::graph_paves::split_operand_edges_at_paves(
-                    &mut graph,
-                    &identity.operand_paves,
-                    snap_tol,
-                    breps,
-                );
-                crate::merge::graph_split_shared::complete_dead_end_cuts(
-                    &mut graph, snap_tol, breps,
-                );
-            }
+            // The records' ends split the operand edges the table put them on.
+            crate::merge::graph_paves::split_operand_edges_at_paves(
+                &mut graph,
+                &identity.operand_paves,
+                snap_tol,
+                breps,
+            );
             // A record along an operand edge is one edge with it: the
-            // table's common blocks decide which (plan §4.3a). The graph's
-            // collinear-duplicate search follows, deciding alone under its
-            // own identity and, on the table's path, the residue: curves
-            // the table keeps apart (beyond its vertices' tolerances) that
-            // the walk's own uv dedup still merges on one face, within
-            // 100 × linear (measured: a near-tangent cap's 1e-5 lens).
-            if shared_areas && !graph_splits_junctions {
+            // table's common blocks decide which (plan §4.3a).
+            if shared_areas {
                 crate::merge::graph_duplicates::remove_common_block_duplicates(
                     &mut graph,
                     &identity.common_blocks,
                     &rotated,
                     snap_tol,
-                );
-            }
-            if shared_areas && graph_splits_junctions {
-                let before = graph.duplicate_of.len();
-                remove_collinear_duplicates(&mut graph, tolerance.linear());
-                crate::complex_shadow::subsumed_pass_fired(
-                    "remove_collinear_duplicates",
-                    graph.duplicate_of.len() - before,
-                    0.0,
                 );
             }
         }
@@ -280,11 +215,6 @@ impl<'a> Arrangement<'a> {
             crate::merge::graph::FaceRef,
             crate::chart_walk_fallback::ChartWalkFallbackReason,
         )> = Vec::new();
-        let holes_of =
-            |s: Option<&crate::scope::ActiveScope>| -> Option<popkern_math::hash::FastHashSet<_>> {
-                s.map(|s| s.far_holes.values().flatten().copied().collect())
-            };
-        let carried_holes = [holes_of(scope), holes_of(scopes.and_then(|s| s.b.as_ref()))];
         let fragments = walk_all_fragments_ext(
             &graph,
             &[original_a, original_b],
@@ -297,7 +227,6 @@ impl<'a> Arrangement<'a> {
                 b: &hemap_b,
                 boxes_a: &intersection_result.aabbs_a,
                 boxes_b: &intersection_result.aabbs_b,
-                carried_holes: [carried_holes[0].as_ref(), carried_holes[1].as_ref()],
             }),
             tolerance,
         );

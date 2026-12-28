@@ -47,12 +47,8 @@ pub(super) fn uv_centroid_sample(brep: &BRep, face_handle: FaceHandle) -> Option
     let uv_pt = Point3::new(u_mid, v_mid, 0.0);
 
     // Verify the UV centroid is inside the face's outer boundary.
-    if !crate::split_inner_loop::point_inside_face_uv(
-        brep,
-        face_handle,
-        uv_pt,
-        &Tolerance::default(),
-    ) {
+    if !crate::uv_containment::point_inside_face_uv(brep, face_handle, uv_pt, &Tolerance::default())
+    {
         return None;
     }
 
@@ -121,7 +117,7 @@ pub(crate) fn face_grid_samples(brep: &BRep, face_handle: FaceHandle, k: usize) 
         for j in 0..k {
             let u = lo.0 + (hi.0 - lo.0) * (i as f64 + 0.5) / k as f64;
             let v = lo.1 + (hi.1 - lo.1) * (j as f64 + 0.5) / k as f64;
-            let on_face = crate::split_inner_loop::point_inside_face_uv(
+            let on_face = crate::uv_containment::point_inside_face_uv(
                 brep,
                 face_handle,
                 Point3::new(u, v, 0.0),
@@ -172,7 +168,7 @@ fn inner_loop_uv_contains(
         }
     }
 
-    Some(crate::split_inner_loop::ray_cast_contains(&polygon, u, v))
+    Some(crate::uv_containment::ray_cast_contains(&polygon, u, v))
 }
 
 #[cfg(test)]

@@ -24,19 +24,22 @@ const SAMPLES: usize = 9;
 /// chopped the rim record into zero-length pieces, and the union
 /// declined on curveless edges. Coincident contact is the overlap
 /// records' business.
+///
+/// Within the tolerance is read as everywhere, its rounding allowed: an
+/// edge exactly one tolerance off a wall was beside every curve of the wall
+/// and yet not on it, and a chain took its whole length for one touch.
 pub(crate) fn edge_lies_on_surface(
     curve: &CurveGeometry,
     t_range: (f64, f64),
     surface: &SurfaceGeometry,
     tolerance: &Tolerance,
 ) -> bool {
-    let band = tolerance.linear();
     (0..SAMPLES).all(|k| {
         let t = t_range.0 + (t_range.1 - t_range.0) * k as f64 / (SAMPLES - 1) as f64;
         let p = curve.point_at(t);
         surface
             .closest_point(&p)
-            .is_some_and(|(u, v)| surface.point_at(u, v).distance_to(&p) <= band)
+            .is_some_and(|(u, v)| tolerance.within_linear(surface.point_at(u, v).distance_to(&p)))
     })
 }
 

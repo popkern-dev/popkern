@@ -21,7 +21,6 @@
 //! only where there is no touch).
 
 use popkern_core::geometry::intersection::contact_classify::ContactSide;
-use popkern_core::geometry::surface::SurfaceEval;
 use popkern_core::topology::{BRep, FaceHandle};
 
 use crate::parallel::ff_parallel::ff_parallel_contacts::FaceContact;
@@ -90,7 +89,8 @@ pub(super) fn outward(
     uv: (f64, f64),
 ) -> Option<(popkern_core::geometry::Vec3, bool)> {
     let s = body.faces.get(face)?.surface.as_ref()?;
-    let n = s.geometry.normal_at(uv.0, uv.1).normalized()?;
+    // At a chart's pole the partials alone give no normal.
+    let n = popkern_core::geometry::chart::unit_normal(&s.geometry, uv)?;
     Some(if s.orientation {
         (n, true)
     } else {

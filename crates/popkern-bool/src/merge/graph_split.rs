@@ -427,8 +427,6 @@ pub(crate) use nearest::nearest_param_on_curve;
 mod curved;
 pub(in crate::merge) use curved::point_on_curved_graph_edge;
 
-pub(crate) use super::graph_split_at_nodes::split_shared_edges_at_nodes;
-
 #[cfg(test)]
 #[path = "graph_split_tests.rs"]
 mod tests;

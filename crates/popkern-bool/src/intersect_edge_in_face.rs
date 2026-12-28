@@ -403,7 +403,6 @@ pub(crate) fn edge_record(
         },
         is_tangent,
         is_coincident: false,
-        residue_owner_a: None,
     })
 }
 

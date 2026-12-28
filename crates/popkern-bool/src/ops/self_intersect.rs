@@ -21,7 +21,7 @@ use popkern_core::geometry::intersection::surface_surface::{
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
-use crate::clip::clip_curve_to_faces;
+use crate::chains::cut_to_faces;
 use crate::error::BoolError;
 use crate::intersect::bounded_parameter_range;
 
@@ -120,7 +120,12 @@ pub fn find_self_intersections(body: &BRep) -> Result<SelfIntersectionScan, Bool
                 coincident_skipped += 1;
                 continue;
             };
-            for clipped in clip_curve_to_faces(body, face_a, body, face_b, &curve, None) {
+            let pieces = cut_to_faces((body, face_a), (body, face_b), &curve, &Tolerance::default())
+                .map_err(|why| BoolError::CurveNotCut {
+                    faces: (face_a, face_b),
+                    why,
+                })?;
+            for clipped in pieces {
                 if curve_length_estimate(&clipped) < min_curve_length {
                     continue;
                 }

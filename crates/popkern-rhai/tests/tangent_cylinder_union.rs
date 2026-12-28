@@ -167,7 +167,6 @@ fn a_stadium_box_tangent_to_two_rods_serves() {
 /// rod). Every boundary point then sits within tolerance of the exact
 /// body, so |ΔV| ≤ tolerance × surface area bounds the volume.
 #[test]
-#[ignore = "known gap: PK-1428 the tangent stadium union at the 1e-8 resolution"]
 fn the_stadium_serves_through_tangency() {
     let decisions = popkern_core::decision::Recording::start();
     let linear = popkern_core::tolerance::Tolerance::default().linear();
@@ -195,21 +194,11 @@ fn the_stadium_serves_through_tangency() {
         };
         match serve(&stadium(w), &format!("{name}.rhai")) {
             Ok(mut s) => {
-                // Fallbacks the report shows since it reads every
-                // decision (FD1): a box exactly one tolerance inside
-                // the rods grows the vertex table past its cap and the
-                // complex declines, so the union serves through both
-                // weaker rungs. Expected until PK-1439; any other delta
-                // serving through a fallback fails.
-                let expected: &[&str] = if delta == -1e-6 {
-                    &[
-                        "stadium: vertex table -> graph identity",
-                        "stadium: cell complex -> cellular classifier",
-                    ]
-                } else {
-                    &[]
-                };
-                assert_eq!(s.fallbacks, expected, "{name}: fallbacks served");
+                assert!(
+                    s.fallbacks.is_empty(),
+                    "{name} served through {:?}",
+                    s.fallbacks
+                );
                 assert_volume_within(&name, &mut s, want, 1, allowed)
             }
             Err(e) => failures.push(format!("δ = {delta:e}: {}", e.lines().next().unwrap_or(""))),

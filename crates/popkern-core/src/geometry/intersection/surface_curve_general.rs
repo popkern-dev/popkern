@@ -193,7 +193,8 @@ pub(crate) fn intersect_surface_curve_general(
 
     // --- Step 2: promote curve to NURBS and decompose into Bezier segments ---
     let nurbs = curve.to_nurbs_in_range(t_range);
-    let bezier_segments = decompose_to_bezier_segments(&nurbs);
+    let mut bezier_segments = decompose_to_bezier_segments(&nurbs);
+    surface_curve_bezier::end_on_window(curve, &mut bezier_segments, t_range);
 
     // Compute AABB for each Bezier segment.
     let curve_segments: Vec<CurveSegment> = bezier_segments
@@ -430,14 +431,18 @@ pub(crate) fn intersect_surface_curve_general(
     // A crossing outside every Newton seed's basin, on the dense
     // (edge-face) path: the signed gap scanned along the kept segments.
     if dense_grid {
-        point_results.extend(surface_curve_scan::scan_crossings(
+        let crossings = surface_curve_scan::scan_crossings(
             surface,
             (u_range, v_range),
             curve,
             &kept,
             (u_period, v_period),
             tolerance,
-        ));
+        );
+        point_results.extend(crossings.into_iter().filter_map(|(t, u, v, p)| {
+            let t = lift_into_window(t, t_range, tolerance.parametric_base(), t_period)?;
+            Some((t, u, v, p))
+        }));
     }
 
     // --- Step 5: deduplicate ---

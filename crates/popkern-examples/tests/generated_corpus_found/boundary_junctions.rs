@@ -192,8 +192,8 @@ fn a_long_closed_record_between_two_cones_closes() {
 /// tube v in [π, 2π] met it on one crossing only (the other lay on the
 /// loop's stretch below v = 0, a v period off), so the face dropped its
 /// piece, the neighbouring face's record dangled at their shared edge and
-/// the union's loop broke (`clip_window_crossings::v_lifts`: a
-/// v-periodic chart's lifts by whole v periods).
+/// the union's loop broke (a v-periodic chart's trims are read by whole v
+/// periods too).
 #[test]
 fn a_loop_winding_round_a_torus_tube_keeps_its_piece_of_a_half_tube_face() {
     passes(
@@ -207,9 +207,8 @@ fn a_loop_winding_round_a_torus_tube_keeps_its_piece_of_a_half_tube_face() {
 /// crosses the neck's near edge 4.4e-5 from that vertex. The record of
 /// that face ending there was taken for a dead end and its node pulled
 /// onto the edge across the neck, 8.6e-5 away; the face's walk carried
-/// the records beside it as a slit and the union's loop broke
-/// (`complete_dead_end_cuts`: a record ending on another boundary edge
-/// of its face is joined there).
+/// the records beside it as a slit and the union's loop broke. No record
+/// ends off the edge it was cut at now, and nothing moves an end.
 #[test]
 fn a_record_ending_on_one_side_of_a_narrow_neck_keeps_off_the_other() {
     passes(

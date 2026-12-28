@@ -261,6 +261,10 @@ pub(super) fn find_tangent_march_direction(
 /// rejoin glues the wrong-branch point onto the tail, and the
 /// connector piece strands (PK-454: the z = 0.55 band grind served a
 /// 24.6% volume lie).
+///
+/// Past a clamped chart's closure the parameters wrapped to may name another
+/// point; the seed's own is then found again on the surface, where it lies
+/// on it ([`super::marching_rebranch::named_again`]).
 #[allow(clippy::too_many_arguments)]
 pub(super) fn principal_branch_seed(
     start: &super::MarchSample,
@@ -270,6 +274,7 @@ pub(super) fn principal_branch_seed(
     surface2: &SurfaceGeometry,
     u2_range: (f64, f64),
     v2_range: (f64, f64),
+    linear: f64,
 ) -> super::MarchSample {
     let real = |analytic: Option<f64>, chart: Option<f64>| analytic.or(chart);
     let (a1u, a1v) = crate::geometry::chart::ChartDescriptor::evaluation_periods_of(surface1);
@@ -289,6 +294,9 @@ pub(super) fn principal_branch_seed(
     s.v1 = wrap(s.v1, v1_range, real(a1v, c1v));
     s.u2 = wrap(s.u2, u2_range, real(a2u, c2u));
     s.v2 = wrap(s.v2, v2_range, real(a2v, c2v));
+    let named = super::marching_rebranch::named_again;
+    (s.u1, s.v1) = named(surface1, (s.u1, s.v1), &start.point, linear);
+    (s.u2, s.v2) = named(surface2, (s.u2, s.v2), &start.point, linear);
     s
 }
 

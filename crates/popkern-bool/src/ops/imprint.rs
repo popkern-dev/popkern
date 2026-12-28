@@ -8,14 +8,14 @@
 use popkern_core::attempt::Climb;
 use popkern_core::geometry::curve_on_surface::CurveOnSurface;
 use popkern_core::geometry::edge_triple::{EdgeTripleOptions, compute_edge_geometry_unanchored};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
-use crate::clip::{clip_curve_to_faces, edge_triple_to_curve_on_surface, face_vertex_positions};
+use crate::chains::cut_to_faces;
+use crate::clip::{edge_triple_to_curve_on_surface, face_vertex_positions};
 use crate::decision::BoolDecision;
 use crate::error::BoolError;
-use crate::intersect::{IntersectionRecord, compute_face_aabbs};
-use crate::split::{SplitSide, split_body_along_curves};
+use crate::intersect::compute_face_aabbs;
+use crate::split::{Cut, Split};
 
 pub use super::imprint_classify::FaceClass;
 
@@ -100,7 +100,6 @@ pub fn imprint(target: &BRep, tool: &BRep) -> Result<ImprintResult, BoolError> {
         let aabbs_target = compute_face_aabbs(target);
         let aabbs_tool = compute_face_aabbs(tool);
         let mut curves = Vec::new();
-        let mut records: Vec<IntersectionRecord> = Vec::new();
         let mut pairs_tested = 0;
 
         for (face_t, aabb_t) in &aabbs_target {
@@ -153,21 +152,17 @@ pub fn imprint(target: &BRep, tool: &BRep) -> Result<ImprintResult, BoolError> {
                 };
                 for triple in triples {
                     if let Some(curve) = edge_triple_to_curve_on_surface(&triple) {
-                        for clipped in
-                            clip_curve_to_faces(target, *face_t, tool, *face_tool, &curve, None)
-                        {
+                        let pieces =
+                            cut_to_faces((target, *face_t), (tool, *face_tool), &curve, tolerance)
+                                .map_err(|why| BoolError::CurveNotCut {
+                                    faces: (*face_t, *face_tool),
+                                    why,
+                                })?;
+                        for clipped in pieces {
                             curves.push(ImprintCurve {
-                                curve: clipped.clone(),
+                                curve: clipped,
                                 target_face: *face_t,
                                 tool_face: *face_tool,
-                            });
-                            records.push(IntersectionRecord {
-                                residue_owner_a: None,
-                                face_a: *face_t,
-                                face_b: *face_tool,
-                                curve: clipped,
-                                is_tangent: false,
-                                is_coincident: false,
                             });
                         }
                     }
@@ -176,10 +171,10 @@ pub fn imprint(target: &BRep, tool: &BRep) -> Result<ImprintResult, BoolError> {
         }
 
         // If no intersections, the target is unchanged.
-        let imprinted_target = if records.is_empty() {
+        let imprinted_target = if curves.is_empty() {
             target.clone().as_result()
         } else {
-            imprinted(target, tool, &records, tolerance)?
+            imprinted(target, tool, &curves)?
         };
         let classes = super::imprint_classify::classify_faces(&imprinted_target, tool, tolerance);
         Ok(ImprintResult {
@@ -193,14 +188,8 @@ pub fn imprint(target: &BRep, tool: &BRep) -> Result<ImprintResult, BoolError> {
 
 /// The target's faces split by the tool: as the cell complex splits
 /// them when both are solids (the same identity booleans use), else (a
-/// sheet, or a partition that declines, recorded) along the records'
-/// target-side curves.
-fn imprinted(
-    target: &BRep,
-    tool: &BRep,
-    records: &[IntersectionRecord],
-    tolerance: &Tolerance,
-) -> Result<BRep, BoolError> {
+/// sheet, or a partition that declines, recorded) along the `curves`.
+fn imprinted(target: &BRep, tool: &BRep, curves: &[ImprintCurve]) -> Result<BRep, BoolError> {
     use popkern_core::topology::BodyKind;
     let solids = target.body_kind() == BodyKind::Solid && tool.body_kind() == BodyKind::Solid;
     let mut climb = Climb::new(&ImprintRung::ALL);
@@ -220,16 +209,19 @@ fn imprinted(
                 }
             }
             ImprintRung::AlongCurves => {
-                return climb.settle(
-                    split_body_along_curves(
-                        target.clone().as_result(),
-                        SplitSide::A,
-                        records,
-                        tolerance,
-                    )
-                    .map(|(body, _)| body)
-                    .map_err(|diag| diag.into_error()),
-                );
+                let cuts: Vec<Cut<'_>> = curves
+                    .iter()
+                    .map(|c| Cut {
+                        faces: vec![c.target_face],
+                        curve: &c.curve,
+                    })
+                    .collect();
+                let split = Split::along(target.clone().as_result(), &cuts);
+                return climb.settle(split.and_then(|s| {
+                    (s.body.validate())
+                        .map_err(|e| BoolError::ValidationFailed(format!("imprint: {e:?}")))?;
+                    Ok(s.body)
+                }));
             }
         }
     }

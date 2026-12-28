@@ -104,16 +104,8 @@ pub(crate) fn record_meetings_over(
         samples[k].get_or_init(|| super::meetings_sample::sample(&records[k].curve.curve_3d))
     };
     let mut out = Vec::new();
-    // A trim residue meets no record of its own pair (its walk owns
-    // it), but another pair's record crossing it on a face of one body
-    // is a vertex of both (a residue of (A, B) crossing a record of
-    // (B, C) on a face of B, as the partition's crossing split found).
-    let residue = |k: usize| records[k].residue_owner_a.is_some();
     for i in 0..records.len() {
         for j in i..records.len() {
-            if (residue(i) || residue(j)) && pair(i) == pair(j) {
-                continue;
-            }
             let shares = faces_of(&records[i], pair(i))
                 .iter()
                 .any(|f| faces_of(&records[j], pair(j)).contains(f));

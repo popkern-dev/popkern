@@ -95,7 +95,6 @@ pub(super) fn record(curve_3d: NurbsCurve) -> IntersectionRecord {
         },
         is_tangent: false,
         is_coincident: false,
-        residue_owner_a: None,
     }
 }
 

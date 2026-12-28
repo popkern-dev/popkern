@@ -87,3 +87,53 @@ fn a_strip_under_a_period_bounds_the_curve() {
     assert!((ends[0] - window.0).abs() < 1.0e-9, "starts at {}", ends[0]);
     assert!((ends[1] - window.1).abs() < 1.0e-9, "ends at {}", ends[1]);
 }
+
+/// A circle that rises over the floor window's edge between two samples and
+/// sinks back is cut at both of its crossings: the first solve, started from
+/// the one sample inside, stood beside the second crossing and slid to it.
+#[test]
+fn a_dip_over_a_window_edge_keeps_both_crossings() {
+    let (x, y, z) = (
+        Vec3::new(1.0, 0.0, 0.0),
+        Vec3::new(0.0, 1.0, 0.0),
+        Vec3::new(0.0, 0.0, 1.0),
+    );
+    let floor = SurfaceGeometry::Plane {
+        origin: Point3::new(0.0, 0.0, 0.0),
+        normal: z,
+        u_axis: x,
+        v_axis: y,
+    };
+    // Its top stands 0.02 over the edge y = 0.
+    let post = SurfaceGeometry::Cylinder {
+        origin: Point3::new(0.0, -0.98, 0.0),
+        axis: z,
+        radius: 1.0,
+    };
+    let half = (1.0_f64 - 0.98 * 0.98).sqrt();
+    let sample = |across: f64| {
+        let turn = (1.0 - across * across).sqrt().atan2(across);
+        MarchSample {
+            u1: across,
+            v1: turn.sin() - 0.98,
+            u2: turn,
+            v2: 0.0,
+            point: post.point_at(turn, 0.0),
+        }
+    };
+    let samples = [sample(-0.6), sample(0.95 * half), sample(0.6)];
+    let tolerance = Tolerance::default();
+    let kept = trim_to_windows(
+        &samples,
+        &floor,
+        (-1.0, 1.0),
+        (0.0, 1.0),
+        &post,
+        (0.0, std::f64::consts::TAU),
+        (-1.0, 1.0),
+        &tolerance,
+    );
+    let (first, last) = (&kept[0], &kept[kept.len() - 1]);
+    assert!((first.u1 + half).abs() < 1.0e-8, "starts at {}", first.u1);
+    assert!((last.u1 - half).abs() < 1.0e-8, "ends at {}", last.u1);
+}

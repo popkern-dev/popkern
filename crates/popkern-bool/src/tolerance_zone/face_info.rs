@@ -5,8 +5,7 @@
 //! edges or vertices), the vertices **in** it (a member on the face and
 //! none on its boundary), the pave blocks of its own edges the
 //! resolution cuts (**on** blocks), and the **section** blocks: pieces
-//! of the records lying on it. A trim residue lies on its owner's face
-//! only (`IntersectionRecord::residue_owner_a`).
+//! of the records lying on it.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -62,13 +61,8 @@ fn record_faces(
     operands: super::operands::Operands<'_>,
     k: usize,
     r: &IntersectionRecord,
-) -> Vec<(usize, FaceHandle)> {
-    let [fa, fb] = operands.record_faces(k, r);
-    match r.residue_owner_a {
-        Some(true) => vec![fa],
-        Some(false) => vec![fb],
-        None => vec![fa, fb],
-    }
+) -> [(usize, FaceHandle); 2] {
+    operands.record_faces(k, r)
 }
 
 /// FaceInfo for every operand face a record or a candidate lies on,

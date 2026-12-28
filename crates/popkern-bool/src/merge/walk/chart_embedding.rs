@@ -6,7 +6,6 @@
 //! period-branch continuation.
 
 use popkern_core::geometry::curve::{CurveEval, CurveOnEdge};
-use popkern_core::geometry::pcurve::Pcurve;
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use popkern_core::geometry::uv_projection::{
     project_point_to_uv_multisheet, project_point_to_uv_near,
@@ -16,8 +15,12 @@ use crate::merge::graph::{FaceRef, IntersectionGraph};
 
 #[path = "chart_embedding_closed.rs"]
 mod chart_embedding_closed;
+#[path = "chart_embedding_ends.rs"]
+mod chart_embedding_ends;
 #[path = "chart_embedding_follow.rs"]
 mod chart_embedding_follow;
+#[path = "chart_embedding_pcurve.rs"]
+mod chart_embedding_pcurve;
 #[path = "chart_embedding_unfold.rs"]
 mod chart_embedding_unfold;
 #[path = "chart_embedding_zone.rs"]
@@ -67,11 +70,6 @@ pub(crate) struct ChartEmbedding {
 /// [`ChartEmbedding::refined_first`]).
 pub(crate) type RunWithRefinedEnds = (Vec<(f64, f64)>, Option<(f64, f64)>, Option<(f64, f64)>);
 
-/// Acceptance cone for endpoint-refined directions: the chord error
-/// the refinement corrects is ≤ ~0.06 rad, so a refined direction more
-/// than ~0.3 rad off the chord is an artifact, never a correction.
-const REFINED_DIR_AGREEMENT: f64 = 0.95;
-
 impl ChartEmbedding {
     /// Chart departure direction at the run start: the refined sample
     /// when it agrees with the first run segment (a δ-point projected
@@ -84,7 +82,7 @@ impl ChartEmbedding {
         {
             let (du, dv) = (ur - u0, vr - v0);
             let len = (du * du + dv * dv).sqrt();
-            let agrees = (du * cu + dv * cv) / len > REFINED_DIR_AGREEMENT;
+            let agrees = chart_embedding_ends::agree((du / len, dv / len), (cu, cv));
             if len > 1e-13 && (agrees || self.zone_ends.0) {
                 return Some((du / len, dv / len));
             }
@@ -102,7 +100,7 @@ impl ChartEmbedding {
         {
             let (du, dv) = (u1 - ur, v1 - vr);
             let len = (du * du + dv * dv).sqrt();
-            let agrees = (du * cu + dv * cv) / len > REFINED_DIR_AGREEMENT;
+            let agrees = chart_embedding_ends::agree((du / len, dv / len), (cu, cv));
             if len > 1e-13 && (agrees || self.zone_ends.1) {
                 return Some((du / len, dv / len));
             }
@@ -125,15 +123,8 @@ impl ChartEmbedding {
 }
 
 fn first_dir<'a>(mut it: impl Iterator<Item = &'a (f64, f64)>) -> Option<(f64, f64)> {
-    let &(u0, v0) = it.next()?;
-    for &(u, v) in it {
-        let (du, dv) = (u - u0, v - v0);
-        let len = (du * du + dv * dv).sqrt();
-        if len > 1e-13 {
-            return Some((du / len, dv / len));
-        }
-    }
-    None
+    let &start = it.next()?;
+    it.find_map(|&to| chart_embedding_ends::direction(start, to))
 }
 
 /// Sample count per run (inclusive endpoints — the endpoints ARE the
@@ -173,7 +164,7 @@ pub(crate) fn build_embedding(
     let mut run: Option<(RunWithRefinedEnds, EmbeddingSource)> = None;
 
     if let Some(pc) = graph.half_edges[h].pcurve.as_ref()
-        && let Some(samples) = pcurve_run(pc, curve, curve_is_own, surface)
+        && let Some(samples) = chart_embedding_pcurve::pcurve_run(pc, curve, curve_is_own, surface)
     {
         let source = if h == raw {
             EmbeddingSource::OwnPcurve
@@ -317,89 +308,6 @@ pub(crate) fn build_embedding(
     })
 }
 
-/// Sample a pcurve into a run, verified against the half-edge's 3D
-/// curve so a stale full-range pcurve on a split half-edge cannot
-/// produce a wrong-span embedding. Tries the 3D curve's parameter
-/// window directly on the pcurve first (split edges share the parent's
-/// parameter space when consistent), then the pcurve's own full range;
-/// each candidate must 3D-verify at both ends and the middle. Returns
-/// `None` when neither verifies (caller falls through to projection).
-fn pcurve_run(
-    pc: &Pcurve,
-    curve: Option<&CurveOnEdge>,
-    curve_is_own: bool,
-    surface: &SurfaceGeometry,
-) -> Option<RunWithRefinedEnds> {
-    let verify = |s0: f64, s1: f64| -> bool {
-        let Some(c) = curve else {
-            // No 3D curve to verify against: accept the pcurve range.
-            return true;
-        };
-        // The stored 3D curve runs in the OWNER's direction; when it
-        // was borrowed from the twin the parameter window maps
-        // reversed relative to `pc`'s owner. Both orders are checked.
-        let (t0, t1) = if curve_is_own {
-            (c.t_start, c.t_end)
-        } else {
-            (c.t_end, c.t_start)
-        };
-        let p3 = |t: f64| c.geometry.point_at(t);
-        // Lengths in space: the absolute 1 and the span floor read the
-        // tuned scale (fixed-resolution.md S2).
-        let tuned = popkern_core::tuned_scale();
-        let span = p3(t0).distance_to(&p3(t1)).max(1e-9 * tuned);
-        let tol = 1e-6 * (tuned + span);
-        for (fs, ft) in [(0.0, 0.0), (0.5, 0.5), (1.0, 1.0)] {
-            let uv = pc.point_at(s0 + (s1 - s0) * fs);
-            let on_surface = surface.point_at(uv.x, uv.y);
-            let on_curve = p3(t0 + (t1 - t0) * ft);
-            if on_surface.distance_to(&on_curve) > tol {
-                return false;
-            }
-        }
-        true
-    };
-
-    let mut window: Option<(f64, f64)> = None;
-    if let Some(c) = curve {
-        let (w0, w1) = if curve_is_own {
-            (c.t_start, c.t_end)
-        } else {
-            (c.t_end, c.t_start)
-        };
-        // A DEGENERATE 3D window (a zero-length pole edge — the
-        // chart's collapsed v-border) trivially verifies at a single
-        // point and would collapse the run; the pcurve's own full
-        // range carries the real border span (measured: a sphere's
-        // pole edge pcurve spans the whole u-line while its 3D curve
-        // has zero extent).
-        let span3 = c
-            .geometry
-            .point_at(c.t_start)
-            .distance_to(&c.geometry.point_at(c.t_end));
-        if span3 > 1e-9 && verify(w0, w1) {
-            window = Some((w0, w1));
-        }
-    }
-    if window.is_none() && verify(pc.t_start, pc.t_end) {
-        window = Some((pc.t_start, pc.t_end));
-    }
-    let (s0, s1) = window?;
-    let run: Vec<(f64, f64)> =
-        chart_embedding_unfold::run_parameters(pc, surface, (s0, s1), N_SAMPLES)
-            .into_iter()
-            .map(|t| {
-                let p = pc.point_at(t);
-                (p.x, p.y)
-            })
-            .collect();
-    // Endpoint-refined direction samples at δ = span/1000, carried
-    // BESIDE the run (see `ChartEmbedding::refined_first`).
-    let pd0 = pc.point_at(s0 + (s1 - s0) * 1.0e-3);
-    let pd1 = pc.point_at(s0 + (s1 - s0) * (1.0 - 1.0e-3));
-    Some((run, Some((pd0.x, pd0.y)), Some((pd1.x, pd1.y))))
-}
-
 /// Project the 3D curve into the chart, middle sample first so the
 /// period branch is anchored by an unambiguous interior point (curve
 /// endpoints often sit ON the chart seam, where plain projection may
@@ -496,5 +404,8 @@ pub(crate) fn projection_run(
     let td1 = t0 + (t1 - t0) * (1.0 - 1.0e-3);
     let d0 = proj_near(&c.geometry.point_at(td0), run[0])?;
     let d1 = proj_near(&c.geometry.point_at(td1), run[run.len() - 1])?;
+    let of = |x: f64, seed| proj_near(&c.geometry.point_at(t0 + (t1 - t0) * x), seed);
+    let station = 1.0 / N_SAMPLES as f64;
+    chart_embedding_ends::follow_bends(&mut run, (d0, d1), (station, station), &of);
     Some((run, Some(d0), Some(d1)))
 }

@@ -190,7 +190,9 @@ fn one_sided(
     critical.extend(
         grid::seeds(s1, &gap, w1, scale)
             .into_iter()
-            .filter_map(|seed| newton_critical(s1, &gap, seed, window_step, w1)),
+            .filter_map(|seed| {
+                newton_critical((s1, full_periods(s1, w1)), &gap, seed, window_step, w1)
+            }),
     );
     for (uv1, g0) in critical {
         let point = s1.point_at(uv1.0, uv1.1);
@@ -259,7 +261,7 @@ pub fn contact_from(
     let gap = Gap { s2, w2 };
     let (uv1, g0) = singular::critical_beside_singular_row(s1, &gap, w1, seed, scale)
         .filter(|(_, g)| g.abs() <= scale.linear)
-        .or_else(|| newton_critical(s1, &gap, seed, step, w1))?;
+        .or_else(|| newton_critical((s1, full_periods(s1, w1)), &gap, seed, step, w1))?;
     if g0.abs() > scale.linear {
         return None;
     }
@@ -343,11 +345,12 @@ fn admit(found: &mut Vec<SurfaceContact>, slot: Option<usize>, c: SurfaceContact
 /// Intervals of the segment [`one_zone`] samples.
 const ZONE_SAMPLES: usize = 8;
 
-/// Whether the window spans the whole period of `s`'s u and v.
-fn full_periods(s: &dyn SurfaceEval, w: ParamWindow) -> (bool, bool) {
-    let (pu, pv) = crate::geometry::chart::ChartDescriptor::evaluation_periods_of(s);
+/// The periods of `s`'s u and v the window spans whole, a closed clamped
+/// chart's too: a step over its seam goes on at the other end.
+fn full_periods(s: &SurfaceGeometry, w: ParamWindow) -> (Option<f64>, Option<f64>) {
+    let (pu, pv) = crate::geometry::chart::ChartDescriptor::periods_of(s);
     let spans = |(lo, hi): (f64, f64), p: Option<f64>| {
-        p.is_some_and(|p| (hi - lo).abs() >= p * (1.0 - 1e-9))
+        p.filter(|p| *p > 0.0 && (hi - lo).abs() >= p * (1.0 - 1e-9))
     };
     (spans(w.0, pu), spans(w.1, pv))
 }

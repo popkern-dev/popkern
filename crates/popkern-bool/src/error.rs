@@ -74,13 +74,31 @@ pub enum BoolError {
         reason: Box<CoreError>,
     },
 
+    /// An intersection curve could not be cut to the two faces it was made
+    /// from. The input model is unchanged.
+    #[error("the curve between faces {faces:?} could not be cut to them: {why}")]
+    CurveNotCut {
+        /// The faces of the first and second body.
+        faces: (FaceHandle, FaceHandle),
+        /// What could not be decided.
+        why: crate::chains::ChainDeclined,
+    },
+
+    /// Which places where the bodies meet are one could not be decided. The
+    /// input model is unchanged.
+    #[error("the places where the bodies meet could not be told apart: {why}")]
+    VerticesUndecided {
+        /// What could not be decided.
+        why: crate::tolerance_zone::resolve::ResolutionDecline,
+    },
+
     /// Splitting a face along an intersection curve failed.
-    #[error("face split failed on face {face:?}: {reason}")]
+    #[error("face split failed on face {face:?}: {why}")]
     SplitFailed {
         /// The face that could not be split.
         face: FaceHandle,
-        /// Description of the failure.
-        reason: String,
+        /// Why the curve could not be made an edge of it.
+        why: Box<popkern_core::euler::EulerError>,
     },
 
     /// Point-in-solid classification failed for a face fragment.

@@ -47,11 +47,6 @@ pub(crate) struct OperandHalfEdgeMaps<'a> {
     pub boxes_a: &'a [(FaceHandle, Aabb)],
     /// Operand B's face boxes.
     pub boxes_b: &'a [(FaceHandle, Aabb)],
-    /// Each operand's holes a scoped boolean carries, `[a, b]` (PK-814):
-    /// their edges are not in the graph, and they lie away from every
-    /// record. Loop handles are per body, so each set is its own.
-    pub carried_holes:
-        [Option<&'a popkern_math::hash::FastHashSet<popkern_core::topology::LoopHandle>>; 2],
 }
 
 /// The graph half-edges of one stored loop, in loop order; `None` when

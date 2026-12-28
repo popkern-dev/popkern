@@ -107,24 +107,24 @@ impl BRep {
                     continue;
                 };
                 let uv_b = UvPoint { u, v };
-                let trim_a_contains = self.face_trim_classify_uv(
-                    face_a,
-                    surface_a,
-                    UvPoint {
-                        u: uv_a.x,
-                        v: uv_a.y,
-                    },
-                );
-                let trim_b_contains = self.face_trim_classify_uv(face_b, surface_b, uv_b);
+                // Each face is asked about its own image of the sample.
+                let read = |face, surface: &SurfaceGeometry, uv: UvPoint| {
+                    let class = self.face_trim_classify_uv(face, surface, uv);
+                    let place = surface.point_at(uv.u, uv.v);
+                    self.on_boundary_in_space(face, &place, class, linear_tol)
+                };
+                let uv_a = UvPoint {
+                    u: uv_a.x,
+                    v: uv_a.y,
+                };
+                let trim_a_contains = read(face_a, surface_a, uv_a);
+                let trim_b_contains = read(face_b, surface_b, uv_b);
                 trace_trim_overlap_sample(
                     TrimOverlapTraceSample {
                         face: face_a,
                         surface: surface_a,
                         trim_contains: trim_a_contains,
-                        uv: UvPoint {
-                            u: uv_a.x,
-                            v: uv_a.y,
-                        },
+                        uv: uv_a,
                     },
                     TrimOverlapTraceSample {
                         face: face_b,
