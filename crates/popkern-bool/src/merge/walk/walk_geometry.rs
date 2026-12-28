@@ -243,12 +243,10 @@ pub(super) fn pick_by_angle_ext(
 /// Returns `None` for non-planar faces — curved charts keep the
 /// tuned UV-normal path.
 fn planar_walk_normal(face: &FaceRef, operands: &[&BRep]) -> Option<Vec3> {
-    use popkern_core::geometry::surface::SurfaceGeometry;
-
     let brep = operands[face.operand.index()];
     let face_data = brep.faces.get(face.face)?;
     let surface = face_data.surface.as_ref()?;
-    if !matches!(surface.geometry, SurfaceGeometry::Plane { .. }) {
+    if !surface.geometry.is_plane() {
         return None;
     }
     let pts = brep.face_outer_loop_positions(face.face);
@@ -388,7 +386,11 @@ pub(super) fn surface_normal_at_node(
             let radial = pos - *center;
             radial.normalized()
         }
-        _ => None,
+        SurfaceGeometry::Cone { .. }
+        | SurfaceGeometry::Torus { .. }
+        | SurfaceGeometry::Nurbs(_)
+        | SurfaceGeometry::Gregory(_)
+        | SurfaceGeometry::PolyhedralSpline(_) => None,
     }
 }
 

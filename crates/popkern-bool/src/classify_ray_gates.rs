@@ -201,7 +201,12 @@ pub(super) fn axial_span_gate(
             origin: o, axis, ..
         } => Some((*o, *axis)),
         SurfaceGeometry::Cone { apex, axis, .. } => Some((*apex, *axis)),
-        _ => None,
+        SurfaceGeometry::Plane { .. }
+        | SurfaceGeometry::Sphere { .. }
+        | SurfaceGeometry::Torus { .. }
+        | SurfaceGeometry::Nurbs(_)
+        | SurfaceGeometry::Gregory(_)
+        | SurfaceGeometry::PolyhedralSpline(_) => None,
     };
     let Some((axis_origin, axis_dir)) = axis_frame else {
         return HitGate::Accept;
@@ -360,7 +365,11 @@ pub(super) fn multi_turn_band_hit(
             Some(p)
         }
         SurfaceGeometry::Nurbs(_) => None,
-        _ => return None,
+        SurfaceGeometry::Plane { .. }
+        | SurfaceGeometry::Sphere { .. }
+        | SurfaceGeometry::Torus { .. }
+        | SurfaceGeometry::Gregory(_)
+        | SurfaceGeometry::PolyhedralSpline(_) => return None,
     };
     let outer = crate::clip::face_uv_boundary(brep, face_handle)?;
     // Second signature for analytic charts: the OUTER loop must tile

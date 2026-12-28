@@ -404,11 +404,9 @@ pub(super) fn planar_outward_normal(
     brep: &BRep,
     face_handle: popkern_core::topology::FaceHandle,
 ) -> Option<popkern_core::geometry::Vec3> {
-    use popkern_core::geometry::surface::SurfaceGeometry;
-
     let face = brep.faces.get(face_handle)?;
     let surface = face.surface.as_ref()?;
-    if !matches!(surface.geometry, SurfaceGeometry::Plane { .. }) {
+    if !surface.geometry.is_plane() {
         return None;
     }
     let pts = brep.face_outer_loop_positions(face_handle);

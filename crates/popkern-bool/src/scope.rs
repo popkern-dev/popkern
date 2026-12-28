@@ -29,7 +29,7 @@ use popkern_core::geometry::intersection::surface_subdivision::Aabb;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle};
 use slotmap::SecondaryMap;
 
-use crate::error::BoolOperation;
+use crate::error::{BoolOperation, CarryMiss, ScopeFault};
 use crate::intersect::IntersectionResult;
 use crate::merge::graph::Operand;
 
@@ -230,14 +230,14 @@ pub(crate) fn scope_violation(
     intersection: &IntersectionResult,
     scope: &ActiveScope,
     result: &BRep,
-) -> Option<String> {
+) -> Option<ScopeFault> {
     let far: HashSet<FaceHandle> = scope.far.iter().copied().collect();
     let on = |r: &crate::intersect::IntersectionRecord| match operand {
         Operand::A => r.face_a,
         _ /* B */ => r.face_b,
     };
     if let Some(r) = intersection.records.iter().find(|r| far.contains(&on(r))) {
-        return Some(format!("a record lies on far face {:?}", on(r)));
+        return Some(ScopeFault::CurveOnFarFace { face: on(r) });
     }
     let result_keys: HashSet<(String, Vec<[u64; 3]>)> =
         result.faces.keys().map(|f| face_key(result, f)).collect();
@@ -245,19 +245,14 @@ pub(crate) fn scope_violation(
     for &f in &scope.far {
         let carried = result_keys.contains(&face_key(a, f));
         if carried != expected {
-            return Some(format!(
-                "far face {f:?} {} the result ({op:?}){}",
-                if carried {
-                    "is in"
-                } else {
-                    "is not carried unchanged into"
-                },
-                if carried {
-                    String::new()
-                } else {
-                    carry_miss(a, f, result)
+            return Some(if carried {
+                ScopeFault::Kept { face: f }
+            } else {
+                ScopeFault::NotCarried {
+                    face: f,
+                    nearest: carry_miss(a, f, result),
                 }
-            ));
+            });
         }
     }
     let ends = |brep: &BRep, e: &popkern_core::topology::Edge| {
@@ -283,7 +278,7 @@ pub(crate) fn scope_violation(
             if let Some(key) = a.edges.get(eh).and_then(|e| ends(a, e))
                 && !result_edges.contains(&key)
             {
-                return Some(format!("frontier edge {eh:?} did not survive unsplit"));
+                return Some(ScopeFault::FrontierSplit { edge: eh });
             }
         }
     }
@@ -294,7 +289,7 @@ pub(crate) fn scope_violation(
 /// surface kind by vertex positions — its vertex count against the far
 /// face's and the largest distance from a far-face vertex to the
 /// nearest of its vertices.
-fn carry_miss(a: &BRep, face: FaceHandle, result: &BRep) -> String {
+fn carry_miss(a: &BRep, face: FaceHandle, result: &BRep) -> CarryMiss {
     let (kind, _) = face_key(a, face);
     let points = |brep: &BRep, f: FaceHandle| -> Vec<popkern_core::geometry::Point3> {
         face_half_edges(brep, f)
@@ -324,12 +319,9 @@ fn carry_miss(a: &BRep, face: FaceHandle, result: &BRep) -> String {
             best = Some((worst, theirs.len(), rf));
         }
     }
-    match best {
-        Some((d, n, rf)) => format!(
-            ": nearest {kind} result face {rf:?} has {n} loop vertices (far face {}), worst vertex miss {d:.3e}",
-            mine.len()
-        ),
-        None => format!(": no {kind} face in the result"),
+    CarryMiss {
+        vertices: mine.len(),
+        nearest: best.map(|(d, n, rf)| (rf, n, d)),
     }
 }
 
@@ -457,7 +449,7 @@ pub(crate) fn compare_violation(
     op: BoolOperation,
     tolerance: &popkern_core::tolerance::Tolerance,
     assembled: &BRep,
-) -> Option<String> {
+) -> Option<ScopeFault> {
     if !compare_enabled() {
         return None;
     }
@@ -480,7 +472,6 @@ pub(crate) fn compare_violation(
             return None;
         }
         scope_violation(op, operand, brep, intersection, &scope, assembled)
-            .map(|why| format!("{operand:?}: {why}"))
     })
 }
 

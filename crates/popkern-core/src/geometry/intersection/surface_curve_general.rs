@@ -232,15 +232,27 @@ pub(crate) fn intersect_surface_curve_general(
     // ray's corridor pays.
     let fingerprint = match surface {
         SurfaceGeometry::Nurbs(s) => Some(s.content_fingerprint()),
-        _ => None,
+        SurfaceGeometry::Plane { .. }
+        | SurfaceGeometry::Cylinder { .. }
+        | SurfaceGeometry::Cone { .. }
+        | SurfaceGeometry::Sphere { .. }
+        | SurfaceGeometry::Torus { .. }
+        | SurfaceGeometry::Gregory(_)
+        | SurfaceGeometry::PolyhedralSpline(_) => None,
     };
     let (knots_u, knots_v): (&[f64], &[f64]) = match surface {
         SurfaceGeometry::Nurbs(s) => (&s.knots_u, &s.knots_v),
-        _ => (&[], &[]),
+        SurfaceGeometry::Plane { .. }
+        | SurfaceGeometry::Cylinder { .. }
+        | SurfaceGeometry::Cone { .. }
+        | SurfaceGeometry::Sphere { .. }
+        | SurfaceGeometry::Torus { .. }
+        | SurfaceGeometry::Gregory(_)
+        | SurfaceGeometry::PolyhedralSpline(_) => (&[], &[]),
     };
     // Straight curves (classification rays) cull by the exact segment
     // instead of its AABB.
-    let straight = matches!(curve, CurveGeometry::Line { .. });
+    let straight = curve.is_line();
     let straight_meets = |cseg: &CurveSegment, lo: &Point3, hi: &Point3| -> bool {
         !straight || {
             let a = curve.point_at(cseg.t_range.0);

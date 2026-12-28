@@ -483,6 +483,12 @@ pub(super) fn try_dispatch_trig(
 pub(super) fn sphere_chart_is_world(surface: &SurfaceGeometry) -> bool {
     match surface {
         SurfaceGeometry::Sphere { axis, .. } => *axis == crate::geometry::Vec3::Z,
-        _ => true,
+        SurfaceGeometry::Plane { .. }
+        | SurfaceGeometry::Cylinder { .. }
+        | SurfaceGeometry::Cone { .. }
+        | SurfaceGeometry::Torus { .. }
+        | SurfaceGeometry::Nurbs(_)
+        | SurfaceGeometry::Gregory(_)
+        | SurfaceGeometry::PolyhedralSpline(_) => true,
     }
 }

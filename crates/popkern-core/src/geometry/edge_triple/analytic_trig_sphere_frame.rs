@@ -33,7 +33,13 @@ use popkern_math::PortableMath;
 fn sphere_frame(surface: &SurfaceGeometry) -> Option<(Point3, Vec3)> {
     match surface {
         SurfaceGeometry::Sphere { center, axis, .. } => Some((*center, *axis)),
-        _ => None,
+        SurfaceGeometry::Plane { .. }
+        | SurfaceGeometry::Cylinder { .. }
+        | SurfaceGeometry::Cone { .. }
+        | SurfaceGeometry::Torus { .. }
+        | SurfaceGeometry::Nurbs(_)
+        | SurfaceGeometry::Gregory(_)
+        | SurfaceGeometry::PolyhedralSpline(_) => None,
     }
 }
 
@@ -81,7 +87,10 @@ fn chart_u_shift(surface: &SurfaceGeometry, t: &Transform3) -> f64 {
         | SurfaceGeometry::Cone { axis, .. }
         | SurfaceGeometry::Sphere { axis, .. }
         | SurfaceGeometry::Torus { axis, .. } => *axis,
-        _ => return 0.0,
+        SurfaceGeometry::Plane { .. }
+        | SurfaceGeometry::Nurbs(_)
+        | SurfaceGeometry::Gregory(_)
+        | SurfaceGeometry::PolyhedralSpline(_) => return 0.0,
     };
     let (e1, _) = orthonormal_basis(axis);
     let (f1, f2) = orthonormal_basis(t.apply_direction(&axis));

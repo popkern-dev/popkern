@@ -316,18 +316,6 @@ fn diagnostic_entry_carries_3d_location() {
 }
 
 #[test]
-fn bool_error_categories_cover_interference_and_system() {
-    // §13.2: every failure mode has a corresponding error category.
-    // This test pins the new variants so the spec coverage matrix
-    // doesn't regress.
-    use crate::error::BoolError;
-    let interference = BoolError::InterferenceFailed("BVH lookup failed".into());
-    assert!(matches!(interference, BoolError::InterferenceFailed(_)));
-    let system = BoolError::SystemError("out of memory".into());
-    assert!(matches!(system, BoolError::SystemError(_)));
-}
-
-#[test]
 fn boolean_with_progress_emits_phase_events() {
     use crate::progress::{CaptureReporter, ProgressReporter};
     let a = BRep::unit_cube().unwrap();

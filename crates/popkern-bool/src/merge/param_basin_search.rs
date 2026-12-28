@@ -42,7 +42,12 @@ pub(crate) fn curve_scan_count(curve: &CurveGeometry, lo: f64, hi: f64, base: us
     let (lo, hi) = (lo.min(hi), lo.max(hi));
     match curve {
         CurveGeometry::Nurbs(n) => (2 * spans_in(&n.knots, lo, hi)).clamp(base, MAX_STATIONS),
-        _ => base,
+        CurveGeometry::Line { .. }
+        | CurveGeometry::Circle { .. }
+        | CurveGeometry::Arc { .. }
+        | CurveGeometry::Ellipse { .. }
+        | CurveGeometry::Parabola { .. }
+        | CurveGeometry::Hyperbola { .. } => base,
     }
 }
 

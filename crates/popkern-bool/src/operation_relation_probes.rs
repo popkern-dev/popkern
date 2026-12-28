@@ -27,7 +27,7 @@ use popkern_core::topology::{BRep, FaceHandle};
 use popkern_core::validation::FaceUvContainment;
 
 use crate::classify::point_in_solid_final;
-use crate::error::{BoolError, PointClassification};
+use crate::error::{BoolError, InputFault, PointClassification};
 use crate::postprocess::zero_thickness::on_body_boundary;
 
 /// Decisive probes that settle the relation once they agree.
@@ -94,9 +94,7 @@ pub(crate) fn probe_relation(
     tolerance: &Tolerance,
 ) -> Result<ProbeTally, BoolError> {
     if ProbeStream::new(inner, every_face(inner)).next().is_none() {
-        return Err(BoolError::DegenerateInput(
-            "solid has no vertices".to_string(),
-        ));
+        return Err(BoolError::DegenerateInput(InputFault::NoVertices));
     }
     Ok(probe_faces(
         inner,

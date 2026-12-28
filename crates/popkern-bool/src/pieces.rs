@@ -11,7 +11,7 @@
 
 use popkern_core::topology::{BRep, RegionHandle};
 
-use crate::error::BoolError;
+use crate::error::{BoolError, InputFault};
 
 /// The body's pieces, its solids, in slot order (the order a split
 /// served them in).
@@ -44,9 +44,9 @@ pub fn piece_handles(body: &BRep) -> Vec<RegionHandle> {
 /// a half-edge, edge or vertex (the body is not separable pieces).
 pub fn retain_pieces(body: &BRep, keep: &[RegionHandle]) -> Result<BRep, BoolError> {
     popkern_core::kept_report!({
-        body.retain_pieces(keep).map(BRep::as_result).map_err(|e| {
-            BoolError::DegenerateInput(format!("{e}: its pieces cannot be taken apart"))
-        })
+        body.retain_pieces(keep)
+            .map(BRep::as_result)
+            .map_err(|e| BoolError::DegenerateInput(InputFault::PiecesShare(e)))
     })
 }
 

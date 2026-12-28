@@ -17,7 +17,7 @@ use popkern_core::topology::{BRep, FaceHandle};
 
 use crate::coincidence::fit::middle;
 use crate::decision::BoolDecision;
-use crate::error::{BoolError, BoolOperation};
+use crate::error::{BoolError, BoolOperation, ResultFault};
 use crate::face_boxes::body_face_aabbs;
 use crate::merge::graph::Operand;
 
@@ -195,7 +195,7 @@ fn nudged(
         return Err(BoolError::NudgeNotReturned { off: Some(off) });
     }
     let valid = result.validate();
-    valid.map_err(|e| BoolError::ValidationFailed(e.to_string()))?;
+    valid.map_err(|e| BoolError::ValidationFailed(ResultFault::Invalid(e)))?;
     Ok(result)
 }
 

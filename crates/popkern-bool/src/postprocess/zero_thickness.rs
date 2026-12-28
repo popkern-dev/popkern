@@ -91,7 +91,7 @@ pub(crate) fn zero_thickness_contacts(
             let locations = copies.into_iter().map(|(c, _)| c.location).collect();
             Err(crate::error::BoolError::VertexIdentityDefect {
                 locations,
-                reason: glue.to_string(),
+                reason: glue,
             })
         }
     }

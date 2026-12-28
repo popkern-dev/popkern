@@ -133,7 +133,7 @@ fn into_error_fallback_when_no_error_set() {
     };
     let err = diag.into_error();
     assert!(
-        matches!(err, BoolError::MergeFailed { .. }),
+        matches!(err, BoolError::MergeFailed(_)),
         "expected MergeFailed fallback"
     );
 }

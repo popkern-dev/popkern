@@ -6,7 +6,7 @@
 use popkern_core::topology::BRep;
 use popkern_core::topology::entity_history::EntityHistory;
 
-use crate::error::{BoolDiagnostics, BoolError, BoolOperation};
+use crate::error::{BoolDiagnostics, BoolError, BoolOperation, ResultFault};
 use crate::{boolean_ref, operation, validate};
 
 /// Perform a boolean and, on failure, return the error together with
@@ -85,17 +85,17 @@ pub fn boolean_strict(
         let result = boolean_ref(op, a, b)?;
         let report = validate::post_check::post_check(&result, &tol, check_self_intersection);
 
-        let errors: Vec<String> = report
+        let errors: Vec<_> = report
             .findings
             .iter()
             .filter(|f| matches!(f.severity, Severity::Error | Severity::Critical))
-            .map(|f| f.message.clone())
+            .cloned()
             .collect();
 
         if errors.is_empty() {
             Ok(result)
         } else {
-            Err(BoolError::ValidationFailed(errors.join("; ")))
+            Err(BoolError::ValidationFailed(ResultFault::Findings(errors)))
         }
     })
 }

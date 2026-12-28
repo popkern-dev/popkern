@@ -58,6 +58,11 @@ fn endpoint_err_3d(triple: &EdgeTriple) -> f64 {
                 f64::INFINITY
             }
         }
-        _ => 0.0,
+        CurveGeometry::Line { .. }
+        | CurveGeometry::Circle { .. }
+        | CurveGeometry::Arc { .. }
+        | CurveGeometry::Ellipse { .. }
+        | CurveGeometry::Parabola { .. }
+        | CurveGeometry::Hyperbola { .. } => 0.0,
     }
 }

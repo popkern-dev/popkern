@@ -1,7 +1,7 @@
 //! The looser fit: what it joins, what it refuses, and what it leaves alone.
 
 use popkern_core::geometry::{Point3, Transform3, Vec3};
-use popkern_core::topology::{BRep, FaceHandle};
+use popkern_core::topology::BRep;
 
 use crate::error::{RemediationAction, RemediationContext};
 use crate::{
@@ -135,10 +135,7 @@ fn a_fit_is_a_distance() {
 /// A decline names the gap where faces nearly touch, and only then.
 #[test]
 fn faces_nearly_together_are_named() {
-    let declined = BoolError::ClassificationFailed {
-        face: FaceHandle::default(),
-        reason: "for the test".into(),
-    };
+    let declined = BoolError::MergeFailed(crate::error::MergeFault::Vanished);
     let (a, b) = blocks(5e-7);
     let near = gap_to_close(&declined, &[&a, &b]).expect("half a micron apart");
     assert!((near.gap - 5e-7).abs() < 1e-9, "{near:?}");

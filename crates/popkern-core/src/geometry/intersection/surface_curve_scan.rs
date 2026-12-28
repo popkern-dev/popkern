@@ -92,7 +92,9 @@ fn signed_gap(surface: &SurfaceGeometry, p: &Point3) -> Option<f64> {
             let rho = (q - a * h).length();
             Some(((rho - major_radius).powi(2) + h * h).sqrt() - minor_radius)
         }
-        _ => None,
+        SurfaceGeometry::Nurbs(_)
+        | SurfaceGeometry::Gregory(_)
+        | SurfaceGeometry::PolyhedralSpline(_) => None,
     }
 }
 
@@ -111,7 +113,13 @@ pub(super) fn scan_crossings(
     let analytic = signed_gap(surface, &curve.point_at(0.0)).is_some();
     let nurbs = match surface {
         SurfaceGeometry::Nurbs(n) => Some(n),
-        _ => None,
+        SurfaceGeometry::Plane { .. }
+        | SurfaceGeometry::Cylinder { .. }
+        | SurfaceGeometry::Cone { .. }
+        | SurfaceGeometry::Sphere { .. }
+        | SurfaceGeometry::Torus { .. }
+        | SurfaceGeometry::Gregory(_)
+        | SurfaceGeometry::PolyhedralSpline(_) => None,
     };
     if !analytic && nurbs.is_none() {
         return out;

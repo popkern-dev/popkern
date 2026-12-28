@@ -3,6 +3,7 @@
 //! tracing. The no-intersection dispatch
 //! lives in `operation_no_intersection.rs` (500-line cap).
 
+use crate::validate::post_check::PostCheckFinding;
 use popkern_math::hash::FastHashMap as HashMap;
 
 use popkern_core::topology::BRep;
@@ -106,20 +107,21 @@ pub(super) fn validate_with_junction_reconcile_retry(
     tolerance: &popkern_core::tolerance::Tolerance,
     carried: &crate::serve_region::CarriedEdges,
     gate: &mut super::postprocess_gate::ValidityGate,
-) -> Vec<String> {
-    let collect_errors = |report: &crate::validate::post_check::PostCheckReport| -> Vec<String> {
-        report
-            .findings
-            .iter()
-            .filter(|f| {
-                matches!(
-                    f.severity,
-                    crate::error::Severity::Error | crate::error::Severity::Critical
-                )
-            })
-            .map(|f| f.message.clone())
-            .collect()
-    };
+) -> Vec<PostCheckFinding> {
+    let collect_errors =
+        |report: &crate::validate::post_check::PostCheckReport| -> Vec<PostCheckFinding> {
+            report
+                .findings
+                .iter()
+                .filter(|f| {
+                    matches!(
+                        f.severity,
+                        crate::error::Severity::Error | crate::error::Severity::Critical
+                    )
+                })
+                .cloned()
+                .collect()
+        };
     // A body known to validate passes every gate but the curve-surface
     // check without re-measuring them.
     let validated = gate.known_valid();

@@ -24,7 +24,7 @@ use popkern_core::topology::BRep;
 
 use super::Partition;
 use crate::complex::model::CellComplex;
-use crate::error::{BoolError, PointClassification};
+use crate::error::{BoolError, MergeFault, PointClassification};
 use crate::options::NonManifoldPolicy;
 
 /// The face component of every face: faces sharing an edge share one.
@@ -48,13 +48,6 @@ fn face_components(c: &CellComplex) -> Vec<usize> {
         }
     }
     (0..c.faces.len()).map(|f| find(&mut parent, f)).collect()
-}
-
-fn declined(reason: String) -> BoolError {
-    BoolError::MergeFailed {
-        stage: "Complex".to_string(),
-        reason: format!("partition: {reason}"),
-    }
 }
 
 /// Whether `p` lies inside `body`'s closed surface.
@@ -137,15 +130,14 @@ impl Partition {
                 }
             }
             let Some(o) = innermost else {
-                return Err(declined(format!(
-                    "shell {shell} bounds a region from inside, but no other shell encloses it"
-                )));
+                return Err(BoolError::MergeFailed(MergeFault::ShellUnheld { shell }));
             };
             if self.built.regions[o].bodies != self.built.regions[r].bodies {
-                return Err(declined(format!(
-                    "shell {shell} lies in a region of other bodies ({:?}) than its own ({:?})",
-                    self.built.regions[o].bodies, self.built.regions[r].bodies
-                )));
+                return Err(BoolError::MergeFailed(MergeFault::ShellMisplaced {
+                    shell,
+                    held: self.built.regions[o].bodies,
+                    own: self.built.regions[r].bodies,
+                }));
             }
             host[r] = Some(o);
         }

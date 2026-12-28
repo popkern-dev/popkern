@@ -13,7 +13,7 @@
 
 use popkern_core::{tolerance::Tolerance, topology::BRep};
 
-use crate::error::{BoolError, BoolOperation, PhaseMetric, Stage};
+use crate::error::{BoolError, BoolOperation, PhaseMetric, ResultFault, Stage};
 use crate::intersect::IntersectionResult;
 use crate::progress::ProgressReporter;
 
@@ -95,24 +95,19 @@ pub(super) fn select_and_serve(
 pub(crate) fn complete(mut body: BRep) -> Result<BRep, BoolError> {
     if let Err(e) = body.validate() {
         super::helpers_pcurve_coherence::trace_cellular_nonmanifold(&body);
-        return Err(BoolError::ValidationFailed(format!(
-            "assembled result invalid: {e}"
-        )));
+        return Err(BoolError::ValidationFailed(ResultFault::Invalid(e)));
     }
     let _ = body.recompute_pcurves_where_missing();
     match super::first_missing_pcurve_face(&body) {
         None => Ok(body),
-        Some(face) => Err(BoolError::ValidationFailed(format!(
-            "face {face:?} pcurve-incomplete after recompute"
-        ))),
+        Some(face) => Err(BoolError::ValidationFailed(ResultFault::TrimMissing {
+            face,
+        })),
     }
 }
 
 fn unclosed(open: usize) -> BoolError {
-    BoolError::ValidationFailed(format!(
-        "result of two closed operands carries {open} free half-edge(s) after \
-         post-processing — declining rather than serving an open body"
-    ))
+    BoolError::ValidationFailed(ResultFault::Open { sides: open })
 }
 
 impl Stage5<'_, '_> {
@@ -203,7 +198,7 @@ pub(crate) fn finish(
     // Check 9 skips only the carried edges still equal to their sources
     // (the journal reads every write since the assembly; PK-1394).
     let unchanged = carried.unchanged(&result);
-    let pc_errors: Vec<String> = super::helpers::validate_with_junction_reconcile_retry(
+    let pc_errors = super::helpers::validate_with_junction_reconcile_retry(
         &mut result,
         tolerance,
         &unchanged,
@@ -225,7 +220,9 @@ pub(crate) fn finish(
     );
     if !pc_errors.is_empty() {
         super::helpers::trace_invalid_result(&result);
-        return Err(BoolError::ValidationFailed(pc_errors.join("; ")));
+        return Err(BoolError::ValidationFailed(ResultFault::Findings(
+            pc_errors,
+        )));
     }
     run_output_postprocess(&mut result, tolerance, gate, region, carried);
     crate::postprocess::curveless_edge::repair_or_decline_curveless_edges(&mut result, tolerance)?;
@@ -246,7 +243,7 @@ pub(crate) fn finish(
     // output repairs re-register pcurves; a face that still winds gets
     // its pcurves re-derived once, else the boolean declines.
     super::helpers_pcurve_coherence::gate_loop_period_winding(&mut result)
-        .map_err(BoolError::ValidationFailed)?;
+        .map_err(|e| BoolError::ValidationFailed(ResultFault::LoopsWind(e)))?;
 
     crate::serve_tolerances::settle_served(&mut result, carried)?;
 

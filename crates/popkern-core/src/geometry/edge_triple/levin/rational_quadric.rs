@@ -25,7 +25,10 @@ pub(crate) fn surface_to_quadric_rat(surf: &SurfaceGeometry) -> Option<Mat4SymRa
             axis,
             half_angle,
         } => Some(cone_quadric_rat(*apex, *axis, *half_angle)?),
-        _ => None,
+        SurfaceGeometry::Torus { .. }
+        | SurfaceGeometry::Nurbs(_)
+        | SurfaceGeometry::Gregory(_)
+        | SurfaceGeometry::PolyhedralSpline(_) => None,
     }
 }
 

@@ -16,7 +16,7 @@ use super::Stage5;
 use crate::cellular::boolean::Arrangement;
 use crate::complex::serve::SelectionRung;
 use crate::decision::BoolDecision;
-use crate::error::{BoolDiagnostics, BoolError};
+use crate::error::{BoolDiagnostics, BoolError, MergeFault};
 use crate::scope::OperandScopes;
 use crate::serve_region::Carried;
 
@@ -194,10 +194,7 @@ impl Stage5<'_, '_> {
             self.tolerance,
             &body,
         ) {
-            return Err(BoolError::MergeFailed {
-                stage: "ScopeCompare".to_string(),
-                reason: format!("local scope premise violated: {why}"),
-            });
+            return Err(BoolError::MergeFailed(MergeFault::Scope(why)));
         }
         super::complete(body).map(|body| (body, carried))
     }

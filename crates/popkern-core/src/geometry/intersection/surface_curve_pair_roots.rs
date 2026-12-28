@@ -49,11 +49,15 @@ const PIECE_SAMPLES: usize = 8;
 
 /// The parameter period of a periodic conic (2π in its angle).
 pub(super) fn curve_period(curve: &CurveGeometry) -> Option<f64> {
-    matches!(
-        curve,
-        CurveGeometry::Circle { .. } | CurveGeometry::Arc { .. } | CurveGeometry::Ellipse { .. }
-    )
-    .then_some(TAU)
+    match curve {
+        CurveGeometry::Circle { .. }
+        | CurveGeometry::Arc { .. }
+        | CurveGeometry::Ellipse { .. } => Some(TAU),
+        CurveGeometry::Line { .. }
+        | CurveGeometry::Parabola { .. }
+        | CurveGeometry::Hyperbola { .. }
+        | CurveGeometry::Nurbs(_) => None,
+    }
 }
 
 /// `x` moved into `window` (with `slack`), by whole periods when the

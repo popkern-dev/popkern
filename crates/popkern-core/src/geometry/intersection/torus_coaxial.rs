@@ -89,7 +89,10 @@ fn partner_kind(surface: &SurfaceGeometry) -> Option<()> {
         | SurfaceGeometry::Cone { .. }
         | SurfaceGeometry::Sphere { .. }
         | SurfaceGeometry::Torus { .. } => Some(()),
-        _ => None,
+        SurfaceGeometry::Plane { .. }
+        | SurfaceGeometry::Nurbs(_)
+        | SurfaceGeometry::Gregory(_)
+        | SurfaceGeometry::PolyhedralSpline(_) => None,
     }
 }
 
@@ -215,7 +218,10 @@ fn intersect_impl(
                 })
                 .collect()
         }
-        _ => return None,
+        SurfaceGeometry::Plane { .. }
+        | SurfaceGeometry::Nurbs(_)
+        | SurfaceGeometry::Gregory(_)
+        | SurfaceGeometry::PolyhedralSpline(_) => return None,
     };
 
     let (a1, a2v) = orthonormal_basis(axis_n);

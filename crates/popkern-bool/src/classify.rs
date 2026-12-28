@@ -106,7 +106,7 @@ fn face_parameter_range(brep: &BRep, face_handle: FaceHandle) -> UvWindow {
     let mut positions = face_vertex_positions(brep, face_handle);
     if positions.len() < 3 {
         positions = brep.face_outer_loop_sample_positions(face_handle, 8);
-    } else if matches!(surface_on_face.geometry, SurfaceGeometry::Plane { .. }) {
+    } else if surface_on_face.geometry.is_plane() {
         // A plane's curved rim bulges past its vertices: a disc foot
         // whose loop carries only a boss notch's corners windowed v
         // to [1.8, 17] while the disc spans 120, a ray's crossing of
@@ -166,7 +166,11 @@ fn face_parameter_range(brep: &BRep, face_handle: FaceHandle) -> UvWindow {
                 ((v_lo - pad).min(-100.0), (v_hi + pad).max(100.0)),
             );
         }
-        _ => {
+        SurfaceGeometry::Sphere { .. }
+        | SurfaceGeometry::Torus { .. }
+        | SurfaceGeometry::Nurbs(_)
+        | SurfaceGeometry::Gregory(_)
+        | SurfaceGeometry::PolyhedralSpline(_) => {
             // Other non-plane infinite surfaces — historical default.
             return ((-100.0, 100.0), (-100.0, 100.0));
         }

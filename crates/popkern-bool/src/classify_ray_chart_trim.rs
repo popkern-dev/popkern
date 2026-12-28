@@ -102,7 +102,11 @@ pub(super) fn chart_trim_gate(
                 _ => HitGate::Accept,
             }
         }
-        _ => HitGate::Accept,
+        SurfaceGeometry::Plane { .. }
+        | SurfaceGeometry::Torus { .. }
+        | SurfaceGeometry::Nurbs(_)
+        | SurfaceGeometry::Gregory(_)
+        | SurfaceGeometry::PolyhedralSpline(_) => HitGate::Accept,
     }
 }
 
@@ -122,7 +126,8 @@ fn torus_trim_verdict(
     hit: &Point3,
     tolerance: &Tolerance,
 ) -> Option<HitGate> {
-    matches!(surface, SurfaceGeometry::Torus { .. })
+    surface
+        .is_torus()
         .then(|| chart_trim_verdict(brep, face_handle, surface, uv, hit, tolerance))
         .flatten()
 }
@@ -157,8 +162,8 @@ fn chart_trim_verdict(
     hit: &Point3,
     tolerance: &Tolerance,
 ) -> Option<HitGate> {
-    let sphere = matches!(surface, SurfaceGeometry::Sphere { .. });
-    let torus = matches!(surface, SurfaceGeometry::Torus { .. });
+    let sphere = surface.kind() == popkern_core::geometry::surface_kind::SurfaceKind::Sphere;
+    let torus = surface.is_torus();
     let period = popkern_core::geometry::chart::ChartDescriptor::evaluation_periods_of(surface).0?;
     let outer = crate::clip::face_uv_boundary(brep, face_handle)?;
     let inner = crate::clip::face_uv_inner_boundaries(brep, face_handle);

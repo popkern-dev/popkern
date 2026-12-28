@@ -11,11 +11,10 @@
 //! here, and the result is refused.
 
 use popkern_core::geometry::curve::CurveOnEdge;
-use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
-use crate::error::BoolError;
+use crate::error::{BoolError, ResultFault};
 
 /// Give curveless edges between two planes their exact line; refuse
 /// `result` when a curveless edge touches a curved face.
@@ -31,7 +30,7 @@ pub(crate) fn repair_or_decline_curveless_edges(
         let face = b.loops.get(b.half_edges[he].loop_).map(|l| l.face);
         face.and_then(|f| b.faces.get(f))
             .and_then(|f| f.surface.as_ref())
-            .is_some_and(|s| matches!(s.geometry, SurfaceGeometry::Plane { .. }))
+            .is_some_and(|s| s.geometry.is_plane())
     };
     let bare: Vec<_> = result
         .edges
@@ -65,10 +64,9 @@ pub(crate) fn repair_or_decline_curveless_edges(
         );
     }
     if left > 0 {
-        return Err(BoolError::ValidationFailed(format!(
-            "{left} edge(s) of the result carry no curve geometry on a curved face — \
-             declining rather than serving a body the mesher would chord open"
-        )));
+        return Err(BoolError::ValidationFailed(ResultFault::CurveMissing {
+            edges: left,
+        }));
     }
     Ok(())
 }

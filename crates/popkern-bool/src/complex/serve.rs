@@ -9,7 +9,8 @@ use super::model::CellComplex;
 use super::pipeline::{ComplexDecline, ComplexInput, classify_with_complex};
 use super::split_plan::{SplitPlan, split_plan};
 use crate::error::{
-    BoolDiagnostics, BoolError, BoolOperation, ContactKind, NonManifoldContact, Stage,
+    BoolDiagnostics, BoolError, BoolOperation, ComplexFault, ContactKind, MergeFault,
+    NonManifoldContact, Stage,
 };
 use crate::merge::fragment_classify::FragmentSelection;
 
@@ -162,10 +163,9 @@ pub(crate) fn complex_selections(
                 | ComplexDecline::Invalid(_)
                 | ComplexDecline::Radial(_)
                 | ComplexDecline::Region(_)
-                | ComplexDecline::SameDomainMismatch(_) => BoolError::MergeFailed {
-                    stage: "Complex".to_string(),
-                    reason: message.clone(),
-                },
+                | ComplexDecline::SameDomainMismatch(_) => BoolError::MergeFailed(
+                    MergeFault::Complex(ComplexFault(Box::new(decline.clone()))),
+                ),
             };
             Err(failure(error, message))
         }

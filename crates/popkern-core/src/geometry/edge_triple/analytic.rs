@@ -96,10 +96,7 @@ pub(super) fn try_dispatch_marching(
 ) -> Option<Result<EdgeTriple, EdgeTripleError>> {
     // Plane × plane is handled by `try_dispatch_analytic` upstream;
     // skip here to avoid duplicate work.
-    if matches!(
-        (surf_a, surf_b),
-        (SurfaceGeometry::Plane { .. }, SurfaceGeometry::Plane { .. })
-    ) {
+    if surf_a.is_plane() && surf_b.is_plane() {
         return None;
     }
 

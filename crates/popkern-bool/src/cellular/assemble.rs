@@ -16,7 +16,7 @@ use popkern_core::{
 
 use super::edge_sides::{EdgeSides, settle};
 use crate::complex::links::Links;
-use crate::error::{BoolDiagnostics, BoolError, Stage};
+use crate::error::{BoolDiagnostics, BoolError, MergeFault, Stage};
 use crate::merge::fragment_classify::FragmentSelection;
 use crate::merge::graph::IntersectionGraph;
 use crate::merge::walk::Fragment;
@@ -204,27 +204,17 @@ pub(crate) fn cellular_assemble(
             Ok::<_, BoolError>(out)
         };
         let declined = |error| BoolDiagnostics::from_error(error, Stage::Merge);
-        let failed = |reason: String| {
-            BoolDiagnostics::from_error(
-                BoolError::MergeFailed {
-                    stage: format!("{:?}", Stage::Merge),
-                    reason,
-                },
-                Stage::Merge,
-            )
+        let failed = |e: popkern_core::error::CoreError| {
+            declined(BoolError::MergeFailed(MergeFault::Loop(Box::new(e))))
         };
         let outer = wire(&frag.outer_loop, &mut builder).map_err(declined)?;
         if !outer.is_empty() {
-            builder
-                .add_loop(&outer, face_h)
-                .map_err(|e| failed(format!("cellular outer loop: {e}")))?;
+            builder.add_loop(&outer, face_h).map_err(failed)?;
         }
         for ring in &frag.inner_loops {
             let inner = wire(ring, &mut builder).map_err(declined)?;
             if !inner.is_empty() {
-                builder
-                    .add_inner_loop(&inner, face_h)
-                    .map_err(|e| failed(format!("cellular inner loop: {e}")))?;
+                builder.add_inner_loop(&inner, face_h).map_err(failed)?;
             }
         }
 

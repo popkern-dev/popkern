@@ -22,17 +22,17 @@ pub(super) fn far_holes(
     ),
     pad: f64,
 ) -> std::collections::BTreeMap<FaceHandle, Vec<popkern_core::topology::LoopHandle>> {
-    use popkern_core::geometry::surface::SurfaceGeometry;
     let mut out = std::collections::BTreeMap::new();
     for &fh in active {
         let Some(face) = a.faces.get(fh) else {
             continue;
         };
         if face.inner_loops.is_empty()
-            || !matches!(
-                face.surface.as_ref().map(|s| &s.geometry),
-                Some(SurfaceGeometry::Plane { .. })
-            )
+            || !face
+                .surface
+                .as_ref()
+                .map(|s| &s.geometry)
+                .is_some_and(|s| s.is_plane())
         {
             continue;
         }

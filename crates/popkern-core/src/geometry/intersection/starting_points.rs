@@ -46,7 +46,11 @@ pub(crate) fn find_starting_points(
         SurfaceGeometry::Cylinder { .. }
         | SurfaceGeometry::Cone { .. }
         | SurfaceGeometry::Sphere { .. } => s.approximate_to_nurbs_in_range(u, v),
-        _ => s.to_nurbs_in_range(u, v),
+        SurfaceGeometry::Plane { .. }
+        | SurfaceGeometry::Torus { .. }
+        | SurfaceGeometry::Nurbs(_)
+        | SurfaceGeometry::Gregory(_)
+        | SurfaceGeometry::PolyhedralSpline(_) => s.to_nurbs_in_range(u, v),
     };
     let nurbs1 = promote(surface1, u1_range, v1_range);
     let nurbs2 = promote(surface2, u2_range, v2_range);
@@ -366,13 +370,7 @@ pub(crate) fn push_junction_seeds(
     // seeds there added risk with no need (measured: a torus-groove
     // Cylinder×Torus pair exploded to 200k curves under six seeds
     // and the served mesh tore).
-    let free_form = |s: &SurfaceGeometry| {
-        matches!(
-            s,
-            SurfaceGeometry::Nurbs(_) | SurfaceGeometry::Gregory { .. }
-        )
-    };
-    if !free_form(surface1) && !free_form(surface2) {
+    if !surface1.is_free_form() && !surface2.is_free_form() {
         return;
     }
     let mut injected: Vec<StartingPoint> = Vec::new();

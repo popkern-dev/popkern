@@ -267,11 +267,10 @@ pub(super) fn install_fragment_pcurve(
     frag: &crate::merge::walk::Fragment,
     surface: Option<&popkern_core::geometry::surface::SurfaceGeometry>,
 ) {
-    use popkern_core::geometry::surface::SurfaceGeometry;
     let gh = &graph.half_edges[ghe];
     let open_original =
         gh.source.is_unsplit_original() && gh.origin != graph.half_edges[gh.twin].origin;
-    let nurbs_chart = matches!(surface, Some(SurfaceGeometry::Nurbs(_)));
+    let nurbs_chart = surface.is_some_and(|s| s.as_nurbs().is_some());
     let Some(surface) = surface.filter(|_| nurbs_chart || open_original) else {
         return; // analytic chart — the recompute authors exact pcurves
     };

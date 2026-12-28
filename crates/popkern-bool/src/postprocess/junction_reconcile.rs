@@ -265,7 +265,7 @@ pub(crate) fn reconcile_junction_cluster_geometry(brep: &mut BRep, tolerance: &T
                     best = Some(surf.point_at(u, v));
                 }
                 if best.as_ref().is_none_or(|q| q.distance_to(p) > anchor_band)
-                    && let popkern_core::geometry::surface::SurfaceGeometry::Nurbs(nurbs) = surf
+                    && let Some(nurbs) = surf.as_nurbs()
                     && let Some(seeds) = nurbs.projection_seeds()
                     && let Some((u, v)) = popkern_core::geometry::surface::closest_point_from_seeds(
                         nurbs,

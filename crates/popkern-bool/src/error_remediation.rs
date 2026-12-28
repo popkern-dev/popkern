@@ -60,7 +60,6 @@ impl BoolError {
                     // if the caller provided one.
                     tolerance_bump_hint(
                         ctx,
-                        "linear",
                         10.0,
                         "Surface intersection solver failed even after \
                          nudging one face. Try increasing `linear` \
@@ -81,7 +80,6 @@ impl BoolError {
             }
             BoolError::SplitFailed { .. } => tolerance_bump_hint(
                 ctx,
-                "linear",
                 10.0,
                 "Face splitting failed — typically caused by an \
                  intersection curve that lies too close to an existing \
@@ -89,32 +87,7 @@ impl BoolError {
                  heal the input to snap near-coincident features before \
                  retrying.",
             ),
-            BoolError::ClassificationFailed { .. } => {
-                if ctx.nudge_attempted {
-                    tolerance_bump_hint(
-                        ctx,
-                        "coincidence",
-                        2.0,
-                        "Point-in-solid classification failed even after \
-                         nudging. Try increasing `coincidence` \
-                         tolerance so the multi-ray sampler treats \
-                         near-boundary points deterministically, or heal \
-                         the input to eliminate near-tangent face pairs.",
-                    )
-                } else {
-                    tolerance_bump_hint(
-                        ctx,
-                        "coincidence",
-                        2.0,
-                        "Point-in-solid classification failed for a face \
-                         fragment. Try increasing `coincidence` tolerance \
-                         so the multi-ray sampler treats near-boundary \
-                         points deterministically, or heal the input to \
-                         eliminate near-tangent face pairs.",
-                    )
-                }
-            }
-            BoolError::MergeFailed { .. } => Remediation::new(
+            BoolError::MergeFailed(_) => Remediation::new(
                 RemediationAction::HealInput,
                 "Assembling the result solid from selected face \
                  fragments failed. This usually indicates non-manifold \
@@ -169,35 +142,6 @@ impl BoolError {
                  standard `boolean()` entry point — the sheet-aware \
                  dispatcher handles the operation matrix for open \
                  shells.",
-            ),
-            BoolError::InterferenceFailed(_) => {
-                if ctx.nudge_attempted {
-                    tolerance_bump_hint(
-                        ctx,
-                        "linear",
-                        10.0,
-                        "Interference detection failed after nudging. \
-                         Try increasing `linear` tolerance so the \
-                         BVH-backed query treats near-contact pairs as \
-                         overlapping.",
-                    )
-                } else {
-                    Remediation::new(
-                        RemediationAction::RetryWithNudge,
-                        "Interference detection could not determine whether \
-                         the bodies overlap. This is usually a near-tangent \
-                         or near-coincident configuration. Try \
-                         `boolean_with_nudge()` or increase `linear` \
-                         tolerance.",
-                    )
-                }
-            }
-            BoolError::SystemError(_) => Remediation::new(
-                RemediationAction::Precheck,
-                "A system-level resource failure occurred (out of \
-                 memory, per-stage iteration limit exceeded). Simplify \
-                 the input (fewer faces, decimated NURBS surfaces, \
-                 smaller models) and retry.",
             ),
             BoolError::SelfTrimFailed(_) => Remediation::new(
                 RemediationAction::NoAction,
@@ -301,22 +245,11 @@ impl BoolError {
 /// suggested value from `ctx.tolerance` when available. The factor
 /// controls how much the current value is scaled up — 10× is the
 /// default for linear failures, 2× for coincidence.
-fn tolerance_bump_hint(
-    ctx: &RemediationContext,
-    parameter: &str,
-    factor: f64,
-    rationale: &str,
-) -> Remediation {
-    let suggested = ctx.tolerance.map(|t| match parameter {
-        "linear" => t.linear() * factor,
-        "angular" => t.angular() * factor,
-        "parametric" => t.parametric_base() * factor,
-        "coincidence" => t.linear() * 10.0 * factor,
-        _ => t.linear() * factor,
-    });
+fn tolerance_bump_hint(ctx: &RemediationContext, factor: f64, rationale: &str) -> Remediation {
+    let suggested = ctx.tolerance.map(|t| t.linear() * factor);
     Remediation {
         action: RemediationAction::IncreaseTolerance,
-        parameter: Some(parameter.to_string()),
+        parameter: Some("linear".to_string()),
         value: suggested,
         rationale: rationale.to_string(),
     }

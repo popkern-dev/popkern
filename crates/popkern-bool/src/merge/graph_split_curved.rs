@@ -71,11 +71,7 @@ pub(in crate::merge) fn point_on_curved_graph_edge(
         .curve
         .as_ref()
         .or_else(|| graph.half_edges[he.twin].curve.as_ref())?;
-    let curved = match &curve.geometry {
-        popkern_core::geometry::curve::CurveGeometry::Line { .. } => false,
-        popkern_core::geometry::curve::CurveGeometry::Nurbs(n) => n.degree > 1,
-        _ => true,
-    };
+    let curved = curve.geometry.bends();
     if !curved {
         return None;
     }
@@ -92,7 +88,7 @@ pub(in crate::merge) fn point_on_curved_graph_edge(
     // queried [ta, tb] sub-range would clamp to an endpoint fraction
     // and be rejected below anyway, so scoping the gate to
     // overlapping spans preserves the answer exactly.
-    if let popkern_core::geometry::curve::CurveGeometry::Nurbs(n) = &curve.geometry
+    if let Some(n) = curve.geometry.as_nurbs()
         && !span_hull_within(n, ta, tb, point, tolerance)
     {
         return None;

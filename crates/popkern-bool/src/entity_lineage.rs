@@ -202,7 +202,11 @@ pub(crate) fn in_range(
             let shifted = lo + popkern_core::geometry::chart::ops::wrap_into(t - lo, 0.0, period);
             shifted <= hi + slack || shifted >= lo + period - slack
         }
-        _ => t >= lo - slack && t <= hi + slack,
+        CurveGeometry::Line { .. }
+        | CurveGeometry::Arc { .. }
+        | CurveGeometry::Parabola { .. }
+        | CurveGeometry::Hyperbola { .. }
+        | CurveGeometry::Nurbs(_) => t >= lo - slack && t <= hi + slack,
     }
 }
 
@@ -251,7 +255,12 @@ pub(crate) fn foot(
             let s = (*point - p0).dot(&d) / len2;
             Some(n.knots[1] + s * (n.knots[2] - n.knots[1]))
         }
-        _ => closest_point_on_curve(curve, point),
+        CurveGeometry::Circle { .. }
+        | CurveGeometry::Arc { .. }
+        | CurveGeometry::Ellipse { .. }
+        | CurveGeometry::Parabola { .. }
+        | CurveGeometry::Hyperbola { .. }
+        | CurveGeometry::Nurbs(_) => closest_point_on_curve(curve, point),
     }
 }
 

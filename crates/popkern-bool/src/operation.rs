@@ -44,7 +44,7 @@ use popkern_core::{tolerance::Tolerance, topology::BRep};
 
 use crate::cancellation::CancellationToken;
 use crate::coincidence::shared_area::ends_shared_area;
-use crate::error::{BoolDiagnostics, BoolError, BoolOperation, PhaseMetric, Stage};
+use crate::error::{BoolDiagnostics, BoolError, BoolOperation, MergeFault, PhaseMetric, Stage};
 use crate::intersect::find_intersections_with_aabbs;
 use crate::progress::{ProgressEvent, ProgressReporter};
 
@@ -400,10 +400,8 @@ pub(super) fn execute_boolean_pipeline(
 impl BoolDiagnostics {
     /// Extract the error from diagnostics, or produce a generic error if none.
     pub(crate) fn into_error(self) -> BoolError {
-        self.error.unwrap_or_else(|| BoolError::MergeFailed {
-            stage: format!("{:?}", self.failed_stage),
-            reason: "unknown error in boolean pipeline".to_string(),
-        })
+        self.error
+            .unwrap_or_else(|| BoolError::MergeFailed(MergeFault::Unstated(self.failed_stage)))
     }
 }
 

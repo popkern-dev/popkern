@@ -10,7 +10,7 @@
 
 use popkern_core::topology::BRep;
 
-use crate::error::BoolError;
+use crate::error::{BoolError, InputFault};
 use crate::partition::BodySet;
 
 /// The regions of `bodies` (at least two) that `predicate` keeps, as one
@@ -26,9 +26,9 @@ pub fn multi_body_boolean(
 ) -> Result<BRep, BoolError> {
     popkern_core::kept_report!({
         if bodies.len() < 2 {
-            return Err(BoolError::DegenerateInput(
-                "multi-body boolean requires at least 2 bodies".to_string(),
-            ));
+            return Err(BoolError::DegenerateInput(InputFault::TooFewBodies {
+                given: bodies.len(),
+            }));
         }
         let refs: Vec<&BRep> = bodies.iter().collect();
         crate::partition::nary_boolean_where(&refs, predicate, &crate::BoolOptions::default())

@@ -32,7 +32,7 @@ pub fn split_solid_by_plane(
         )?;
         if solid.faces.is_empty() {
             return Err(crate::BoolError::DegenerateInput(
-                "solid has no faces".to_string(),
+                crate::error::InputFault::NoFaces,
             ));
         }
         let normal = plane_normal * -1.0;

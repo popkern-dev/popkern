@@ -28,7 +28,7 @@ pub(super) fn trace_ssi(
             SurfaceGeometry::Cone { .. } => "Cone",
             SurfaceGeometry::Torus { .. } => "Torus",
             SurfaceGeometry::Nurbs(_) => "Nurbs",
-            _ => "Other",
+            SurfaceGeometry::Gregory(_) | SurfaceGeometry::PolyhedralSpline(_) => "Other",
         }
     };
     match &result {

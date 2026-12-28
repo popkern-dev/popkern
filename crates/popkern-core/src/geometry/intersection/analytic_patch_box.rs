@@ -40,7 +40,11 @@ pub(crate) fn analytic_patch_box(
             latitude_box(surface, u, v.1),
         ])),
         SurfaceGeometry::Sphere { center, .. } => Some(sphere_patch_box(surface, *center, u, v)),
-        _ => None,
+        SurfaceGeometry::Plane { .. }
+        | SurfaceGeometry::Torus { .. }
+        | SurfaceGeometry::Nurbs(_)
+        | SurfaceGeometry::Gregory(_)
+        | SurfaceGeometry::PolyhedralSpline(_) => None,
     }
 }
 

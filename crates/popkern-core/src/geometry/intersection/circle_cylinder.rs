@@ -51,7 +51,11 @@ pub(crate) fn intersect_circle_cylinder(
 ) -> Option<Vec<SurfaceCurveIntersection>> {
     let center = match curve {
         CurveGeometry::Circle { center, .. } | CurveGeometry::Arc { center, .. } => *center,
-        _ => return None,
+        CurveGeometry::Line { .. }
+        | CurveGeometry::Ellipse { .. }
+        | CurveGeometry::Parabola { .. }
+        | CurveGeometry::Hyperbola { .. }
+        | CurveGeometry::Nurbs(_) => return None,
     };
     let axis = cylinder.axis.normalized()?;
     let perp = |w: Vec3| w - axis * w.dot(&axis);

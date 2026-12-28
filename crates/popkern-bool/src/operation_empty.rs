@@ -180,13 +180,9 @@ pub(super) fn certify_empty_result(
     if legitimate {
         return Ok(());
     }
-    Err(crate::error::BoolError::MergeFailed {
-        stage: "Merge".to_string(),
-        reason: "empty result from operands that are not in the containment \
-                 configuration an empty result requires; declining rather than \
-                 serving a vanished body"
-            .to_string(),
-    })
+    Err(crate::error::BoolError::MergeFailed(
+        crate::error::MergeFault::Vanished,
+    ))
 }
 
 /// The contacts of a failed union whose operands only touch: their

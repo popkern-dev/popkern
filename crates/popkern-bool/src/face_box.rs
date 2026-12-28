@@ -93,7 +93,7 @@ pub(crate) fn face_aabb(brep: &BRep, face_handle: FaceHandle) -> Option<Aabb> {
     // boxed 2.7e-5 short of its surface, and the point classifier
     // rejected a ray's real crossing past the box, voting a point
     // inside it outside).
-    if let popkern_core::geometry::SurfaceGeometry::Nurbs(nurbs) = surf
+    if let Some(nurbs) = surf.as_nurbs()
         && let Some(hull) =
             trimmed_nurbs_hull(brep, face_handle, nurbs, (u_min, u_max), (v_min, v_max))
                 .or_else(|| nurbs.sub_patch_hull_points((u_min, u_max), (v_min, v_max)))
@@ -135,7 +135,6 @@ pub(crate) fn hull<'a>(boxes: impl IntoIterator<Item = &'a Aabb>) -> Option<Aabb
 /// degree-1 NURBS: a rational one with positive weights stays on its
 /// chord) or curveless: its boundary lies in the box of its vertices.
 fn straight_loop(brep: &BRep, lh: popkern_core::topology::LoopHandle) -> bool {
-    use popkern_core::geometry::curve::CurveGeometry;
     let Some(start) = brep.loops.get(lh).map(|l| l.half_edge) else {
         return false;
     };
@@ -148,11 +147,7 @@ fn straight_loop(brep: &BRep, lh: popkern_core::topology::LoopHandle) -> bool {
             .edges
             .get(h.edge)
             .and_then(|e| e.curve.as_ref())
-            .is_some_and(|c| match &c.geometry {
-                CurveGeometry::Line { .. } => false,
-                CurveGeometry::Nurbs(n) => n.degree > 1 || n.control_points.len() > 2,
-                _ => true,
-            });
+            .is_some_and(|c| c.geometry.bends());
         if curved {
             return false;
         }

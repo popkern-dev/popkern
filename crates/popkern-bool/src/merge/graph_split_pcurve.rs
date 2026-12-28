@@ -121,7 +121,7 @@ pub(super) fn distribute_split_pcurves(
     let nurbs_surface_of = |idx: usize| -> Option<SurfaceGeometry> {
         let face = graph.half_edges[idx].face?;
         let (s, _) = super::walk::chart_subdivision::face_surface(&face, operands)?;
-        matches!(s, SurfaceGeometry::Nurbs(_)).then(|| s.clone())
+        s.as_nurbs().is_some().then(|| s.clone())
     };
     let fwd_surface = nurbs_surface_of(he_idx);
     let twin_surface = nurbs_surface_of(twin_idx);

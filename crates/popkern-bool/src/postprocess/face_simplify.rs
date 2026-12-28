@@ -100,10 +100,7 @@ fn find_merge_candidates_in(
         };
 
         // Skip NURBS surfaces
-        if matches!(
-            surf.geometry,
-            popkern_core::geometry::surface::SurfaceGeometry::Nurbs(_)
-        ) {
+        if surf.geometry.as_nurbs().is_some() {
             continue;
         }
 

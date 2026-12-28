@@ -13,7 +13,7 @@ use popkern_core::attempt::Climb;
 
 use super::execute_boolean_pipeline;
 use crate::cancellation::CancellationToken;
-use crate::error::{BoolError, BoolOperation, PhaseMetric};
+use crate::error::{BoolError, BoolOperation, MergeFault, PhaseMetric};
 use crate::options::NonManifoldPolicy;
 use crate::progress::ProgressReporter;
 
@@ -283,10 +283,7 @@ pub(crate) fn marked_with<'a>(
     for &p in &touches.points {
         marked
             .mark_contact_point(p)
-            .map_err(|e| BoolError::MergeFailed {
-                stage: "contact vertex".into(),
-                reason: format!("the touch at {p:?}: {e}"),
-            })?;
+            .map_err(|e| BoolError::MergeFailed(MergeFault::Touch { at: p, why: e }))?;
     }
     Ok(std::borrow::Cow::Owned(marked))
 }

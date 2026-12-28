@@ -3,7 +3,9 @@
 use popkern_core::topology::BRep;
 
 use super::{BodySet, Partition, SetExpr};
-use crate::error::{BoolError, ContactKind, NonManifoldContact};
+use crate::error::{
+    BoolError, ContactKind, InputFault, MergeFault, NonManifoldContact, ResultFault,
+};
 use crate::options::NonManifoldPolicy;
 
 impl Partition {
@@ -72,10 +74,10 @@ impl Partition {
         if let Some(i) = expr.max_body()
             && i >= self.body_count
         {
-            return Err(BoolError::DegenerateInput(format!(
-                "the expression names body {i}, but the partition holds {}",
-                self.body_count
-            )));
+            return Err(BoolError::DegenerateInput(InputFault::NoSuchBody {
+                named: i,
+                held: self.body_count,
+            }));
         }
         let n = self.body_count;
         self.select_where_pieces(|m| expr.holds(m, n), non_manifold)
@@ -203,11 +205,7 @@ impl Partition {
             if nothing_kept {
                 Ok(())
             } else {
-                Err(BoolError::MergeFailed {
-                    stage: "Merge".to_string(),
-                    reason: "partition: an empty result where the selection keeps a region"
-                        .to_string(),
-                })
+                Err(BoolError::MergeFailed(MergeFault::Vanished))
             }
         };
         let body = crate::operation::serve::finish(
@@ -294,12 +292,12 @@ impl Partition {
         out.record_measured_edge_tolerances_admitting(|_| true);
         out.settle_vertices_under_their_edges();
         out.validate()
-            .map_err(|e| BoolError::ValidationFailed(format!("imprint: {e:?}")))?;
+            .map_err(|e| BoolError::ValidationFailed(ResultFault::Invalid(e)))?;
         let _ = out.recompute_pcurves_where_missing();
         if let Some(face) = crate::operation::first_missing_pcurve_face(&out) {
-            return Err(BoolError::ValidationFailed(format!(
-                "imprint: face {face:?} has no complete trim"
-            )));
+            return Err(BoolError::ValidationFailed(ResultFault::TrimMissing {
+                face,
+            }));
         }
         Ok(out)
     }

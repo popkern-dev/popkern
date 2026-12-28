@@ -1,7 +1,7 @@
 //! Facts about a complex edge's faces the radial order reads.
 
 use popkern_core::geometry::Point3;
-use popkern_core::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
+use popkern_core::geometry::surface::SurfaceOnFace;
 
 use super::ids::FinId;
 use super::model::CellComplex;
@@ -11,7 +11,7 @@ use super::model::CellComplex;
 /// fin's inward direction n × t is the same along it (on a 48-gon
 /// prism's union with a box, 0.24 of the complex's 0.93 ms).
 pub(super) fn on_plane(surface: Option<&SurfaceOnFace>) -> bool {
-    surface.is_some_and(|s| matches!(s.geometry, SurfaceGeometry::Plane { .. }))
+    surface.is_some_and(|s| s.geometry.is_plane())
 }
 
 /// How far `fin`'s face reaches from `p` before another of its edges:

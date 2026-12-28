@@ -5,7 +5,7 @@
 //! keeps the inside fragments, while `SolidUnionSheet` keeps the
 //! outside fragments as an open-shell appendage.
 
-use crate::error::BoolError;
+use crate::error::{BoolError, MergeFault};
 use popkern_core::topology::{BRep, FaceHandle};
 use std::collections::BTreeSet;
 
@@ -54,10 +54,7 @@ pub(super) fn trim_sheet(
         // in a hole of it, off a curved one, or on a round one's rim.
         let point =
             crate::operation::contact::face_interior_point(&sheet, fh).ok_or_else(|| {
-                BoolError::MergeFailed {
-                    stage: "Classification".to_string(),
-                    reason: format!("sheet piece {fh:?} has no point inside it"),
-                }
+                BoolError::MergeFailed(MergeFault::SheetPieceWithoutPoint { face: fh })
             })?;
         let classification = point_in_solid(&point, solid, &solid_aabbs)
             .or_decline(|reason| BoolError::MembershipUndecided { point, reason })?;

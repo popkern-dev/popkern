@@ -89,10 +89,10 @@ pub(super) fn proved_apart(inp: &PairInputs<'_>, tolerance: &Tolerance) -> bool 
     use crate::postprocess::self_contact::patches_clear::window_clear_of_surface;
     let pad = tolerance.linear_reach();
     match (inp.surf_a, inp.surf_b) {
-        (SurfaceGeometry::Nurbs(n), other) if !matches!(other, SurfaceGeometry::Nurbs(_)) => {
+        (SurfaceGeometry::Nurbs(n), other) if other.as_nurbs().is_none() => {
             window_clear_of_surface(n, &inp.r1, other, pad)
         }
-        (other, SurfaceGeometry::Nurbs(n)) if !matches!(other, SurfaceGeometry::Nurbs(_)) => {
+        (other, SurfaceGeometry::Nurbs(n)) if other.as_nurbs().is_none() => {
             window_clear_of_surface(n, &inp.r2, other, pad)
         }
         (
@@ -107,7 +107,26 @@ pub(super) fn proved_apart(inp: &PairInputs<'_>, tolerance: &Tolerance) -> bool 
                 radius: r2,
             },
         ) => cylinders_cannot_touch((*o1, *a1, *r1), (*o2, *a2, *r2), pad),
-        _ => false,
+        (SurfaceGeometry::Nurbs(_), _)
+        | (_, SurfaceGeometry::Nurbs(_))
+        | (
+            SurfaceGeometry::Plane { .. }
+            | SurfaceGeometry::Sphere { .. }
+            | SurfaceGeometry::Cone { .. }
+            | SurfaceGeometry::Torus { .. }
+            | SurfaceGeometry::Gregory(_)
+            | SurfaceGeometry::PolyhedralSpline(_),
+            _,
+        )
+        | (
+            SurfaceGeometry::Cylinder { .. },
+            SurfaceGeometry::Plane { .. }
+            | SurfaceGeometry::Sphere { .. }
+            | SurfaceGeometry::Cone { .. }
+            | SurfaceGeometry::Torus { .. }
+            | SurfaceGeometry::Gregory(_)
+            | SurfaceGeometry::PolyhedralSpline(_),
+        ) => false,
     }
 }
 
@@ -223,7 +242,9 @@ pub(super) fn discover(
                     undecided.push((held, *reason));
                     continue;
                 }
-                _ => continue,
+                SurfaceContactKind::TangentCurve { .. } | SurfaceContactKind::Coincident => {
+                    continue;
+                }
             }
             out.push(FaceContact {
                 face_a: task.face_a,
@@ -234,7 +255,10 @@ pub(super) fn discover(
                 gap: c.gap,
                 side: match c.classification.kind {
                     SurfaceContactKind::TangentPoint { side } => Some(side),
-                    _ => None,
+                    SurfaceContactKind::CrossingPoint { .. }
+                    | SurfaceContactKind::TangentCurve { .. }
+                    | SurfaceContactKind::Coincident
+                    | SurfaceContactKind::Undecided { .. } => None,
                 },
             });
         }

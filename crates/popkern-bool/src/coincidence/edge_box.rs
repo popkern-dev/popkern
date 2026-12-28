@@ -59,7 +59,7 @@ pub(crate) fn conservative_curve_box(curve: &CurveGeometry, t_range: (f64, f64))
             }
             from_points(nurbs.control_points.iter().copied())
         }
-        _ => None,
+        CurveGeometry::Parabola { .. } | CurveGeometry::Hyperbola { .. } => None,
     }
 }
 

@@ -73,10 +73,7 @@ pub(super) fn ray_crossing_count(
         // honestly assigned to either face; the vote loop's other
         // directions decide instead. Analytic faces keep their tuned
         // trim gates (below) untouched.
-        let is_nurbs = matches!(
-            surface,
-            popkern_core::geometry::surface::SurfaceGeometry::Nurbs(_)
-        );
+        let is_nurbs = surface.as_nurbs().is_some();
         let band = 0.05;
         let (qu, qv) = if is_nurbs {
             let (du, dv) = (u_max - u_min, v_max - v_min);
@@ -149,7 +146,17 @@ pub(super) fn ray_crossing_count(
                                 (0.005 * dv)
                                     .min(0.25 * chart_window::knot_span_width(&n.knots_v, *v)),
                             ),
-                            _ => (0.005 * du, 0.005 * dv),
+                            popkern_core::geometry::surface::SurfaceGeometry::Plane { .. }
+                            | popkern_core::geometry::surface::SurfaceGeometry::Cylinder {
+                                ..
+                            }
+                            | popkern_core::geometry::surface::SurfaceGeometry::Cone { .. }
+                            | popkern_core::geometry::surface::SurfaceGeometry::Sphere { .. }
+                            | popkern_core::geometry::surface::SurfaceGeometry::Torus { .. }
+                            | popkern_core::geometry::surface::SurfaceGeometry::Gregory(_)
+                            | popkern_core::geometry::surface::SurfaceGeometry::PolyhedralSpline(
+                                _,
+                            ) => (0.005 * du, 0.005 * dv),
                         };
                         let near_edge = (*u - u_min).abs() < band_u
                             || (*u - u_max).abs() < band_u
@@ -248,10 +255,7 @@ pub(super) fn ray_crossing_count(
                     // gate was measured to break simple cube CSG, and
                     // holes on periodic charts have unresolved seam
                     // branches.
-                    let is_plane = matches!(
-                        surface,
-                        popkern_core::geometry::surface::SurfaceGeometry::Plane { .. }
-                    );
+                    let is_plane = surface.is_plane();
                     // Boundary-derived geometric gates (classify_ray_gates.rs):
                     // cylinder angular span, sphere cap, cylinder/cone axial
                     // span (FINAL bodies only), and the plane in-plane box
@@ -336,10 +340,7 @@ pub(super) fn ray_crossing_count(
                     // the cell border is ambiguous (it belongs to the
                     // neighbouring patch as much as this one) and
                     // poisons the ray like a near-tangent hit.
-                    if matches!(
-                        surface,
-                        popkern_core::geometry::surface::SurfaceGeometry::Torus { .. }
-                    ) {
+                    if surface.is_torus() {
                         match chart_trim::torus_cell_gate(
                             brep,
                             *face_handle,

@@ -78,7 +78,15 @@ pub(crate) fn recover_edge_in_face_records(
                 CurveGeometry::Nurbs(n) if n.weights.iter().all(|w| *w > 0.0) => {
                     hull.extend_from_slice(&n.control_points)
                 }
-                _ => crate::intersect::conservative_curve_extent(curve, &mut hull),
+                CurveGeometry::Line { .. }
+                | CurveGeometry::Circle { .. }
+                | CurveGeometry::Arc { .. }
+                | CurveGeometry::Ellipse { .. }
+                | CurveGeometry::Parabola { .. }
+                | CurveGeometry::Hyperbola { .. }
+                | CurveGeometry::Nurbs(_) => {
+                    crate::intersect::conservative_curve_extent(curve, &mut hull)
+                }
             }
             if !sample_box(&hull, 0.0).overlaps(&region, 0.0) {
                 continue;

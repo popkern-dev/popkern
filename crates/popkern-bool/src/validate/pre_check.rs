@@ -190,22 +190,22 @@ pub fn pre_check(a: &BRep, b: &BRep, check_self_intersection: bool) -> PreCheckR
 /// Warn when either body uses surface types known to be less robust
 /// in the boolean engine (NURBS-NURBS pairs, torus surfaces).
 fn detect_unsupported_geometry(a: &BRep, b: &BRep, report: &mut PreCheckReport) {
-    use popkern_core::geometry::surface::SurfaceGeometry;
+    use popkern_core::geometry::surface_kind::SurfaceKind;
 
-    let count = |brep: &BRep, predicate: fn(&SurfaceGeometry) -> bool| -> usize {
+    let count = |brep: &BRep, kind: SurfaceKind| -> usize {
         brep.faces
             .values()
             .filter_map(|f| f.surface.as_ref())
-            .filter(|s| predicate(&s.geometry))
+            .filter(|s| s.geometry.kind() == kind)
             .count()
     };
 
-    let a_nurbs = count(a, |s| matches!(s, SurfaceGeometry::Nurbs(_)));
-    let b_nurbs = count(b, |s| matches!(s, SurfaceGeometry::Nurbs(_)));
-    let a_torus = count(a, |s| matches!(s, SurfaceGeometry::Torus { .. }));
-    let b_torus = count(b, |s| matches!(s, SurfaceGeometry::Torus { .. }));
-    let a_gregory = count(a, |s| matches!(s, SurfaceGeometry::Gregory(_)));
-    let b_gregory = count(b, |s| matches!(s, SurfaceGeometry::Gregory(_)));
+    let a_nurbs = count(a, SurfaceKind::Nurbs);
+    let b_nurbs = count(b, SurfaceKind::Nurbs);
+    let a_torus = count(a, SurfaceKind::Torus);
+    let b_torus = count(b, SurfaceKind::Torus);
+    let a_gregory = count(a, SurfaceKind::Gregory);
+    let b_gregory = count(b, SurfaceKind::Gregory);
 
     if a_nurbs > 0 && b_nurbs > 0 {
         report.findings.push(PreCheckFinding {

@@ -5,10 +5,7 @@ use popkern_bool::BoolError;
 
 #[test]
 fn boolean_projection_carries_kind_and_merge_stage() {
-    let e = BoolError::MergeFailed {
-        stage: "stitch".into(),
-        reason: "open fragment".into(),
-    };
+    let e = BoolError::MergeFailed(popkern_bool::error::MergeFault::Vanished);
     let f = FeatureFailure::boolean("union", &e);
     match &f {
         FeatureFailure::BooleanFailed {
@@ -21,7 +18,7 @@ fn boolean_projection_carries_kind_and_merge_stage() {
             assert_eq!(*gap, None);
             assert_eq!(operation, "union");
             assert_eq!(bool_kind, "MergeFailed");
-            assert_eq!(stage.as_deref(), Some("stitch"));
+            assert_eq!(stage.as_deref(), Some("Merge"));
             assert_eq!(detail, &e.to_string());
         }
         other => panic!("{other:?}"),

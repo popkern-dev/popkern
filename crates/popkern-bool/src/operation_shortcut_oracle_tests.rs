@@ -19,10 +19,7 @@ fn ring_on_shaft(turn: &Transform3) -> (BRep, BRep) {
     let ring = crate::boolean(BoolOperation::Subtraction, outer, bore)
         .and_then(|r| {
             r.transform(&Transform3::translation(0.0, 0.0, 4.0))
-                .map_err(|e| crate::BoolError::MergeFailed {
-                    stage: "test".into(),
-                    reason: e.to_string(),
-                })
+                .map_err(crate::BoolError::from)
         })
         .expect("ring");
     (

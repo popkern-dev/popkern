@@ -3,6 +3,7 @@
 //! 500-line structural cap.
 
 #[cfg(test)]
+use crate::error::{InputFault, MergeFault, ResultFault};
 use popkern_core::{
     geometry::Vec3,
     topology::{BRep, FaceHandle},
@@ -60,16 +61,9 @@ fn every_bool_error_variant_has_a_remediation_hint() {
                 Default::default(),
             )),
         },
-        BoolError::ClassificationFailed {
-            face: FaceHandle::default(),
-            reason: "test".into(),
-        },
-        BoolError::MergeFailed {
-            stage: "Test".into(),
-            reason: "test".into(),
-        },
-        BoolError::ValidationFailed("test".into()),
-        BoolError::DegenerateInput("zero volume".into()),
+        BoolError::MergeFailed(MergeFault::Vanished),
+        BoolError::ValidationFailed(ResultFault::Open { sides: 1 }),
+        BoolError::DegenerateInput(InputFault::NoFaces),
         BoolError::CoincidentFaces {
             face_a: FaceHandle::default(),
             face_b: FaceHandle::default(),
@@ -77,8 +71,6 @@ fn every_bool_error_variant_has_a_remediation_hint() {
         BoolError::CoreError(CoreError::InvalidHandle("test".into())),
         BoolError::Cancelled,
         BoolError::OpenShellNotSupported { a: true, b: false },
-        BoolError::InterferenceFailed("test".into()),
-        BoolError::SystemError("OOM".into()),
     ];
 
     for err in &variants {
@@ -184,7 +176,7 @@ fn from_error_builder_populates_entry() {
     use crate::error::{BoolDiagnostics, Severity, Stage};
 
     let diag = BoolDiagnostics::from_error(
-        BoolError::ValidationFailed("gap of 0.01".into()),
+        BoolError::ValidationFailed(ResultFault::Open { sides: 1 }),
         Stage::Validation,
     );
     assert_eq!(diag.entries.len(), 1);
@@ -281,17 +273,18 @@ fn context_aware_hint_coincidence_tolerance_scales_correctly() {
         gap: None,
     };
 
-    // ClassificationFailed suggests coincidence × 2. In the helper
-    // the coincidence parameter maps to linear × 10 × factor.
-    let hint = BoolError::ClassificationFailed {
+    // A face that could not be split suggests ten times the tolerance.
+    let hint = BoolError::SplitFailed {
         face: FaceHandle::default(),
-        reason: "test".into(),
+        why: Box::new(popkern_core::euler::EulerError::UnknownEdge(
+            Default::default(),
+        )),
     }
     .remediation_hint_with_context(&ctx);
     assert_eq!(hint.action, RemediationAction::IncreaseTolerance);
-    assert_eq!(hint.parameter.as_deref(), Some("coincidence"));
+    assert_eq!(hint.parameter.as_deref(), Some("linear"));
     assert!(hint.value.is_some());
-    let expected = tol.linear() * 10.0 * 2.0;
+    let expected = tol.linear() * 10.0;
     assert_eq!(hint.value, Some(expected));
 }
 

@@ -309,7 +309,14 @@ impl Meridian {
                     radius: *radius,
                 })
             }
-            _ => None,
+            SurfaceGeometry::Plane { .. }
+            | SurfaceGeometry::Cylinder { .. }
+            | SurfaceGeometry::Cone { .. }
+            | SurfaceGeometry::Sphere { .. }
+            | SurfaceGeometry::Torus { .. }
+            | SurfaceGeometry::Nurbs(_)
+            | SurfaceGeometry::Gregory(_)
+            | SurfaceGeometry::PolyhedralSpline(_) => None,
         }
     }
 

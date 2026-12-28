@@ -110,31 +110,17 @@ pub enum BoolError {
         why: Box<popkern_core::euler::EulerError>,
     },
 
-    /// Point-in-solid classification failed for a face fragment.
-    #[error("classification failed on face {face:?}: {reason}")]
-    ClassificationFailed {
-        /// The face fragment that could not be classified.
-        face: FaceHandle,
-        /// Description of the failure.
-        reason: String,
-    },
-
     /// Stitching fragments into the result solid failed.
-    #[error("merge failed at stage {stage:?}: {reason}")]
-    MergeFailed {
-        /// The merge sub-stage that failed.
-        stage: String,
-        /// Description of the failure.
-        reason: String,
-    },
+    #[error("merge failed at stage {stage:?}: {0}", stage = .0.stage())]
+    MergeFailed(MergeFault),
 
     /// Post-merge validation of the result solid failed.
     #[error("result validation failed: {0}")]
-    ValidationFailed(String),
+    ValidationFailed(ResultFault),
 
     /// One or both inputs are geometrically degenerate (e.g. zero-volume solid).
     #[error("degenerate input: {0}")]
-    DegenerateInput(String),
+    DegenerateInput(InputFault),
 
     /// Two faces of the input solids are coincident, creating an ambiguous boundary.
     #[error("coincident faces: {face_a:?} and {face_b:?}")]
@@ -148,7 +134,7 @@ pub enum BoolError {
     /// Self-intersection trimming could not remove and re-close the
     /// unrealized region (PK-327). The input model is unchanged.
     #[error("self-intersection trim failed: {0}")]
-    SelfTrimFailed(String),
+    SelfTrimFailed(TrimFault),
 
     /// An error propagated from popkern-core.
     #[error(transparent)]
@@ -179,17 +165,6 @@ pub enum BoolError {
         /// True if operand B is an open shell.
         b: bool,
     },
-
-    /// Interference detection failed (§13.2). The check could not
-    /// determine whether the bodies overlap, typically because the
-    /// underlying surface intersection or BVH lookup errored.
-    #[error("interference detection failed: {0}")]
-    InterferenceFailed(String),
-
-    /// System-level resource failure (§13.2): out of memory,
-    /// per-stage iteration limit exceeded, etc.
-    #[error("system error: {0}")]
-    SystemError(String),
 
     /// The result would be non-manifold: the operands touch along an
     /// edge or at a point, so the result has zero-thickness contacts
@@ -226,7 +201,7 @@ pub enum BoolError {
     #[error("the touching pieces could not be glued into one general body: {reason}")]
     GeneralBodyDeclined {
         /// The glue's decline or the glued body's first validation issue.
-        reason: String,
+        reason: crate::decision::GeneralDeclineCause,
     },
     /// An operand is not a kind of body the operation accepts (a sheet
     /// given to an operation on solids).
@@ -339,7 +314,7 @@ pub enum BoolError {
         /// Where the copies lie.
         locations: Vec<Point3>,
         /// Why the glue declined.
-        reason: String,
+        reason: popkern_core::euler::EulerError,
     },
     /// Two operand faces come within the linear reach of each other at
     /// a point no intersection curve passes, and the contact classifier
@@ -362,6 +337,14 @@ pub enum BoolError {
 mod error_contact;
 use error_contact::accepted_label;
 pub use error_contact::{ContactKind, NonManifoldContact};
+
+#[path = "error_faults.rs"]
+mod error_faults;
+pub use error_faults::{ComplexFault, InputFault, MergeFault, ResultFault, TrimFault};
+
+#[path = "error_scope.rs"]
+mod error_scope;
+pub use error_scope::{CarryMiss, ScopeFault};
 
 #[path = "error_side.rs"]
 mod error_side;

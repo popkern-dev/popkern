@@ -72,7 +72,13 @@ pub(super) fn grid_density(surface: &SurfaceGeometry, base: usize, dense: bool) 
             }
             d
         }
-        _ => (base, base),
+        SurfaceGeometry::Plane { .. }
+        | SurfaceGeometry::Cylinder { .. }
+        | SurfaceGeometry::Cone { .. }
+        | SurfaceGeometry::Sphere { .. }
+        | SurfaceGeometry::Torus { .. }
+        | SurfaceGeometry::Gregory(_)
+        | SurfaceGeometry::PolyhedralSpline(_) => (base, base),
     }
 }
 

@@ -139,7 +139,7 @@ pub(crate) fn rebranch_out_of_window(
         // every span box can never re-branch — reject it without the
         // multi-start projection (phantom seeds on a thread wall's
         // extended basis paid one each, ~18k per chamfer cut).
-        if let SurfaceGeometry::Nurbs(ns) = surface
+        if let Some(ns) = surface.as_nurbs()
             && let Some(field) = ns.projection_seed_field()
             && !field.may_reach(p, tolerance.linear() * 10.0)
         {

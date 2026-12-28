@@ -224,7 +224,12 @@ pub(super) fn clear_of(curve: &CurveGeometry, window: (f64, f64), p: &Point3, re
             let (lo, hi) = (window.0.min(window.1), window.0.max(window.1));
             nurbs_clear_of(curve, (lo, hi), p, reach, 0)
         }
-        _ => distance_lower_bound(curve, p) >= reach,
+        CurveGeometry::Line { .. }
+        | CurveGeometry::Circle { .. }
+        | CurveGeometry::Arc { .. }
+        | CurveGeometry::Ellipse { .. }
+        | CurveGeometry::Parabola { .. }
+        | CurveGeometry::Hyperbola { .. } => distance_lower_bound(curve, p) >= reach,
     }
 }
 
@@ -295,7 +300,10 @@ fn distance_lower_bound(curve: &CurveGeometry, p: &Point3) -> f64 {
             let rho = (d.dot(&d) - h * h).max(0.0).sqrt();
             (h * h + (rho - radius) * (rho - radius)).sqrt()
         }
-        _ => 0.0,
+        CurveGeometry::Ellipse { .. }
+        | CurveGeometry::Parabola { .. }
+        | CurveGeometry::Hyperbola { .. }
+        | CurveGeometry::Nurbs(_) => 0.0,
     }
 }
 

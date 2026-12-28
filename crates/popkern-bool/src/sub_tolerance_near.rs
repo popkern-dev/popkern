@@ -136,7 +136,9 @@ pub(super) fn surface_gap(surface: &SurfaceGeometry, p: &Point3) -> Option<f64> 
             let (s, c) = (half_angle.psin(), half_angle.pcos());
             Some((rho * c - z * s).abs().min((rho * c + z * s).abs()))
         }
-        _ => None,
+        SurfaceGeometry::Nurbs(_)
+        | SurfaceGeometry::Gregory(_)
+        | SurfaceGeometry::PolyhedralSpline(_) => None,
     }
 }
 

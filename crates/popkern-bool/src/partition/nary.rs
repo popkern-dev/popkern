@@ -389,7 +389,11 @@ fn combine(
         (BoolOperation::Intersection, true, _) | (BoolOperation::Subtraction, true, _) => Ok(a),
         (BoolOperation::Intersection, _, true) => Ok(b),
         (BoolOperation::Subtraction, _, true) => Ok(a),
-        _ => {
+        (
+            BoolOperation::Union | BoolOperation::Intersection | BoolOperation::Subtraction,
+            false,
+            false,
+        ) => {
             budget.spend(NaryRung::LADDER)?;
             let steps = [a.body.step(), b.body.step()];
             let carried: Vec<_> = a.contacts.into_iter().chain(b.contacts).collect();

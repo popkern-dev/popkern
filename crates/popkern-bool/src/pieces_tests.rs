@@ -94,5 +94,9 @@ fn solids_sharing_a_vertex_are_not_pieces() {
     let victim = second.half_edges.keys().next().expect("a half-edge");
     both.half_edges[victim].origin = borrowed;
     let error = retain_pieces(&both, &handles[..1]).expect_err("shared vertex");
-    assert!(matches!(error, BoolError::DegenerateInput(ref m) if m.contains("vertex")));
+    assert!(matches!(
+        error,
+        BoolError::DegenerateInput(crate::error::InputFault::PiecesShare(_))
+    ));
+    assert!(error.to_string().contains("vertex"), "{error}");
 }

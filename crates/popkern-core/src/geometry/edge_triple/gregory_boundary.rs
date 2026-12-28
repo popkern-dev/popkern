@@ -78,11 +78,23 @@ pub(super) fn try_dispatch_gregory_boundary(
     let (cap_surf_geo, other_surf_geo, gregory_side, cap_is_a) = match cap_side {
         SurfaceSide::A => match surf_a {
             SurfaceGeometry::Gregory(g) => (g, surf_b, GregorySide::A, true),
-            _ => return None,
+            SurfaceGeometry::Plane { .. }
+            | SurfaceGeometry::Cylinder { .. }
+            | SurfaceGeometry::Cone { .. }
+            | SurfaceGeometry::Sphere { .. }
+            | SurfaceGeometry::Torus { .. }
+            | SurfaceGeometry::Nurbs(_)
+            | SurfaceGeometry::PolyhedralSpline(_) => return None,
         },
         SurfaceSide::B => match surf_b {
             SurfaceGeometry::Gregory(g) => (g, surf_a, GregorySide::B, false),
-            _ => return None,
+            SurfaceGeometry::Plane { .. }
+            | SurfaceGeometry::Cylinder { .. }
+            | SurfaceGeometry::Cone { .. }
+            | SurfaceGeometry::Sphere { .. }
+            | SurfaceGeometry::Torus { .. }
+            | SurfaceGeometry::Nurbs(_)
+            | SurfaceGeometry::PolyhedralSpline(_) => return None,
         },
     };
 

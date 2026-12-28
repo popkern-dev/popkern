@@ -36,7 +36,11 @@ pub(crate) fn intersect_plane_circle(
 ) -> Option<Vec<SurfaceCurveIntersection>> {
     let center = match curve {
         CurveGeometry::Circle { center, .. } | CurveGeometry::Arc { center, .. } => *center,
-        _ => return None,
+        CurveGeometry::Line { .. }
+        | CurveGeometry::Ellipse { .. }
+        | CurveGeometry::Parabola { .. }
+        | CurveGeometry::Hyperbola { .. }
+        | CurveGeometry::Nurbs(_) => return None,
     };
     let n = plane.normal.normalized()?;
     // Signed distance d(t) = C + A cos t + B sin t, read off the curve's

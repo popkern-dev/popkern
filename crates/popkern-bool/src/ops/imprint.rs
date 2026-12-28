@@ -18,7 +18,7 @@ use super::imprint_outlines::large_enough;
 use super::meeting_curves::meetings;
 use crate::coincidence::fit::{Joined, close_gaps};
 use crate::decision::BoolDecision;
-use crate::error::BoolError;
+use crate::error::{BoolError, InputFault, ResultFault};
 use crate::options::Fit;
 use crate::split::{Cut, Split};
 
@@ -140,9 +140,8 @@ fn imprinting(
     options: &ImprintOptions,
 ) -> Result<ImprintResult, BoolError> {
     if !(options.shortest.is_finite() && options.shortest >= 0.0) {
-        return Err(BoolError::DegenerateInput(format!(
-            "the shortest outline is a length in metres, not {}",
-            options.shortest
+        return Err(BoolError::DegenerateInput(InputFault::ShortestOutline(
+            options.shortest,
         )));
     }
     let tolerance = &Tolerance::default();
@@ -237,7 +236,7 @@ fn imprinted(
                 let split = Split::along(target.clone().as_result(), &cuts);
                 return climb.settle(split.and_then(|s| {
                     (s.body.validate())
-                        .map_err(|e| BoolError::ValidationFailed(format!("imprint: {e:?}")))?;
+                        .map_err(|e| BoolError::ValidationFailed(ResultFault::Invalid(e)))?;
                     Ok(s.body)
                 }));
             }

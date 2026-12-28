@@ -12,6 +12,7 @@
 //! carry one, so the wrong-branch transplant would survive untouched)
 //! and rebuilt through the chart-coherent recompute (PK-286).
 
+use popkern_core::error::ValidationError;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
@@ -47,10 +48,7 @@ pub(super) fn recompute_incoherent_periodic_pcurves(result: &mut BRep) {
         // correct) body meshes torn (measured, PK-468: the m5
         // countersunk tip carried a coil pcurve sweeping the full
         // chart u-range for a 1.5-long arc; 154 open mesh segments).
-        let is_free_form = matches!(
-            sof.geometry,
-            popkern_core::geometry::surface::SurfaceGeometry::Nurbs(_)
-        );
+        let is_free_form = sof.geometry.as_nurbs().is_some();
         if pu.is_none() && pv.is_none() && !is_free_form {
             continue;
         }
@@ -368,13 +366,13 @@ fn reregister_use_pcurve_anchored(
 /// period winding check) gets its pcurves re-derived once; a face that
 /// still winds declines the boolean with the check's findings (PK-862).
 /// Bodies that read clean are untouched.
-pub(super) fn gate_loop_period_winding(result: &mut BRep) -> Result<(), String> {
+pub(super) fn gate_loop_period_winding(result: &mut BRep) -> Result<(), Vec<ValidationError>> {
     let faces: Vec<_> = result.faces.keys().collect();
     let winding: Vec<_> = result
         .validate_loop_period_winding_among(&faces)
         .into_iter()
         .filter_map(|e| match e {
-            popkern_core::error::ValidationError::LoopPeriodWinding { face, .. } => Some(face),
+            ValidationError::LoopPeriodWinding { face, .. } => Some(face),
             _ => None,
         })
         .collect();
@@ -395,18 +393,7 @@ pub(super) fn gate_loop_period_winding(result: &mut BRep) -> Result<(), String> 
     }
     result.recompute_pcurves_for_lenient(&winding);
     let still = result.validate_loop_period_winding_among(&winding);
-    if still.is_empty() {
-        Ok(())
-    } else {
-        Err(format!(
-            "face loops do not bound a region of their charts: {}",
-            still
-                .iter()
-                .map(|e| format!("{e}"))
-                .collect::<Vec<_>>()
-                .join("; ")
-        ))
-    }
+    if still.is_empty() { Ok(()) } else { Err(still) }
 }
 
 #[cfg(test)]

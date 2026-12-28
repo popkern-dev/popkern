@@ -256,17 +256,8 @@ fn rim_between_analytic_faces(brep: &BRep, edge: EdgeHandle) -> bool {
         return false;
     };
     [fa, fb].iter().all(|f| {
-        matches!(
-            brep.faces
-                .get(*f)
-                .and_then(|f| f.surface.as_ref())
-                .map(|s| &s.geometry),
-            Some(SurfaceGeometry::Plane { .. })
-                | Some(SurfaceGeometry::Cylinder { .. })
-                | Some(SurfaceGeometry::Cone { .. })
-                | Some(SurfaceGeometry::Sphere { .. })
-                | Some(SurfaceGeometry::Torus { .. })
-        )
+        let surface = brep.faces.get(*f).and_then(|f| f.surface.as_ref());
+        surface.is_some_and(|s| !s.geometry.is_free_form())
     })
 }
 
@@ -320,6 +311,24 @@ fn surfaces_circle(
             SurfaceGeometry::Plane { origin, normal, .. },
             SurfaceGeometry::Sphere { center, radius, .. },
         ) => sphere_plane(*center, *radius, *origin, *normal),
-        _ => None,
+        (SurfaceGeometry::Plane { .. }, SurfaceGeometry::Plane { .. })
+        | (
+            SurfaceGeometry::Cylinder { .. }
+            | SurfaceGeometry::Cone { .. }
+            | SurfaceGeometry::Torus { .. }
+            | SurfaceGeometry::Gregory(_)
+            | SurfaceGeometry::PolyhedralSpline(_)
+            | SurfaceGeometry::Nurbs(_),
+            _,
+        )
+        | (
+            _,
+            SurfaceGeometry::Cylinder { .. }
+            | SurfaceGeometry::Cone { .. }
+            | SurfaceGeometry::Torus { .. }
+            | SurfaceGeometry::Gregory(_)
+            | SurfaceGeometry::PolyhedralSpline(_)
+            | SurfaceGeometry::Nurbs(_),
+        ) => None,
     }
 }

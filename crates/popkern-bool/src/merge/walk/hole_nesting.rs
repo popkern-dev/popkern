@@ -102,12 +102,7 @@ pub(crate) fn loop_strictly_inside_outer(
                 .curve
                 .as_ref()
                 .or_else(|| graph.half_edges[he.twin].curve.as_ref());
-            let curved = curve.filter(|c| {
-                !matches!(
-                    &c.geometry,
-                    popkern_core::geometry::curve::CurveGeometry::Line { .. }
-                )
-            });
+            let curved = curve.filter(|c| !c.geometry.is_line());
             if let Some(c) = curved {
                 use popkern_core::geometry::curve::CurveEval;
                 let (t0, t1) = (c.t_start, c.t_end);

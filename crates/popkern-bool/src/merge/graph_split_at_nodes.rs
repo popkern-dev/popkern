@@ -44,7 +44,7 @@ pub(crate) fn shared_edge_bounds(graph: &IntersectionGraph, i: usize) -> Option<
                 ..
             } => return Some(sphere(*center, u_basis.length() + v_basis.length())),
             CurveGeometry::Nurbs(n) => n.control_points.iter().copied().for_each(&mut take),
-            _ => return None,
+            CurveGeometry::Parabola { .. } | CurveGeometry::Hyperbola { .. } => return None,
         },
     }
     lo.x.is_finite().then_some((lo, hi))

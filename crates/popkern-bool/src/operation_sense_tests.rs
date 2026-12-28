@@ -15,7 +15,7 @@ fn mixed_pair() -> (BRep, BRep) {
 }
 
 fn failed() -> BoolError {
-    BoolError::ValidationFailed("open shell".into())
+    BoolError::ValidationFailed(crate::error::ResultFault::Open { sides: 1 })
 }
 
 /// A cancel in the reversed pair's run is a cancel, not the first run's

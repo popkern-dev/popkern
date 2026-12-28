@@ -40,7 +40,12 @@ pub(crate) fn nearest_param_on_curve(
             }
             (2 * spans).clamp(32, 4096)
         }
-        _ => 32,
+        popkern_core::geometry::curve::CurveGeometry::Line { .. }
+        | popkern_core::geometry::curve::CurveGeometry::Circle { .. }
+        | popkern_core::geometry::curve::CurveGeometry::Arc { .. }
+        | popkern_core::geometry::curve::CurveGeometry::Ellipse { .. }
+        | popkern_core::geometry::curve::CurveGeometry::Parabola { .. }
+        | popkern_core::geometry::curve::CurveGeometry::Hyperbola { .. } => 32,
     };
     let mut best = (0usize, f64::MAX);
     for i in 0..=n {

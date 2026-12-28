@@ -37,7 +37,7 @@ pub(super) fn insert_with_table(
     bodies: &[&BRep],
     pairs: &[PairRecords],
     tolerance: &Tolerance,
-) -> Result<(), String> {
+) -> Result<(), crate::tolerance_zone::resolve::ResolutionDecline> {
     let linear = tolerance.linear();
     let snap = tolerance.linear_reach();
     let mut records: Vec<Vec<IntersectionRecord>> =
@@ -60,10 +60,7 @@ pub(super) fn insert_with_table(
         }
         over = table(bodies, pairs, &records, linear);
     }
-    let ends = over
-        .table
-        .record_ends(&over.records)
-        .map_err(|why| format!("vertex table declined: {why}"))?;
+    let ends = over.table.record_ends(&over.records)?;
     let anchors = over.vertex_anchors(bodies.len());
     for (k, body) in bodies.iter().enumerate() {
         crate::merge::graph_build::insert_operand_topology_scoped(
