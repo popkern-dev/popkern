@@ -22,7 +22,7 @@ use super::mesh_side::MeshSide;
 use super::scene::Placed;
 
 /// Whether every place of `contacts` is one where an edge of one operand
-/// grazes the other so as to pinch what `op` leaves.
+/// grazes the other, or meets an edge of it, so as to pinch what `op` leaves.
 pub fn grazes(
     placed: &Placed,
     op: Op,
@@ -39,13 +39,15 @@ pub fn grazes(
             Some(Side::Outside) => op == Op::Union,
             None => false,
         };
-        from(a, b, Op::BminusA) || from(b, a, Op::AminusB)
+        from(a, b, Op::BminusA)
+            || from(b, a, Op::AminusB)
+            || super::judge_crossing::pinches(placed, op, *q, linear)
     };
     !contacts.is_empty() && contacts.iter().all(|k| pinched(&k.location))
 }
 
 /// An operand and its mesh, which tells its inside from its outside.
-type Body<'a> = (&'a BRep, &'a popkern_mesh::TriMesh);
+pub type Body<'a> = (&'a BRep, &'a popkern_mesh::TriMesh);
 
 /// The side of a body's skin an edge grazes it from.
 #[derive(Clone, Copy, PartialEq)]
@@ -110,7 +112,7 @@ fn skin_at((skin, mesh): Body, q: Point3, reach: f64) -> Option<(SurfaceGeometry
 }
 
 /// The point a share `x` along the edge, round and round a closed one.
-fn point(curve: &CurveOnEdge, x: f64) -> Point3 {
+pub fn point(curve: &CurveOnEdge, x: f64) -> Point3 {
     let of = |x: f64| {
         let t = curve.t_start + (curve.t_end - curve.t_start) * x;
         curve.geometry.point_at(t)
@@ -124,7 +126,7 @@ fn point(curve: &CurveOnEdge, x: f64) -> Point3 {
 }
 
 /// The share along the edge at which it comes nearest `q`, within `reach`.
-fn passes(curve: &CurveOnEdge, q: Point3, reach: f64) -> Option<f64> {
+pub fn passes(curve: &CurveOnEdge, q: Point3, reach: f64) -> Option<f64> {
     const STATIONS: usize = 512;
     let off = |x: f64| point(curve, x).distance_to(&q);
     let k = (0..=STATIONS).min_by(|&i, &j| {

@@ -289,6 +289,7 @@ popkern-bool/src/cellular/lens_fragments.rs transversal bail 1 harmless not show
 popkern-bool/src/chains/leeway.rs edge number_default 1 harmless A surface that gives no foot adds nothing to the leeway, which is never under the reach.
 popkern-bool/src/chains/leeway.rs over number_default 2 harmless No bending or no angle read: the other of the two says how far, and the smaller face's size bounds it.
 popkern-bool/src/chains/seams.rs one_place bail 1 harmless No foot shows no one place: both hits are kept, and the vertex table joins them if they are one.
+popkern-bool/src/chains/touch_ends.rs share_places bail 1 harmless An arm with no other place ends on the curve's own end already: it has none to give the others.
 popkern-bool/src/classify_ray_chart_trim.rs image_honest bail 1 harmless not honest: the pcurve is not used, the next gate decides
 popkern-bool/src/classify_ray_gates.rs multi_turn_band_hit option_bool 1 harmless None: not a multi-turn band; the other gates decide
 popkern-bool/src/classify_ray_solid.rs hits_hole option_bool 1 data None: a hole edge without a pcurve; the ray says nothing
