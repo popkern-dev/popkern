@@ -68,7 +68,7 @@ fn every_bool_error_variant_has_a_remediation_hint() {
             face_a: FaceHandle::default(),
             face_b: FaceHandle::default(),
         },
-        BoolError::CoreError(CoreError::InvalidHandle("test".into())),
+        BoolError::from(CoreError::InvalidHandle("test".into())),
         BoolError::Cancelled,
         BoolError::OpenShellNotSupported { a: true, b: false },
     ];

@@ -138,7 +138,7 @@ pub enum BoolError {
 
     /// An error propagated from popkern-core.
     #[error(transparent)]
-    CoreError(#[from] CoreError),
+    CoreError(Box<CoreError>),
 
     /// The caller cancelled the operation via a cancellation token (§15).
     /// The input model is unchanged.
@@ -368,6 +368,13 @@ pub struct PhaseMetric {
     pub duration: Option<std::time::Duration>,
     /// Stage-specific entity count (pairs, fragments, etc.).
     pub entity_count: usize,
+}
+
+/// Held in a box, so that an error wrapping this one stays small.
+impl From<CoreError> for BoolError {
+    fn from(error: CoreError) -> Self {
+        Self::CoreError(Box::new(error))
+    }
 }
 
 #[path = "error_diagnostics.rs"]
