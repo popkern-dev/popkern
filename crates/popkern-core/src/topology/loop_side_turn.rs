@@ -10,7 +10,10 @@ use crate::topology::{BRep, FaceHandle, HalfEdgeHandle, LoopHandle};
 const STATIONS: usize = 32;
 
 /// A loop's fins, each with its trim sampled in the chart.
-type LoopTrims = (Vec<HalfEdgeHandle>, Vec<Vec<(f64, f64)>>);
+type LoopTrims = (Vec<HalfEdgeHandle>, Vec<Trim>);
+
+/// Points of the chart along one trim.
+type Trim = Vec<(f64, f64)>;
 
 impl BRep {
     /// Each fin of the loop, its trim sampled at `stations` steps.
@@ -60,32 +63,42 @@ impl BRep {
     /// face is left as it is.
     pub fn turn_loops_to_their_side(&mut self, tolerance: &Tolerance) -> Vec<FaceHandle> {
         let faces: Vec<FaceHandle> = self.faces.keys().collect();
-        let mut turned = Vec::new();
-        for face in faces {
-            let data = &self.faces[face];
-            let Some(surface) = data.surface.as_ref() else {
-                continue;
-            };
-            let chart = ChartDescriptor::of(&surface.geometry, tolerance);
-            if chart.singular_rows.len() < 2 {
-                continue;
-            }
-            let Some((fins, trims)) = self.loop_trims(data.outer_loop, STATIONS) else {
-                continue;
-            };
-            let side = surface.orientation;
-            let shift = leaps::shift_to_side(&chart, &surface.geometry, &trims, side);
-            let Some((first, count, by)) = shift else {
-                continue;
-            };
-            for k in 0..count {
-                let he = fins[(first + k) % fins.len()];
-                let trim = self.half_edges[he].pcurve.as_ref();
-                let trim = trim.map(|pc| pc.translated_uv(by, 0.0));
-                self.set_fin_pcurve(he, trim);
-            }
-            turned.push(face);
+        faces
+            .into_iter()
+            .filter(|&face| self.turn_loop(face, tolerance, |_| true).is_some())
+            .collect()
+    }
+
+    /// Stand the two sides of `face`'s seam a period apart where its trims,
+    /// each written on its own, put both at one longitude and bound nothing.
+    pub(in crate::topology) fn part_folded_seam(&mut self, face: FaceHandle) {
+        self.turn_loop(face, &Tolerance::default(), leaps::bounds_nothing);
+    }
+
+    /// Turn `face`'s outer loop to the side its flag names, where its trims
+    /// are such as `wanted` says. `None` where nothing is to be moved.
+    fn turn_loop(
+        &mut self,
+        face: FaceHandle,
+        tolerance: &Tolerance,
+        wanted: fn(&[Trim]) -> bool,
+    ) -> Option<()> {
+        let data = self.faces.get(face)?;
+        let surface = data.surface.as_ref()?;
+        let chart = ChartDescriptor::of(&surface.geometry, tolerance);
+        if chart.singular_rows.len() < 2 {
+            return None;
         }
-        turned
+        let (fins, trims) = self.loop_trims(data.outer_loop, STATIONS)?;
+        let trims = Some(trims).filter(|t| wanted(t))?;
+        let (first, count, by) =
+            leaps::shift_to_side(&chart, &surface.geometry, &trims, surface.orientation)?;
+        for k in 0..count {
+            let he = fins[(first + k) % fins.len()];
+            let trim = self.half_edges[he].pcurve.as_ref();
+            let trim = trim.map(|pc| pc.translated_uv(by, 0.0));
+            self.set_fin_pcurve(he, trim);
+        }
+        Some(())
     }
 }

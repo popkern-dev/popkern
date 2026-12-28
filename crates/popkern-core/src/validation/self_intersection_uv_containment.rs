@@ -5,6 +5,7 @@
 //! Split out of `self_intersection_trim.rs` to keep it under the
 //! 500-line structural cap.
 
+use crate::geometry::chart::leaps::LEAP;
 use popkern_math::PortableMath;
 
 use crate::geometry::chart::{Axis, ChartDescriptor};
@@ -300,7 +301,7 @@ pub(super) fn assemble_periodic_polygon(
         polygon.len() >= 3
             && closure_ok(polygon)
             && area(polygon).abs() > 1.0e-9
-            && !retraces_at_rows(polygon, &row_ats, periods.1)
+            && !retraces_at_rows(polygon, &row_ats, (period_u, periods.1))
     };
 
     if sound(&folded_polygon) {
@@ -320,7 +321,7 @@ pub(super) fn assemble_periodic_polygon(
             .fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), p| {
                 (lo.min(p.u), hi.max(p.u))
             });
-        hi - lo <= period_u + 1.0e-9
+        hi - lo <= period_u * (1.0 + LEAP)
     };
 
     // Folded polygon is area-degenerate (or tears its closure):
@@ -357,22 +358,28 @@ pub(super) fn assemble_periodic_polygon(
 
 /// Whether `polygon` (cyclic) turns straight back on itself at a vertex
 /// on one of the degenerate `rows` (its v; on a v-periodic chart any
-/// period image): the incoming and outgoing segments anti-parallel.
-fn retraces_at_rows(polygon: &[UvPoint], rows: &[f64], period_v: Option<f64>) -> bool {
+/// period image): the incoming and outgoing segments anti-parallel. Two
+/// trims meet at a pole each at the longitude it was fitted to, 4e-10 apart
+/// on a turned ball: a step along the row short of a leap is no segment.
+fn retraces_at_rows(
+    polygon: &[UvPoint],
+    rows: &[f64],
+    (period_u, period_v): (f64, Option<f64>),
+) -> bool {
     let n = polygon.len();
-    let on_row = |v: f64| {
-        rows.iter().any(|&r| {
-            let d = v - r;
-            let d = period_v.map_or(d, |p| d - (d / p).round() * p);
-            d.abs() <= 1.0e-9
-        })
+    let level = |v: f64, r: f64| {
+        let d = v - r;
+        let d = period_v.map_or(d, |p| d - (d / p).round() * p);
+        d.abs() <= 1.0e-9
     };
+    let on_row = |v: f64| rows.iter().any(|&r| level(v, r));
     // The nearest vertex distinct from `polygon[k]` stepping by `step`.
     let distinct = |k: usize, step: usize| -> Option<UvPoint> {
         let p = polygon[k];
-        (1..n)
-            .map(|j| polygon[(k + j * step) % n])
-            .find(|q| (q.u - p.u).phypot(q.v - p.v) > 1.0e-12)
+        (1..n).map(|j| polygon[(k + j * step) % n]).find(|q| {
+            let along_the_row = level(q.v, p.v) && (q.u - p.u).abs() <= LEAP * period_u;
+            !along_the_row && (q.u - p.u).phypot(q.v - p.v) > 1.0e-12
+        })
     };
     (0..n).any(|k| {
         let p = polygon[k];
@@ -419,6 +426,31 @@ mod tests {
             point_in_uv_loop_periodic(query, &polygon, 1.0e-9, (Some(TAU), None)),
             TrimContainment::Outside,
             "without v-periodicity the canonical query is outside"
+        );
+    }
+
+    /// A ball's seam, down one side and up the other a period on, its trims
+    /// fitted apart: they meet 4e-10 out at each pole. Folded onto one side
+    /// they have an area of 1.3e-9 and bounded nothing.
+    #[test]
+    fn a_seam_whose_trims_meet_a_hair_apart_is_not_a_slit() {
+        use std::f64::consts::PI;
+        let at = |u: f64, v: f64, row_jump_before: bool| RawLoopSample {
+            uv: UvPoint { u, v },
+            row_jump_before,
+        };
+        let raw = [
+            at(0.0612330408, 0.0, false),
+            at(0.0612330406, PI, false),
+            at(0.0612330400 + TAU, PI, true),
+            at(0.0612330404 + TAU, 0.0, false),
+        ];
+        let query = UvPoint { u: 2.0, v: 1.0 };
+        let periods = (Some(TAU), None);
+        let polygon = assemble_periodic_polygon(&raw, query, periods, true);
+        assert_eq!(
+            point_in_uv_loop_periodic(query, &polygon, 1.0e-9, periods),
+            TrimContainment::Interior
         );
     }
 

@@ -135,6 +135,7 @@ pub use error::{
 };
 pub use ops::imprint::FaceClass;
 pub use ops::interference::{InterferenceMode, InterferenceReport, interference_check};
+pub use postprocess::cavity_nesting::sort_into_solids;
 pub use postprocess::quality::{QualityReport, QualityThresholds, quality_report};
 pub use progress::{CaptureReporter, NullReporter, ProgressEvent, ProgressReporter};
 pub use sheet::{

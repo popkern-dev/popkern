@@ -246,6 +246,7 @@ pub(crate) fn thicken_impl(
     // construction-time material measurement (the cone-rim torus
     // strips) get their honest value here (PK-325).
     result.reconcile_orientation_flags();
+    crate::lumps::sort_lumps(&mut result, brep)?;
 
     // Global self-intersection trim stage (PK-327): each skin's faces
     // expect the distance that skin moved (0 for an unmoved side: on

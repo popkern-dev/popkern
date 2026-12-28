@@ -1,0 +1,64 @@
+//! An edge follows the curve the graph has for it, or is refused.
+
+use super::*;
+use crate::merge::graph::{EdgeSource, NodeSource, Operand};
+use popkern_core::geometry::Vec3;
+use popkern_core::geometry::curve::CurveEval;
+
+/// One edge between two ends of a half circle of radius 0.1 about the
+/// origin, the graph's curve for it being `stored`.
+fn drawn(stored: Option<CurveOnEdge>) -> Result<CurveGeometry, BoolError> {
+    let half = circle(Point3::new(0.0, 0.0, 0.0));
+    let (from, to) = (
+        half.geometry.point_at(half.t_start),
+        half.geometry.point_at(half.t_end),
+    );
+    let mut graph = IntersectionGraph::new();
+    let a = graph.add_node(from, NodeSource::Intersection);
+    let b = graph.add_node(to, NodeSource::Intersection);
+    let source = EdgeSource::Split {
+        operand: Operand::A,
+        original: EdgeHandle::default(),
+    };
+    graph.add_half_edge_pair(a, b, source, stored);
+    let mut builder = BRepBuilder::new();
+    let (v, w) = (builder.add_vertex(from), builder.add_vertex(to));
+    let (edge, ..) = builder.add_edge(v, w);
+    attach_edge_curve(&mut builder, &graph, 0, edge, a, b)?;
+    let curve = builder.brep().edges[edge].curve.clone();
+    Ok(curve.expect("a curve").geometry)
+}
+
+fn circle(centre: Point3) -> CurveOnEdge {
+    CurveOnEdge {
+        geometry: CurveGeometry::Circle {
+            center: centre,
+            normal: Vec3::new(0.0, 0.0, 1.0),
+            radius: 0.1,
+        },
+        t_start: 0.0,
+        t_end: std::f64::consts::PI,
+    }
+}
+
+#[test]
+fn an_edge_takes_its_curve_or_is_straight_where_it_has_none() {
+    let on = drawn(Some(circle(Point3::new(0.0, 0.0, 0.0)))).expect("on its curve");
+    assert!(matches!(on, CurveGeometry::Circle { .. }), "{on:?}");
+    let bare = drawn(None).expect("straight");
+    assert!(bare.is_line(), "{bare:?}");
+}
+
+/// The curve passes 0.05 from the edge's ends: a straight edge was served
+/// in its place.
+#[test]
+fn an_edge_its_curve_does_not_reach_is_refused() {
+    let error = drawn(Some(circle(Point3::new(0.0, 0.0, 0.05)))).expect_err("no edge");
+    assert!(
+        matches!(
+            error,
+            BoolError::MergeFailed(MergeFault::EdgeOffItsCurve { off, .. }) if off > 0.05
+        ),
+        "{error}"
+    );
+}

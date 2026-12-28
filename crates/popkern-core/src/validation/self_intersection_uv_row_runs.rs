@@ -72,6 +72,12 @@ pub(super) fn ruled_row_polygon(
     if steps.iter().all(Option::is_none) {
         return None;
     }
+    // Trims fitted apart leave a slit an area: 1.3e-9 where a turned ball's
+    // seam leans 4e-10 from pole to pole.
+    let (low, high) = raw.iter().fold((f64::MAX, f64::MIN), |(l, h), s| {
+        (l.min(s.uv.v), h.max(s.uv.v))
+    });
+    let slit = ZERO_GAP * period * (high - low);
     let wrap = |d: f64| d - period * (d / period).round();
     let free: Vec<usize> = (0..n)
         .filter(|&s| {
@@ -117,7 +123,7 @@ pub(super) fn ruled_row_polygon(
         let closed = (u - raw[0].uv.u).abs() <= WALK_ROUNDING * period;
         let area = signed_area(&polygon);
         let one_turn = runs.iter().all(|r| r.1 <= period * (1.0 + WALK_ROUNDING));
-        (closed && one_turn && area.abs() > 1e-12 && (area > 0.0) == ccw).then_some(polygon)
+        (closed && one_turn && area.abs() > slit && (area > 0.0) == ccw).then_some(polygon)
     })
 }
 

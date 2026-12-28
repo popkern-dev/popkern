@@ -197,7 +197,24 @@ fn face_outward_multipliers(brep: &BRep) -> Result<HashMap<FaceHandle, f64>, She
             multipliers.insert(fh, mult);
         }
     }
+    // Both readings take a component for the outside of what it encloses;
+    // round a void the material is on the other side.
+    for (&fh, mult) in &mut multipliers {
+        if bounds_a_void(brep, fh) {
+            *mult = -*mult;
+        }
+    }
     Ok(multipliers)
+}
+
+/// Whether `face` lies in a shell round a void of its solid.
+fn bounds_a_void(brep: &BRep, face: FaceHandle) -> bool {
+    brep.face_back_shell(face).is_some_and(|shell| {
+        let solid = brep
+            .shell_region(shell)
+            .filter(|&r| brep.region_kind(r) == Some(popkern_core::topology::RegionKind::Solid));
+        solid.is_some_and(|r| brep.region_outer_shell(r) != Some(shell))
+    })
 }
 
 /// Faces reachable from `seed` over shared edges (marking them in

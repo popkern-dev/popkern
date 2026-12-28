@@ -102,12 +102,10 @@ impl BRep {
             .with_linear(linear_tol * 2.0)
             .with_angular(Tolerance::default().angular())
             .with_parametric(Tolerance::default().parametric_base());
-        let positions_a = self.face_outer_loop_positions(face_a);
-        let ((u0a, u1a), (v0a, v1a)) =
-            crate::geometry::uv_projection::exact_bounded_parameter_range(&positions_a, &surface_a);
-        let positions_b = self.face_outer_loop_positions(face_b);
-        let ((u0b, u1b), (v0b, v1b)) =
-            crate::geometry::uv_projection::exact_bounded_parameter_range(&positions_b, &surface_b);
+        // The trims' windows: a rod's corners all lie on its seam.
+        let window = crate::validation::face_uv_window::face_trim_uv_window;
+        let ((u0a, u1a), (v0a, v1a)) = window(self, face_a, &surface_a);
+        let ((u0b, u1b), (v0b, v1b)) = window(self, face_b, &surface_b);
         // Cylinder × free-form fast path (PK-251): implicit-distance
         // samples with exact free-form UVs — same reason and same
         // machinery as the validator's fast path (the marching solver

@@ -115,3 +115,22 @@ fn lobes_meeting_at_a_pole_are_left_out() {
     assert!(holds(0.42, 0.78) && holds(0.95, 0.8) && holds(0.2, 0.95));
     assert!(!holds(0.42, 0.80) && !holds(0.95, 0.95) && !holds(0.01, 0.97));
 }
+
+/// A turned ball's seam, its two trims leaning 4e-10 from pole to pole: the
+/// slit between them on one side has an area, and was taken for the face.
+#[test]
+fn a_leaning_seam_bounds_the_ball_not_the_slit() {
+    let samples = raw(&[
+        (0.061_233_040_83, 0.0),
+        (0.061_233_040_70, 1.5),
+        (0.061_233_040_58, PI),
+        (0.061_233_040_31 + TAU, PI),
+        (0.061_233_040_57 + TAU, 1.5),
+        (0.061_233_040_83 + TAU, 0.0),
+    ]);
+    for ccw in [true, false] {
+        let polygon = ruled_row_polygon(&samples, &on_row, TAU, ccw).expect("closes");
+        let holds = |u: f64| (-1..=1).any(|k| inside(&polygon, u + f64::from(k) * TAU, 1.0));
+        assert!(holds(0.5) && holds(3.0) && holds(6.0), "{ccw}: {polygon:?}");
+    }
+}

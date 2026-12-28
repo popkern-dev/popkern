@@ -238,6 +238,16 @@ pub enum MergeFault {
         /// Why not.
         why: Box<EulerError>,
     },
+    /// An edge none of its curve could be cut to, and a straight one leaves.
+    #[error(
+        "an edge's curve does not reach its ends, and a straight edge at {at:?} is {off:.3e} off it"
+    )]
+    EdgeOffItsCurve {
+        /// The middle of the straight edge.
+        at: Point3,
+        /// How far it is from the curve.
+        off: f64,
+    },
     /// A piece of a sheet no point was found in.
     #[error("sheet piece {face:?} has no point inside it")]
     SheetPieceWithoutPoint {
@@ -278,6 +288,7 @@ impl MergeFault {
             Self::SheetOnFace { .. }
             | Self::SheetBetween { .. }
             | Self::Vanished
+            | Self::EdgeOffItsCurve { .. }
             | Self::Loop(_) => "Merge",
             Self::Touch { .. } => "ContactVertex",
             Self::SheetPieceWithoutPoint { .. }

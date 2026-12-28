@@ -63,9 +63,9 @@ impl<'a> FaceProbes<'a> {
                 return Vec::new();
             };
             let s = &surface.geometry;
-            let samples = brep.face_outer_loop_sample_positions(face, 4);
-            let ((u0, u1), (v0, v1)) =
-                popkern_core::geometry::uv_projection::exact_bounded_parameter_range(&samples, s);
+            let Some(((u0, u1), (v0, v1))) = brep.face_trim_uv_window(face) else {
+                return Vec::new();
+            };
             let mut out = Vec::with_capacity(GRID * GRID);
             for i in 0..GRID {
                 for j in 0..GRID {

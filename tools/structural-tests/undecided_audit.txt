@@ -368,7 +368,7 @@ popkern-bool/src/parallel/ff_parallel_clip.rs tangent_at_its_middle known_only 1
 popkern-bool/src/parallel/ff_parallel_contact_curves.rs extend_to_faces nearer 1 harmless only seeds which end a neighbour extends; the bisection checks it
 popkern-bool/src/parallel/ff_parallel_contacts.rs cylinders_cannot_touch bail 1 harmless true only when proved; false searches
 popkern-bool/src/parallel/ff_parallel_reach.rs box_clear_of_surface bail 1 harmless true only when proved; false solves the pair
-popkern-bool/src/postprocess/cavity_nesting.rs nest_inverted_solid_shells known_only 1 harmless a point is taken only when surely in the void; the next is tried
+popkern-bool/src/postprocess/cavity_nesting.rs nest_inverted_solid_shells known_only 2 harmless a point is taken only when surely in the void, the next tried; a solid the void surely reaches past is no host, and any other is asked in full
 popkern-bool/src/postprocess/chart_outline.rs bounds_whole_chart bail 1 harmless a face with no boundary to read is no whole surface; it is retired as before and the shell check reports a loss
 popkern-bool/src/postprocess/collinear_vertex.rs is_straight bail 1 harmless a curveless edge is its chord
 popkern-bool/src/postprocess/exact_rims.rs rim_between_analytic_faces bail 1 harmless false: the rim keeps its curve

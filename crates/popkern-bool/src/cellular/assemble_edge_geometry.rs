@@ -9,6 +9,7 @@ use popkern_core::{
 };
 
 use crate::complex::links::Links;
+use crate::error::{BoolError, MergeFault};
 use crate::merge::graph::IntersectionGraph;
 
 /// Attach curve geometry to a freshly created edge.
@@ -37,8 +38,16 @@ pub(crate) fn carry_imprecision_ceiling(
 }
 
 /// Fragments of a SPLIT curved edge whose stored curve spans the whole
-/// original go through subrange + end-heal; otherwise a line from the
-/// endpoints.
+/// original go through subrange + end-heal. Where there is no curve to
+/// follow the edge is the straight line between its ends (an operand's
+/// edge may have none, between two planes); where there is one and the
+/// line leaves it, no edge can be drawn.
+///
+/// # Errors
+///
+/// [`MergeFault::EdgeOffItsCurve`]: a straight line in place of the curve
+/// was served, 4.4e-4 off both faces, and found only by the checks after
+/// (PK-1310).
 pub(super) fn attach_edge_curve(
     builder: &mut BRepBuilder,
     graph: &IntersectionGraph,
@@ -46,7 +55,7 @@ pub(super) fn attach_edge_curve(
     edge_h: EdgeHandle,
     na: usize,
     nb: usize,
-) {
+) -> Result<(), BoolError> {
     // An operand edge's pieces keep the accuracy its curve was built to
     // where that is coarser than the boolean's (`edge_tolerances`), and
     // the body's imprecision bound admits it as the operand's did.
@@ -123,6 +132,16 @@ pub(super) fn attach_edge_curve(
         } else {
             let dir = p_end - p_start;
             let len = dir.length();
+            if let Some(c) = stored {
+                let middle = p_start + dir * 0.5;
+                let (_, off) = crate::merge::graph_split::nearest_param_on_curve(c, &middle);
+                if off > popkern_core::tolerance::Tolerance::default().linear_reach() {
+                    return Err(BoolError::MergeFailed(MergeFault::EdgeOffItsCurve {
+                        at: middle,
+                        off,
+                    }));
+                }
+            }
             if len > 1e-12 {
                 let line = CurveOnEdge {
                     geometry: CurveGeometry::Line {
@@ -136,6 +155,7 @@ pub(super) fn attach_edge_curve(
             }
         }
     }
+    Ok(())
 }
 
 /// The stored pcurve for traversal direction `ghe` in `face_ref`'s
@@ -317,3 +337,7 @@ pub(super) fn encloses_nothing(
     }
     empty
 }
+
+#[cfg(test)]
+#[path = "assemble_edge_geometry_tests.rs"]
+mod tests;

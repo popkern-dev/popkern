@@ -154,6 +154,11 @@ pub enum ShellError {
         faces: (FaceHandle, FaceHandle),
     },
 
+    /// A body with voids leaves several walls, and nothing says which stands
+    /// in which.
+    #[error("the walls of a body with voids could not be told apart: {0}")]
+    LumpsUnsorted(Box<popkern_bool::BoolError>),
+
     /// A topological inconsistency was encountered.
     #[error("topology: {0}")]
     Topology(String),

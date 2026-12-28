@@ -34,6 +34,7 @@ mod global_si_trim;
 pub mod inner_skin;
 pub mod interactive;
 mod join_classification;
+mod lumps;
 pub mod max_safe;
 mod max_safe_motion;
 mod max_safe_wall;
@@ -385,6 +386,7 @@ pub(crate) fn shell_impl_unchecked(
     // construction-time material measurement (the cone-rim torus
     // strips) get their honest value here (PK-325).
     result.reconcile_orientation_flags();
+    lumps::sort_lumps(&mut result, brep)?;
 
     // Global self-intersection trim stage (PK-327): the outer skin IS
     // the source boundary (expected distance 0, trivially realized);

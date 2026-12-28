@@ -382,6 +382,8 @@ impl BRep {
 
         self.fix_pcurve_endpoints(face_handle);
 
+        self.part_folded_seam(face_handle);
+
         // Per-loop chart coherence is part of THIS operation's
         // postcondition (PK-286), not a batch-wrapper courtesy: the
         // independent projections above land each pcurve in the

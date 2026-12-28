@@ -49,6 +49,7 @@ pub(crate) fn cellular_assemble(
     far: super::assemble_far_carry::FarCarry<'_>,
     split: Option<&crate::complex::split_plan::SplitPlan>,
 ) -> Result<BRep, BoolDiagnostics> {
+    let declined = |error| BoolDiagnostics::from_error(error, Stage::Merge);
     let mut carry = super::assemble_far_carry::Carry::new(far);
     let mut builder = BRepBuilder::new();
     super::assemble_edge_geometry::carry_imprecision_ceiling(builder.brep_mut(), operands);
@@ -115,7 +116,8 @@ pub(crate) fn cellular_assemble(
                 (back, forward)
             },
         );
-        super::assemble_edge_geometry::attach_edge_curve(&mut builder, graph, key, edge_h, na, nb);
+        super::assemble_edge_geometry::attach_edge_curve(&mut builder, graph, key, edge_h, na, nb)
+            .map_err(declined)?;
     }
 
     let split = super::assemble_split::SplitBuild::new(
@@ -126,7 +128,8 @@ pub(crate) fn cellular_assemble(
         &mut carry,
         carried,
         &origins,
-    );
+    )
+    .map_err(declined)?;
     // Step 5: Wire fragment loops.
     for &fi in &kept {
         let sel = &selections[fi];
@@ -203,7 +206,6 @@ pub(crate) fn cellular_assemble(
             }
             Ok::<_, BoolError>(out)
         };
-        let declined = |error| BoolDiagnostics::from_error(error, Stage::Merge);
         let failed = |e: popkern_core::error::CoreError| {
             declined(BoolError::MergeFailed(MergeFault::Loop(Box::new(e))))
         };
@@ -241,7 +243,7 @@ pub(crate) fn cellular_assemble(
     // the Euler gate rejects the whole (correct) assembly. Declines
     // (nested-AABB ambiguity) keep the single-shell result, which the
     // Euler gate then declines.
-    let _ = super::assemble_cleanup::partition_shells(&mut builder);
+    builder.brep_mut().separate_pieces();
 
     Ok(builder.build_unchecked())
 }

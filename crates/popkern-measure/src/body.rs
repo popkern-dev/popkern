@@ -255,49 +255,19 @@ pub fn body_centroid(brep: &BRep) -> Result<Point3, MeasureError> {
     Ok(Point3::new(cx / vol, cy / vol, cz / vol))
 }
 
-/// Compute the axis-aligned bounding box of a BRep solid.
+/// The least box along the axes that holds the body: its vertices, and
+/// whatever its edges and faces bulge past them.
 ///
-/// Iterates all vertex positions and records the per-axis min/max values.
+/// # Errors
+///
+/// [`MeasureError::DegenerateGeometry`] for an empty body.
 pub fn body_bounding_box(brep: &BRep) -> Result<BoundingBox, MeasureError> {
-    let mut vertices = brep.vertices.values();
-
-    let first = vertices
-        .next()
+    let held = brep
+        .bounding_box()
         .ok_or_else(|| MeasureError::DegenerateGeometry("BRep has no vertices".into()))?;
-
-    let p0 = first.position;
-    let mut min_x = p0.x;
-    let mut min_y = p0.y;
-    let mut min_z = p0.z;
-    let mut max_x = p0.x;
-    let mut max_y = p0.y;
-    let mut max_z = p0.z;
-
-    for v in vertices {
-        let p = v.position;
-        if p.x < min_x {
-            min_x = p.x;
-        }
-        if p.y < min_y {
-            min_y = p.y;
-        }
-        if p.z < min_z {
-            min_z = p.z;
-        }
-        if p.x > max_x {
-            max_x = p.x;
-        }
-        if p.y > max_y {
-            max_y = p.y;
-        }
-        if p.z > max_z {
-            max_z = p.z;
-        }
-    }
-
     Ok(BoundingBox {
-        min: Point3::new(min_x, min_y, min_z),
-        max: Point3::new(max_x, max_y, max_z),
+        min: held.min,
+        max: held.max,
     })
 }
 
