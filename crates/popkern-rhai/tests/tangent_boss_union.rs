@@ -30,6 +30,10 @@
 
 mod union_oracle;
 
+/// The kernel's resolution in the scripts' millimetres: the near misses are
+/// counted in it.
+const T: f64 = popkern_core::resolution::LINEAR * 1e3;
+
 struct Casting {
     ring: String,
     web: String,
@@ -162,7 +166,6 @@ fn the_tangent_boss_casting_serves_through_tangency() {
 }
 
 #[test]
-#[ignore = "known gap: PK-1428 the near-tangent cap casting at the 1e-8 resolution"]
 fn the_near_tangent_cap_casting_serves_through_the_rim_extreme() {
     let mut failures = Vec::new();
     for cap_x in [
@@ -172,7 +175,8 @@ fn the_near_tangent_cap_casting_serves_through_the_rim_extreme() {
             failures.push(e);
         }
     }
-    // The cap rim's apex inside the ring-wall lens (PK-788): at the
+    // The cap rim's apex inside the ring-wall lens (PK-788), its distances
+    // measured when the tolerance was a hundred times wider: at the
     // extreme the ring wall × boss wall loop touches the cap rim from
     // outside, its crossing reports spread 2e-4 along the touch and the
     // decisive clip read the coin-flip intervals between them as
@@ -182,7 +186,7 @@ fn the_near_tangent_cap_casting_serves_through_the_rim_extreme() {
     // sat inside the clip's chart-relative tangent band and dropped.
     // At the extreme itself, or a tolerance short of it, the cap rests
     // on the ring: `the_cap_on_the_ring_extreme_touches_itself`.
-    for cap_x in [-367.0 - 1e-6, -367.00001, -367.0001] {
+    for cap_x in [-367.0 - 1.5 * T, -367.0 - 10.0 * T, -367.0 - 100.0 * T] {
         if let Err(e) = serves_near_extreme(cap_x) {
             failures.push(e);
         }
@@ -200,12 +204,11 @@ fn the_near_tangent_cap_casting_serves_through_the_rim_extreme() {
 /// stretches in topology, its volume the gap side's OCC fuse
 /// extrapolated (as `serves_near_extreme` reads it). A tolerance short
 /// too: the contact is found against the ring's surface 1.00000000003e-6
-/// off, and the curve's end, on the cap, lies 1.0000041e-6 from the ring
+/// off (read at the resolution of the day, 1e-6), and the curve's end, on the cap, lies 1.0000041e-6 from the ring
 /// face's boundary arc (built 1.7e-11 off the ring's axis); the glue
 /// splits that arc there, within the contact's gap and its own
 /// placement, where it declined (PK-1170).
 #[test]
-#[ignore = "known gap: PK-1428 the near-tangent cap casting at the 1e-8 resolution"]
 fn the_cap_on_the_ring_extreme_touches_itself() {
     let mut failures = Vec::new();
     // At the extreme, a tolerance short, and a ten-thousandth of a
@@ -213,7 +216,7 @@ fn the_cap_on_the_ring_extreme_touches_itself() {
     // 1.7e-11 off its axis, no two measurements of the gap agree: a
     // ten-millionth over the tolerance read as a contact to one and not
     // to another.)
-    for cap_x in [-367.0, -367.0 + 1e-6, -367.0 + 1e-6 * (1.0 - 1e-4)] {
+    for cap_x in [-367.0, -367.0 + T, -367.0 + T * (1.0 - 1e-4)] {
         let c = near_tangent_cap(cap_x);
         let name = format!("cap_touch_{cap_x}");
         match union_oracle::run("", &union_script(&c), &format!("{name}.rhai")) {
@@ -243,7 +246,9 @@ fn the_cap_on_the_ring_extreme_touches_itself() {
             failures.push(format!("{name} general: invalid {errors:?}"));
         }
         let contacts = brep.contacts();
+        // The body is held in metres, the scene is in millimetres.
         let on_line = |p: &popkern_core::geometry::Point3| {
+            let p = popkern_core::geometry::Point3::new(p.x * 1e3, p.y * 1e3, p.z * 1e3);
             let bare = (-12.0 - 1e-4..=-11.0 + 1e-4).contains(&p.y)
                 || (-3.0 - 1e-4..=-2.5 + 1e-4).contains(&p.y);
             (p.x + 367.0).abs() < 1e-4 && (p.z - 162.5).abs() < 1e-4 && bare
