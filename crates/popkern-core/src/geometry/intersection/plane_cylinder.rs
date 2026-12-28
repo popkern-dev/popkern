@@ -16,7 +16,9 @@ use crate::geometry::intersection::plane_cylinder_curves::{
     cylinder_uv_curve, norm_angle, nurbs_ellipse, nurbs_hline, nurbs_line, plane_uv_conic,
     plane_uv_pt,
 };
-use crate::geometry::intersection::plane_cylinder_pcurve::cylinder_conic_pcurve;
+use crate::geometry::intersection::plane_cylinder_pcurve::{
+    cylinder_conic_pcurve, revolved_conic_pcurve,
+};
 use crate::geometry::intersection::surface_surface::SurfaceSurfaceIntersection;
 use crate::geometry::nurbs_curve::NurbsCurve;
 use crate::geometry::surface::SurfaceGeometry;
@@ -87,7 +89,7 @@ fn intersect_impl(
     ca: Vec3,
     cr: f64,
     _cur: (f64, f64),
-    _cvr: (f64, f64),
+    cvr: (f64, f64),
     tol: &Tolerance,
     swapped: bool,
 ) -> Vec<SurfaceSurfaceIntersection> {
@@ -102,9 +104,9 @@ fn intersect_impl(
     if cos_alpha > 1.0 - tol.angular() && cr * sin_alpha <= tol.linear() {
         case_perpendicular(po, pn, pu, pv, co, ca, cr, tol, swapped)
     } else if cos_alpha < tol.angular() {
-        case_parallel(po, pn, pu, pv, co, ca, cr, _cvr, tol, swapped)
+        case_parallel(po, pn, pu, pv, co, ca, cr, cvr, tol, swapped)
     } else {
-        case_oblique(po, pn, pu, pv, co, ca, cr, tol, swapped)
+        case_oblique(po, pn, pu, pv, co, ca, cr, cvr, tol, swapped)
     }
 }
 
@@ -271,6 +273,7 @@ fn case_oblique(
     co: Point3,
     ca: Vec3,
     cr: f64,
+    heights: (f64, f64),
     tol: &Tolerance,
     swapped: bool,
 ) -> Vec<SurfaceSurfaceIntersection> {
@@ -339,7 +342,16 @@ fn case_oblique(
         }
     };
 
+    // A plane 4e-4 off the axis cuts an ellipse 1200 m long from a 0.25 m
+    // rod: no image of all of it keeps the gate, and its control points' was
+    // 4 mm off beside the face, which read the curve outside. Held where
+    // the face is.
     let uv_cyl = cylinder_conic_pcurve(&curve_3d, co, ca, cr, tol)
+        .or_else(|| {
+            let beside_face = Some(heights).filter(|h| (h.1 - h.0).is_finite());
+            beside_face
+                .and_then(|h| revolved_conic_pcurve(&curve_3d, co, ca, (cr, 0.0), Some(h), tol))
+        })
         .unwrap_or_else(|| cylinder_uv_curve(&curve_3d, co, ca, cr));
 
     let (uv1, uv2) = if swapped {
