@@ -57,14 +57,13 @@ fn assert_dimple_cuts(self_turn: f64, place: Transform3, scale: f64) {
             )
         })
         .expect("cone");
-    let (plate, cone) = (
-        plate.transform(&place).expect("place"),
-        cone.transform(&place).expect("place"),
-    );
     // A larger part reads a resolution as much coarser: the covariance
-    // probe (a body has no resolution of its own, FD3).
+    // probe (a body has no resolution of its own, FD3); how large a body
+    // may be goes with it.
     let probe = scale.max(1.0).log2().round() as i32;
     let (defects, v) = popkern_core::resolution::with_scale(probe, || {
+        let placed = |b: BRep| b.transform(&place).expect("place");
+        let (plate, cone) = (placed(plate), placed(cone));
         let body = boolean(BoolOperation::Subtraction, plate, cone).expect("serves");
         let v = popkern_measure::body_volume(&body).expect("volume");
         (body.validate_all(), v)
@@ -75,20 +74,17 @@ fn assert_dimple_cuts(self_turn: f64, place: Transform3, scale: f64) {
 }
 
 #[test]
-#[ignore = "known gap: PK-1428 the turned cone dimple self-intersects at the 1e-8 resolution"]
 fn the_turned_cone_dimple_cuts_the_plate() {
     assert_dimple_cuts(0.7, turned(), 1.0);
 }
 
 #[test]
-#[ignore = "known gap: PK-1428 the turned cone dimple self-intersects at the 1e-8 resolution"]
 fn a_rim_closing_short_of_the_touch_keeps_its_whole_loop() {
     assert_dimple_cuts(0.0, turned(), 1.0);
     assert_dimple_cuts(PI, turned(), 1.0);
 }
 
 #[test]
-#[ignore = "known gap: PK-1428 the turned cone dimple self-intersects at the 1e-8 resolution"]
 fn a_kilometre_rim_touching_the_edge_is_refined_onto_the_touch() {
     assert_dimple_cuts(PI, Transform3::scale_uniform(1024.0), 1024.0);
 }

@@ -129,7 +129,6 @@ fn serves_near_extreme(cap_x: f64) -> Result<(), String> {
 }
 
 #[test]
-#[ignore = "known gap: PK-1428 the tangent boss casting at the 1e-8 resolution"]
 fn the_tangent_boss_casting_serves_through_tangency() {
     let decisions = popkern_core::decision::Recording::start();
     let mut failures = Vec::new();
