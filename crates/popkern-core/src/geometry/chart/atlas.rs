@@ -5,8 +5,6 @@
 //! sphere) and the cap's 60° bound, with room either side to move the
 //! row off a near-tangency with a loop.
 
-use popkern_math::PortableMath;
-
 use crate::geometry::Vec3;
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 
@@ -82,9 +80,7 @@ fn row_turn(d: &ChartDescriptor, s: &SurfaceGeometry, axis: Axis, t: f64, n0: Ve
             let (su, sv) = s.first_partials(u, v);
             su.cross(&sv)
                 .normalized()
-                .map_or(std::f64::consts::PI, |n| {
-                    n.dot(&n0).clamp(-1.0, 1.0).pacos()
-                })
+                .map_or(std::f64::consts::PI, |n| n.angle_to(&n0))
         })
         .fold(0.0, f64::max)
 }

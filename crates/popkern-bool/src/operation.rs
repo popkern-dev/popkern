@@ -401,7 +401,9 @@ impl BoolDiagnostics {
     /// Extract the error from diagnostics, or produce a generic error if none.
     pub(crate) fn into_error(self) -> BoolError {
         self.error
-            .unwrap_or_else(|| BoolError::MergeFailed(MergeFault::Unstated(self.failed_stage)))
+            .unwrap_or(BoolError::MergeFailed(MergeFault::Unstated(
+                self.failed_stage,
+            )))
     }
 }
 

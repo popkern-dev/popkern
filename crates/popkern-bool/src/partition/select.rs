@@ -292,7 +292,7 @@ impl Partition {
         out.record_measured_edge_tolerances_admitting(|_| true);
         out.settle_vertices_under_their_edges();
         out.validate()
-            .map_err(|e| BoolError::ValidationFailed(ResultFault::Invalid(e)))?;
+            .map_err(|e| BoolError::ValidationFailed(ResultFault::Invalid(Box::new(e))))?;
         let _ = out.recompute_pcurves_where_missing();
         if let Some(face) = crate::operation::first_missing_pcurve_face(&out) {
             return Err(BoolError::ValidationFailed(ResultFault::TrimMissing {

@@ -281,9 +281,12 @@ pub(crate) fn marked_with<'a>(
         }
     }
     for &p in &touches.points {
-        marked
-            .mark_contact_point(p)
-            .map_err(|e| BoolError::MergeFailed(MergeFault::Touch { at: p, why: e }))?;
+        marked.mark_contact_point(p).map_err(|e| {
+            BoolError::MergeFailed(MergeFault::Touch {
+                at: p,
+                why: Box::new(e),
+            })
+        })?;
     }
     Ok(std::borrow::Cow::Owned(marked))
 }

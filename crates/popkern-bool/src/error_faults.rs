@@ -66,7 +66,7 @@ pub enum InputFault {
 pub enum ResultFault {
     /// It breaks a rule every body keeps.
     #[error("assembled result invalid: {0}")]
-    Invalid(ValidationError),
+    Invalid(Box<ValidationError>),
     /// It breaks several.
     #[error("sheet result: {0:?}")]
     InvalidSheet(Vec<ValidationError>),
@@ -152,7 +152,7 @@ pub enum TrimFault {
     #[error("welded body failed validation: {error} ({faces} faces, {open} open edges)")]
     Invalid {
         /// The first rule broken.
-        error: ValidationError,
+        error: Box<ValidationError>,
         /// The body's faces.
         faces: usize,
         /// Its open edges.
@@ -236,7 +236,7 @@ pub enum MergeFault {
         /// Where the bodies touch.
         at: Point3,
         /// Why not.
-        why: EulerError,
+        why: Box<EulerError>,
     },
     /// A piece of a sheet no point was found in.
     #[error("sheet piece {face:?} has no point inside it")]

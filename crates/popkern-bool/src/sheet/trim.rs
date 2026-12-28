@@ -52,10 +52,9 @@ pub(super) fn trim_sheet(
     for fh in sheet.faces.keys() {
         // At a point inside the piece: the middle of its corners may lie
         // in a hole of it, off a curved one, or on a round one's rim.
-        let point =
-            crate::operation::contact::face_interior_point(&sheet, fh).ok_or_else(|| {
-                BoolError::MergeFailed(MergeFault::SheetPieceWithoutPoint { face: fh })
-            })?;
+        let point = crate::operation::contact::face_interior_point(&sheet, fh).ok_or(
+            BoolError::MergeFailed(MergeFault::SheetPieceWithoutPoint { face: fh }),
+        )?;
         let classification = point_in_solid(&point, solid, &solid_aabbs)
             .or_decline(|reason| BoolError::MembershipUndecided { point, reason })?;
         let discard = match keep {

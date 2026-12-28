@@ -95,7 +95,9 @@ pub(super) fn select_and_serve(
 pub(crate) fn complete(mut body: BRep) -> Result<BRep, BoolError> {
     if let Err(e) = body.validate() {
         super::helpers_pcurve_coherence::trace_cellular_nonmanifold(&body);
-        return Err(BoolError::ValidationFailed(ResultFault::Invalid(e)));
+        return Err(BoolError::ValidationFailed(ResultFault::Invalid(Box::new(
+            e,
+        ))));
     }
     let _ = body.recompute_pcurves_where_missing();
     match super::first_missing_pcurve_face(&body) {

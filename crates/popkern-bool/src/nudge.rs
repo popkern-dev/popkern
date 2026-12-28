@@ -195,7 +195,7 @@ fn nudged(
         return Err(BoolError::NudgeNotReturned { off: Some(off) });
     }
     let valid = result.validate();
-    valid.map_err(|e| BoolError::ValidationFailed(ResultFault::Invalid(e)))?;
+    valid.map_err(|e| BoolError::ValidationFailed(ResultFault::Invalid(Box::new(e))))?;
     Ok(result)
 }
 

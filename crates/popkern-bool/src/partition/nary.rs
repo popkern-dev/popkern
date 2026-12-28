@@ -18,7 +18,7 @@ use super::pairwise::{disjunctive, finished, fold};
 use super::{BodySet, SetExpr, partition};
 use crate::coincidence::fit::{Joined, close_gaps};
 use crate::decision::BoolDecision;
-use crate::error::{BoolError, BoolOperation, ContactKind, NonManifoldContact};
+use crate::error::{BoolError, ContactKind, NonManifoldContact};
 use crate::options::BoolOptions;
 use crate::split_serve::Pieces;
 use std::borrow::Cow;

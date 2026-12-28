@@ -235,8 +235,9 @@ fn imprinted(
                     .collect();
                 let split = Split::along(target.clone().as_result(), &cuts);
                 return climb.settle(split.and_then(|s| {
-                    (s.body.validate())
-                        .map_err(|e| BoolError::ValidationFailed(ResultFault::Invalid(e)))?;
+                    (s.body.validate()).map_err(|e| {
+                        BoolError::ValidationFailed(ResultFault::Invalid(Box::new(e)))
+                    })?;
                     Ok(s.body)
                 }));
             }

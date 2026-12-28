@@ -194,8 +194,9 @@ pub(super) fn build(
         if bodies_in.is_empty() {
             continue;
         }
-        let interior_point = interior_point(c, bodies, linear, si)
-            .ok_or_else(|| BoolError::MergeFailed(MergeFault::RegionWithoutPoint { region: si }))?;
+        let interior_point = interior_point(c, bodies, linear, si).ok_or(
+            BoolError::MergeFailed(MergeFault::RegionWithoutPoint { region: si }),
+        )?;
         out.push(RegionInfo {
             bodies: BodySet::of(&bodies_in),
             interior_point,

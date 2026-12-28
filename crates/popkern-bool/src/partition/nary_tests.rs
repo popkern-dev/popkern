@@ -111,9 +111,9 @@ fn a_spent_budget_is_a_typed_answer() {
         tolerance: Tolerance::default(),
         options: &options,
     };
-    assert!(all(&work, BoolOperation::Union, &mut Budget::new(2)).is_ok());
-    let spent =
-        all(&work, BoolOperation::Union, &mut Budget::new(1)).expect_err("two booleans need two");
+    assert!(all(&work, crate::BoolOperation::Union, &mut Budget::new(2)).is_ok());
+    let spent = all(&work, crate::BoolOperation::Union, &mut Budget::new(1))
+        .expect_err("two booleans need two");
     assert!(
         matches!(spent, BoolError::AttemptsExhausted(_)),
         "{spent:?}"

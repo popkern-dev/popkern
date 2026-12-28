@@ -170,7 +170,7 @@ fn seam_continuity(
     for k in 1..8 {
         let t = a + (b - a) * k as f64 / 8.0;
         if let (Some(n0), Some(n1)) = (side(lo, t), side(hi, t)) {
-            worst = worst.max(n0.dot(&n1).clamp(-1.0, 1.0).pacos());
+            worst = worst.max(n0.angle_to(&n1));
         }
     }
     if worst > angular {
@@ -300,7 +300,7 @@ fn classify(
     };
     let spread = normals
         .iter()
-        .map(|n| n.dot(first).clamp(-1.0, 1.0).pacos())
+        .map(|n| n.angle_to(first))
         .fold(0.0, f64::max);
     // A smooth surface's normals a small step off the point agree to the
     // step's own curvature turn; an apex's sweep its half-angle.

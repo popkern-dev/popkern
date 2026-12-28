@@ -224,7 +224,7 @@ pub fn trim_self_intersections(
     // caller started with (open-sheet rims survive; nothing leaks).
     split_body.validate().map_err(|e| {
         BoolError::SelfTrimFailed(TrimFault::Invalid {
-            error: e,
+            error: Box::new(e),
             faces: split_body.faces.len(),
             open: split_body.free_edges().len(),
         })

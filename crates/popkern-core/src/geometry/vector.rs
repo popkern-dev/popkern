@@ -82,10 +82,10 @@ impl Vec3 {
         }
     }
 
-    /// Angle between two vectors in radians.
+    /// Angle between two vectors in radians, as exact for vectors nearly
+    /// along each other as for any two: an arccosine is out by 2e-8 there.
     pub fn angle_to(&self, other: &Self) -> f64 {
-        let cos = self.dot(other) / (self.length() * other.length());
-        cos.clamp(-1.0, 1.0).pacos()
+        self.cross(other).length().patan2(self.dot(other))
     }
 }
 
@@ -185,6 +185,17 @@ mod tests {
     #[test]
     fn normalized_zero_returns_none() {
         assert!(Vec3::zero().normalized().is_none());
+    }
+
+    /// An arccosine reads a turn of 1e-9 as none and one short of a half
+    /// turn as up to 2e-8 more.
+    #[test]
+    fn a_tiny_angle_keeps_its_digits() {
+        let along = Vec3::new(1.0, 0.0, 0.0);
+        let turned = Vec3::new(1.0, 1.0e-9, 0.0);
+        assert!((along.angle_to(&turned) - 1.0e-9).abs() < 1e-24);
+        let back = Vec3::new(-1.0, 1.0e-9, 0.0);
+        assert!((std::f64::consts::PI - along.angle_to(&back) - 1.0e-9).abs() < 1e-15);
     }
 
     #[test]

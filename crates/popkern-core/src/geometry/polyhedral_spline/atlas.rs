@@ -227,8 +227,7 @@ fn angle_between(a: Vec3, b: Vec3) -> f64 {
     if an <= 1e-14 || bn <= 1e-14 {
         return 0.0;
     }
-    let cos = (a.dot(&b) / (an * bn)).clamp(-1.0, 1.0).abs();
-    cos.pacos()
+    a.cross(&b).length().patan2(a.dot(&b).abs())
 }
 
 fn edge_u(edge: PatchEdge) -> f64 {
