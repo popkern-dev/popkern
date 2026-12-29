@@ -357,3 +357,40 @@ fn a_touch_beside_a_seams_end_is_at_the_end() {
     body.mark_contact_point(pole + step).expect("marked");
     assert_eq!(body.edges.len(), edges);
 }
+
+/// A place a micron from a thin wedge's edge is held by both its sides, two
+/// nanometres apart there, and no touch: they meet in that edge. The two sides
+/// of a slab under the resolution thick meet in none, and touch. Recorded failing
+/// state: each side was given a vertex, and the wedge touched itself (corpus
+/// CT-E 5860).
+#[test]
+fn neighbours_beside_their_edge_do_not_touch() {
+    let at = crate::geometry::Point3::new;
+    let up = crate::geometry::Vec3::new(0.0, 0.0, 1.0);
+    let mut wedge = BRep::prism(
+        &[at(0.0, 0.0, 0.0), at(1.0, 0.0, 0.0), at(1.0, 0.002, 0.0)],
+        up,
+        1.0,
+    )
+    .expect("a wedge");
+    let beside = at(1e-6, 1e-9, 0.5);
+    let tol = Tolerance::default().linear_reach();
+    assert_eq!(wedge.holders_of(&beside, tol).len(), 2);
+    assert_eq!(wedge.mark_contact_point(beside).expect("read"), 0);
+    let thin = 0.5 * tol;
+    let mut slab = BRep::prism(
+        &[
+            at(0.0, 0.0, 0.0),
+            at(1.0, 0.0, 0.0),
+            at(1.0, thin, 0.0),
+            at(0.0, thin, 0.0),
+        ],
+        up,
+        1.0,
+    )
+    .expect("a slab");
+    assert_eq!(
+        slab.mark_contact_point(at(0.5, 0.0, 0.5)).expect("marked"),
+        2
+    );
+}

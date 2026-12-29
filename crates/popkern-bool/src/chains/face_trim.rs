@@ -15,6 +15,7 @@ use popkern_core::geometry::surface::{SurfaceEval as _, SurfaceGeometry};
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle, HalfEdgeHandle};
 
+use super::bulge::bulge;
 use crate::clip::clip_edge_box::{box_distance, edge_box, edge_clear_of_plane};
 use crate::intersect_edge_face_coincident::edge_lies_on_surface;
 use crate::intersect_edge_face_window::face_window;
@@ -37,6 +38,19 @@ pub(super) struct Meeting {
     pub point: Point3,
     /// Whether it is a corner of the face, which holds for every edge there.
     pub corner: bool,
+    /// Where the edge goes through the surface on either side of a touch: a
+    /// bulge that never leaves it by the resolution is one place, its top.
+    pub through: Option<[Point3; 2]>,
+}
+
+impl Meeting {
+    pub fn at(point: Point3, corner: bool) -> Self {
+        Self {
+            point,
+            corner,
+            through: None,
+        }
+    }
 }
 
 /// A face's boundary as the chains of one face pair read it.
@@ -197,7 +211,7 @@ impl TrimEdge {
                 .closest_point(&corner)
                 .is_some_and(|(u, v)| surface.point_at(u, v).distance_to(&corner) <= reach);
             if on {
-                add(meetings, corner, true, reach);
+                add(meetings, Meeting::at(corner, true), reach);
             }
         }
         self.on_other = edge_lies_on_surface(&self.curve, self.range, surface, tolerance);
@@ -208,11 +222,14 @@ impl TrimEdge {
         for hit in met.into_iter().flat_map(|m| m.intersections) {
             match hit {
                 SurfaceCurveIntersection::Point { t, .. } => {
-                    add(meetings, self.curve.point_at(t), false, reach);
+                    let through = bulge(&self.curve, self.range, surface, (t, reach));
+                    let top = Meeting::at(self.curve.point_at(t), false);
+                    add(meetings, Meeting { through, ..top }, reach);
                 }
                 SurfaceCurveIntersection::Overlap { t_range } => {
-                    add(meetings, self.curve.point_at(t_range.0), false, reach);
-                    add(meetings, self.curve.point_at(t_range.1), false, reach);
+                    for t in [t_range.0, t_range.1] {
+                        add(meetings, Meeting::at(self.curve.point_at(t), false), reach);
+                    }
                 }
             }
         }
@@ -220,14 +237,14 @@ impl TrimEdge {
 }
 
 /// Adds a place once; a corner stands for the places within `reach`.
-fn add(meetings: &mut Vec<Meeting>, point: Point3, corner: bool, reach: f64) {
+fn add(meetings: &mut Vec<Meeting>, new: Meeting, reach: f64) {
     match meetings
         .iter_mut()
-        .find(|m| m.point.distance_to(&point) <= reach)
+        .find(|m| m.point.distance_to(&new.point) <= reach)
     {
-        Some(m) if corner && !m.corner => *m = Meeting { point, corner },
+        Some(m) if new.corner && !m.corner => *m = new,
         Some(_) => {}
-        None => meetings.push(Meeting { point, corner }),
+        None => meetings.push(new),
     }
 }
 

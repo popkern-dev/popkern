@@ -111,7 +111,7 @@ fn arm_ends<'a>(curve: &'a CurveOnSurface, chain: &Chain, reach: f64) -> Vec<Arm
                 CutKind::End | CutKind::Found => return None,
             };
             let point = cut.point;
-            (point.distance_to(&at) > reach).then_some(Meeting { point, corner })
+            (point.distance_to(&at) > reach).then_some(Meeting::at(point, corner))
         });
         ArmEnd { curve, at, place }
     };

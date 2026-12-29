@@ -25,6 +25,7 @@
 //! stretches are never joined across a cut that parts them. Reading that
 //! keeps finding cuts stops with [`ChainDeclined::Unsettled`].
 
+mod bulge;
 mod ends;
 mod face_trim;
 mod leeway;
@@ -246,24 +247,17 @@ impl Chain {
         let mut cuts = Vec::new();
         let sides = trims.trims.iter().enumerate();
         for (k, meeting) in sides.flat_map(|(k, t)| t.meetings.iter().map(move |m| (k, m))) {
-            let standing = leeway.place(&meeting.point);
             let kind = match meeting.corner {
                 true => CutKind::Corner,
                 false => CutKind::Edge,
             };
-            let passes = run
-                .passes(&meeting.point, leeway.most(standing))
-                .into_iter();
-            cuts.extend(
-                passes
-                    .filter(|&t| leeway.passes(t, &meeting.point, standing))
-                    .map(|t| Cut {
-                        t,
-                        point: meeting.point,
-                        kind,
-                        of: Some(k),
-                    }),
-            );
+            let passes = bulge::passes(meeting, (curve, run), leeway);
+            cuts.extend(passes.into_iter().map(|t| Cut {
+                t,
+                point: meeting.point,
+                kind,
+                of: Some(k),
+            }));
         }
         if !curve.is_closed {
             let (t0, t1) = curve.curve_3d.parameter_range();
