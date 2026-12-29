@@ -4,10 +4,8 @@
 
 use crate::error::ValidationError;
 use crate::topology::{BRep, FaceHandle};
+pub(super) use self_intersection_helpers::analytic_free_form_near_samples;
 use self_intersection_helpers::trace_surface_kind;
-pub(super) use self_intersection_helpers::{
-    AnalyticFreeFormSample, analytic_free_form_near_samples,
-};
 
 #[path = "self_intersection_helpers.rs"]
 mod self_intersection_helpers;

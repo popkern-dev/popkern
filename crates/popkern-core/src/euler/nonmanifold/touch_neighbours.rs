@@ -27,6 +27,13 @@ pub(super) struct Holder {
 }
 
 impl BRep {
+    /// Whether everything of the body standing at `p` runs together into the
+    /// edges beside it (module doc): two parts met there touch nowhere.
+    pub fn is_one_neighbourhood_at(&self, p: &Point3) -> bool {
+        let tol = crate::tolerance::Tolerance::default().linear_reach();
+        self.one_neighbourhood(&self.holders_of(p, tol), p, tol)
+    }
+
     /// The vertices within `tol` of `p`, the edges holding it inside, and the
     /// faces holding it inside with no vertex there.
     pub(super) fn holders_of(&self, p: &Point3, tol: f64) -> Vec<Holder> {

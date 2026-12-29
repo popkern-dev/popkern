@@ -286,8 +286,10 @@ popkern-bool/src/cellular/fragment_sample_helpers.rs point_near_any_surface bool
 popkern-bool/src/cellular/fragment_sampling.rs run_reversed_along_curve option_bool 1 harmless None: the run is left as walked; the sample is classified in space
 popkern-bool/src/cellular/lens_fragments.rs reclassify_lenses known_only 1 harmless an undecided class takes the side its neighbours across its records agree on
 popkern-bool/src/cellular/lens_fragments.rs transversal bail 1 harmless not shown to cross: the lens is not flipped, its class stays its own
+popkern-bool/src/chains/face_trim.rs rests_between bail 1 harmless An edge a foot is not found on is not shown to run between the two places: they stay two cuts, and the vertex table joins them if they are one.
 popkern-bool/src/chains/leeway.rs edge number_default 1 harmless A surface that gives no foot adds nothing to the leeway, which is never under the reach.
 popkern-bool/src/chains/leeway.rs over number_default 2 harmless No bending or no angle read: the other of the two says how far, and the smaller face's size bounds it.
+popkern-bool/src/chains/lenses.rs holds_nothing bail 1 harmless A lens whose gap could not be read is not shown to be empty: both its pieces stay.
 popkern-bool/src/chains/seams.rs one_place bail 1 harmless No foot shows no one place: both hits are kept, and the vertex table joins them if they are one.
 popkern-bool/src/chains/touch_ends.rs share_places bail 1 harmless An arm with no other place ends on the curve's own end already: it has none to give the others.
 popkern-bool/src/classify_ray_chart_trim.rs image_honest bail 1 harmless not honest: the pcurve is not used, the next gate decides
@@ -432,7 +434,9 @@ popkern-core/src/euler/nonmanifold/touch_detect.rs edge_interior_holds bail 1 da
 popkern-core/src/euler/nonmanifold/touch_detect.rs face_holds bail 1 harmless No contact is added where the trim cannot be read; the glued body is validated after.
 popkern-core/src/euler/nonmanifold/touch_given.rs along_whole_edges bail 1 harmless A curve with no foot does not hold the point; the contact is glued along the curve given.
 popkern-core/src/euler/nonmanifold/touch_given.rs is_whole_edge bail 1 data An edge without a curve is not the run given.
+popkern-core/src/euler/nonmanifold/touch_neighbours.rs lie_together_to bail 1 harmless A gap that cannot be read does not make neighbours: the contact is marked as before.
 popkern-core/src/euler/nonmanifold/touch_points.rs edge_touch_points number_default 2 harmless A gap that cannot be measured is infinite, never a touch.
+popkern-core/src/euler/nonmanifold/touch_runs.rs leaves_a_touch bail 1 harmless An angle that cannot be read excuses no run: it is kept, and the glued body is validated after.
 popkern-core/src/euler/nonmanifold/vertex_loop.rs make_vertex_loop number_default 1 data A face without its own tolerance has none.
 popkern-core/src/euler/seam_whole_face.rs distance number_default 1 harmless Infinitely far where it cannot be measured: the seam is not laid.
 popkern-core/src/euler/sweep/extrude_geometry.rs align_curve_to_endpoints nearer 1 harmless a closed curve's ends tie and it keeps the way it was made
@@ -536,6 +540,7 @@ popkern-core/src/topology/radial_order/brep_order.rs fin_sense option_bool 1 har
 popkern-core/src/topology/radial_order/brep_order.rs fin_sense_by_pcurve option_bool 1 harmless As fin_sense.
 popkern-core/src/topology/radial_order/brep_order.rs new nearer 1 harmless a closed edge is excluded and keeps its curve's own way
 popkern-core/src/topology/radial_order/brep_order.rs pcurve_sense option_bool 1 harmless As fin_sense.
+popkern-core/src/topology/radial_order/face_end.rs probe_angle number_default 1 harmless A probe with no way across the edge stands on its own ray, angle zero: a tie stays one, and the ring is reported undecided.
 popkern-core/src/topology/same_place.rs covers bail 1 harmless a trim that cannot be read is no evidence either way
 popkern-core/src/topology/split_inner_loop.rs match_inner_loop_cut bool_default 1 harmless The first candidate is the best so far.
 popkern-core/src/topology/split_inner_loop.rs nearest_loop_vertex_within_band bool_default 1 harmless The first candidate is the best so far; a vertex without its own tolerance has none.
@@ -566,6 +571,8 @@ popkern-core/src/validation/self_intersection_same_surface_pieces.rs same_chart_
 popkern-core/src/validation/self_intersection_trim.rs sampled_points_overlap_faces_with bail 1 harmless A trim that cannot be read counts as inside: the check's strict side.
 popkern-core/src/validation/self_intersection_trim_touch.rs curve_touches_trim_from_outside bail 1 harmless Not shown to be a touch: the sample counts as an overlap.
 popkern-core/src/validation/self_intersection_trim_touch.rs meets_across_boundary_in_touch_band bail 1 harmless Not shown to be a touch: the sample counts as an overlap.
+popkern-core/src/validation/self_intersection_trim_touch.rs meets_boundary_from_outside bail 1 harmless A surface with no normal there shows no touch: the sample stays a crossing, as before.
+popkern-core/src/validation/self_intersection_trim_touch.rs meets_boundary_from_outside number_default 1 harmless A face with no box is stepped along nowhere: no touch is shown, and the sample stays a crossing.
 popkern-core/src/validation/self_intersection_trim_touch.rs off_either bail 1 harmless Not shown to be off a surface: the sample counts as an overlap.
 popkern-core/src/validation/self_intersection_trim_touch.rs point_near_face_boundary bail 1 data A face that is gone has no boundary to be far from; links are checked apart.
 popkern-core/src/validation/vertex_loops.rs validate_vertex_loops_all number_default 2 data An entity without its own tolerance has none.

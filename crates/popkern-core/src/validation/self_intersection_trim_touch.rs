@@ -187,7 +187,7 @@ impl BRep {
     /// the cap's plane 1.7e-6 outside the cap's rim, in the band, and the
     /// glued body failed as self-intersecting (CF-E 150 at scale 1e-3;
     /// faces touch only within the tolerance of each boundary, PK-1154).
-    pub(super) fn trim_reading_in_space(
+    pub(in crate::validation) fn trim_reading_in_space(
         &self,
         (face, surface): (FaceHandle, &SurfaceGeometry),
         point: &Point3,
@@ -266,6 +266,69 @@ impl BRep {
             }
             if outside == 2 {
                 return true;
+            }
+        }
+        false
+    }
+}
+
+impl BRep {
+    /// Whether the crossing of `face`'s surface with `other` that passes
+    /// `point`, on `face`'s boundary, lies outside `face` either side of it:
+    /// it touches the trim there, and does not enter the face.
+    /// [`Self::curve_touches_trim_from_outside`] for a crossing known by a
+    /// point of it. Read at steps doubling along the crossing until both
+    /// sides leave the boundary. (A cone's rim stood a quarter of the
+    /// resolution past a skin, and the one sample there made the cone's base
+    /// and the skin cross; corpus CW-V 11140.)
+    pub(in crate::validation) fn meets_boundary_from_outside(
+        &self,
+        (face, surface): (FaceHandle, &SurfaceGeometry),
+        other: &SurfaceGeometry,
+        point: &Point3,
+        linear_tol: f64,
+    ) -> bool {
+        use crate::geometry::surface::SurfaceEval as _;
+        /// Projections from one surface to the other bringing a step onto
+        /// both.
+        const ROUNDS: usize = 16;
+        let normal = |s: &SurfaceGeometry| {
+            let (u, v) = s.closest_point(point)?;
+            s.normal_at(u, v).normalized()
+        };
+        let Some(along) = normal(surface)
+            .zip(normal(other))
+            .and_then(|(a, b)| a.cross(&b).normalized())
+        else {
+            return false;
+        };
+        let on_both = |mut p: Point3| {
+            for _ in 0..ROUNDS {
+                for s in [other, surface] {
+                    let (u, v) = s.closest_point(&p)?;
+                    p = s.point_at(u, v);
+                }
+            }
+            Some(p)
+        };
+        let read = |p: &Point3| {
+            let class = self.face_trim_classify_point(face, surface, p, linear_tol);
+            self.trim_reading_in_space((face, surface), p, class, linear_tol)
+        };
+        let farthest = self
+            .face_extent_box(face)
+            .map_or(0.0, |b| b.diagonal() * SIDE_STEPS[SIDE_STEPS.len() - 1]);
+        let mut step = 2.0 * linear_tol;
+        while step <= farthest {
+            let sides = [step, -step].map(|s| on_both(*point + along * s).and_then(|p| read(&p)));
+            match sides {
+                [
+                    Some(TrimContainment::Outside),
+                    Some(TrimContainment::Outside),
+                ] => return true,
+                [Some(TrimContainment::Interior) | None, _]
+                | [_, Some(TrimContainment::Interior) | None] => return false,
+                _ => step *= 2.0,
             }
         }
         false

@@ -4,10 +4,14 @@
 //! disproportionate or pathological (PK-251).
 
 use super::self_intersection_helpers::{
-    analytic_free_form_near_samples, cylinder_cylinder_near_samples,
+    AnalyticFreeFormSample, analytic_free_form_near_samples, cylinder_cylinder_near_samples,
 };
+use crate::geometry::surface::SurfaceGeometry;
 use crate::tolerance::Tolerance;
-use crate::topology::BRep;
+use crate::topology::{BRep, FaceHandle};
+use crate::validation::self_intersection_trim::{
+    TrimContainmentForSense as TrimContainment, UvPointForSense,
+};
 
 impl BRep {
     /// PK-251 fast path: cylinder × free-form (NURBS/Gregory) pair
@@ -19,10 +23,10 @@ impl BRep {
     #[allow(clippy::too_many_arguments)]
     pub(super) fn bounded_analytic_free_form_trim_overlap(
         &self,
-        cylinder_face: crate::topology::FaceHandle,
-        cylinder_surface: &crate::geometry::surface::SurfaceGeometry,
-        free_form_face: crate::topology::FaceHandle,
-        free_form_surface: &crate::geometry::surface::SurfaceGeometry,
+        cylinder_face: FaceHandle,
+        cylinder_surface: &SurfaceGeometry,
+        free_form_face: FaceHandle,
+        free_form_surface: &SurfaceGeometry,
         free_form_u_range: (f64, f64),
         free_form_v_range: (f64, f64),
         linear_tol: f64,
@@ -44,15 +48,86 @@ impl BRep {
         ))
     }
 
+    /// PK-251: verdict for cylinder × free-form near-crossing samples
+    /// — identical two-tier semantics to
+    /// [`Self::sampled_points_overlap_faces`], except the free-form
+    /// side classifies by its exact sample UV instead of iterative
+    /// projection.
+    fn analytic_free_form_samples_overlap(
+        &self,
+        cylinder_face: FaceHandle,
+        cylinder_surface: &SurfaceGeometry,
+        free_form_face: FaceHandle,
+        free_form_surface: &SurfaceGeometry,
+        samples: &[AnalyticFreeFormSample],
+        linear_tol: f64,
+    ) -> bool {
+        let mut boundary_contacts = Vec::new();
+        for sample in samples {
+            let trim_cylinder = self.face_trim_classify_point(
+                cylinder_face,
+                cylinder_surface,
+                &sample.point,
+                linear_tol,
+            );
+            let trim_free_form = self.face_trim_classify_uv(
+                free_form_face,
+                free_form_surface,
+                UvPointForSense {
+                    u: sample.free_form_uv.0,
+                    v: sample.free_form_uv.1,
+                },
+            );
+            let in_space =
+                |at, class| self.trim_reading_in_space(at, &sample.point, class, linear_tol);
+            let trim_cylinder = in_space((cylinder_face, cylinder_surface), trim_cylinder);
+            let trim_free_form = in_space((free_form_face, free_form_surface), trim_free_form);
+            match (trim_cylinder, trim_free_form) {
+                (Some(TrimContainment::Outside), _) | (_, Some(TrimContainment::Outside)) => {}
+                (Some(TrimContainment::Boundary), Some(TrimContainment::Boundary)) => {
+                    if !self.faces_share_vertex_at_point(
+                        cylinder_face,
+                        free_form_face,
+                        &sample.point,
+                        linear_tol,
+                    ) {
+                        boundary_contacts.push(sample.point);
+                    }
+                }
+                (Some(TrimContainment::Boundary), _)
+                    if self.meets_boundary_from_outside(
+                        (cylinder_face, cylinder_surface),
+                        free_form_surface,
+                        &sample.point,
+                        linear_tol,
+                    ) => {}
+                (_, Some(TrimContainment::Boundary))
+                    if self.meets_boundary_from_outside(
+                        (free_form_face, free_form_surface),
+                        cylinder_surface,
+                        &sample.point,
+                        linear_tol,
+                    ) => {}
+                _ => return true,
+            }
+        }
+        boundary_contacts.iter().enumerate().any(|(i, a)| {
+            boundary_contacts
+                .iter()
+                .skip(i + 1)
+                .any(|b| a.distance_to(b) > linear_tol * 10.0)
+        })
+    }
+
     #[allow(clippy::too_many_arguments)]
     pub(super) fn bounded_cylinder_cylinder_trim_overlap(
         &self,
-        face_a: crate::topology::FaceHandle,
-        surface_a: &crate::geometry::surface::SurfaceGeometry,
+        face_a: FaceHandle,
+        surface_a: &SurfaceGeometry,
         u_range_a: (f64, f64),
         v_range_a: (f64, f64),
-        face_b: crate::topology::FaceHandle,
-        surface_b: &crate::geometry::surface::SurfaceGeometry,
+        face_b: FaceHandle,
+        surface_b: &SurfaceGeometry,
         u_range_b: (f64, f64),
         v_range_b: (f64, f64),
         linear_tol: f64,
@@ -101,12 +176,11 @@ impl BRep {
 /// `linear_tol` there (a near miss; tangent sheets converge slowly but
 /// within the iteration cap at tolerance scale).
 pub(super) fn cylinder_pair_crossing_near(
-    surface_a: &crate::geometry::surface::SurfaceGeometry,
-    surface_b: &crate::geometry::surface::SurfaceGeometry,
+    surface_a: &SurfaceGeometry,
+    surface_b: &SurfaceGeometry,
     start: crate::geometry::Point3,
     linear_tol: f64,
 ) -> Option<crate::geometry::Point3> {
-    use crate::geometry::surface::SurfaceGeometry;
     let project = |surface: &SurfaceGeometry, p: crate::geometry::Point3| match surface {
         SurfaceGeometry::Cylinder {
             origin,

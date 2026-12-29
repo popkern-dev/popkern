@@ -306,10 +306,9 @@ pub(crate) fn validate_no_missed_contact(served: &BRep, tolerance: &Tolerance) {
     }
     let shell = crate::postprocess::shell_contact::shell_contacts(served, tolerance);
     let (search, contacts) = if shell.is_empty() {
-        (
-            crate::decision::MissedContactSearch::SelfContact,
-            crate::postprocess::self_contact::self_contacts(served, tolerance),
-        )
+        let mut own = crate::postprocess::self_contact::self_contacts(served, tolerance);
+        own.retain(|c| !served.is_one_neighbourhood_at(&c.location));
+        (crate::decision::MissedContactSearch::SelfContact, own)
     } else {
         (crate::decision::MissedContactSearch::Shell, shell)
     };
