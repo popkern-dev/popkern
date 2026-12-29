@@ -31,7 +31,7 @@ fn boolean_projection_carries_kind_and_merge_stage() {
     );
     let json = serde_json::to_value(&f).expect("serialise");
     assert_eq!(json["kind"], "BooleanFailed");
-    assert_eq!(json["stage"], "stitch");
+    assert_eq!(json["stage"], "Merge");
     let back: FeatureFailure = serde_json::from_value(json).expect("deserialise");
     assert_eq!(back, f);
 }

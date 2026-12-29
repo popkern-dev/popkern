@@ -291,6 +291,7 @@ popkern-bool/src/chains/face_trim.rs rests_between bail 1 harmless An edge a foo
 popkern-bool/src/chains/leeway.rs edge number_default 1 harmless A surface that gives no foot adds nothing to the leeway, which is never under the reach.
 popkern-bool/src/chains/leeway.rs over number_default 2 harmless No bending or no angle read: the other of the two says how far, and the smaller face's size bounds it.
 popkern-bool/src/chains/lenses.rs holds_nothing bail 1 harmless A lens whose gap could not be read is not shown to be empty: both its pieces stay.
+popkern-bool/src/chains/lenses.rs is_copy bail 1 harmless Pieces that do not join the same two places are two.
 popkern-bool/src/chains/lenses.rs over_smooth_edge bail 1 harmless An edge not shown smooth ends the area as a ridge does.
 popkern-bool/src/chains/seams.rs one_place bail 1 harmless No foot shows no one place: both hits are kept, and the vertex table joins them if they are one.
 popkern-bool/src/chains/touch_ends.rs share_places bail 1 harmless An arm with no other place ends on the curve's own end already: it has none to give the others.
