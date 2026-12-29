@@ -34,6 +34,7 @@ pub(crate) mod model;
 pub(crate) mod operand_set;
 pub(crate) mod pipeline;
 pub(crate) mod radial;
+mod radial_arms;
 mod radial_stations;
 pub(crate) mod record_use;
 pub(crate) mod regions;

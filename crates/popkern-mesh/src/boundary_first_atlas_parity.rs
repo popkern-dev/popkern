@@ -36,6 +36,36 @@ fn left_step(surface: &SurfaceGeometry, uv: (f64, f64), (du, dv): (f64, f64)) ->
     }
 }
 
+/// The reference's step off its segment, as a share of the segment's length.
+const ASIDE: f64 = 1e-3;
+
+/// How far from `m`, in steps of `way`, the rings are first met. A step of a
+/// thousandth of a segment 6 mm long went across a face 5 microns wide, two
+/// arcs either side of a ball's seam, and the rest of the ball was meshed in
+/// its place (corpus SB-V 16901).
+fn first_across(cut: &Cut, rings: &[Unfolded], m: (f64, f64), way: (f64, f64)) -> f64 {
+    // `m`'s own segment is met at nothing.
+    const OWN: f64 = 1e-9;
+    let cross = |a: (f64, f64), b: (f64, f64)| a.0 * b.1 - a.1 * b.0;
+    let mut first = f64::INFINITY;
+    for (uv, _) in rings {
+        for i in 0..uv.len() {
+            let a = along_step(cut, m, uv[i]);
+            let b = along_step(cut, a, uv[(i + 1) % uv.len()]);
+            let (run, off) = ((b.0 - a.0, b.1 - a.1), (a.0 - m.0, a.1 - m.1));
+            let area = cross(way, run);
+            if area == 0.0 {
+                continue;
+            }
+            let (t, s) = (cross(off, run) / area, cross(off, way) / area);
+            if t > OWN && (0.0..=1.0).contains(&s) {
+                first = first.min(t);
+            }
+        }
+    }
+    first
+}
+
 /// Whether `cut`'s row lies in the face, by parity in the band chart (see
 /// the call site): a reference point a hair to the face side of a ring
 /// sample lying in the band (the face lies left of its loops when the
@@ -68,7 +98,7 @@ pub(super) fn row_in_face_by_parity(
     // in the cap serves (the path from it to the row runs away from the
     // pole, so parity reads the same).
     let reference = |admits: &dyn Fn(f64) -> bool| {
-        let mut best: Option<((f64, f64), f64)> = None;
+        let mut best: Option<((f64, f64), (f64, f64), f64)> = None;
         for (uv, pos) in &unfolded {
             let n = uv.len();
             for i in 0..n {
@@ -80,14 +110,14 @@ pub(super) fn row_in_face_by_parity(
                 let in_space = pos[i].distance_to(&pos[(i + 1) % n]);
                 if len > 0.0
                     && in_space > 0.0
-                    && best.is_none_or(|(_, l)| in_space > l)
+                    && best.is_none_or(|(_, _, l)| in_space > l)
                     && admits(coordinate_of(a, &pos[i]))
                     && admits(coordinate_of(b, &pos[(i + 1) % n]))
                 {
                     let m = (0.5 * (a.0 + b.0), 0.5 * (a.1 + b.1));
                     let (du, dv) = left_step(surface, m, (b.0 - a.0, b.1 - a.1));
-                    let side = if orientation { 1e-3 } else { -1e-3 };
-                    best = Some(((m.0 + side * du, m.1 + side * dv), in_space));
+                    let way = if orientation { (du, dv) } else { (-du, -dv) };
+                    best = Some((m, way, in_space));
                 }
             }
         }
@@ -100,9 +130,11 @@ pub(super) fn row_in_face_by_parity(
         (c - cut.cap.singular.at) / span > 1e-9
     };
     let reference = reference(&in_band).or_else(|| reference(&off_singular_row));
-    let Some((r, _)) = reference else {
+    let Some((m, way, _)) = reference else {
         return false;
     };
+    let step = ASIDE.min(0.5 * first_across(cut, &unfolded, m, way));
+    let r = (m.0 + step * way.0, m.1 + step * way.1);
     // The vertical segment from r to the row, in (along, coordinate).
     let (ra, rc) = (cut.along(r), cut.coordinate(r));
     let (lo, hi) = (rc.min(cut.cap.at), rc.max(cut.cap.at));

@@ -183,6 +183,38 @@ fn a_sliver_at_a_pole_holds_no_row_of_the_far_pole() {
     );
 }
 
+/// A face far thinner than a thousandth of its sides, two arcs either side of
+/// a meridian, holds neither cap's row. Recorded failing state: the reference
+/// stepped over it, both rows read in the face, and the rest of the ball was
+/// meshed in its place (corpus SB-V 16901).
+#[test]
+fn a_face_thinner_than_the_step_aside_holds_no_row() {
+    let brep = BRep::sphere(1.0).unwrap();
+    let (_, face) = brep.faces.iter().next().unwrap();
+    let on_face = face.surface.as_ref().unwrap();
+    let (surface, orientation) = (&on_face.geometry, on_face.orientation);
+    let descriptor = ChartDescriptor::of(surface, &Tolerance::default());
+    let reach = Tolerance::default().linear();
+    // Counter-clockwise in the chart: up its right side, down its left.
+    let mut uv = vec![(2.0, 1.2), (2.0 + 1e-5, 1.5), (2.0, 1.8), (2.0 - 1e-5, 1.5)];
+    if !orientation {
+        uv.reverse();
+    }
+    let ring = [BoundaryRing {
+        pos: uv.iter().map(|&(u, v)| surface.point_at(u, v)).collect(),
+        sources: Vec::new(),
+        uv,
+    }];
+    let rows = descriptor.singular_rows.iter();
+    for row in rows.filter(|row| row.kind == SingularKind::Chart) {
+        let cap = cap_row_at(&descriptor, surface, row, CAP_TURNS[0]).unwrap();
+        let cut = cut_at(&descriptor, cap);
+        let read =
+            parity::row_in_face_by_parity(&cut, surface, (&ring, &descriptor, reach), orientation);
+        assert!(!read, "the row at {}", row.at);
+    }
+}
+
 /// A small circular ring of `n` samples on `surface`, the unit ball about
 /// the origin, round the direction `(polar, azimuth)`, counter-clockwise
 /// seen from outside (reversed for a hole's sense).

@@ -316,15 +316,18 @@ pub(crate) fn order_radially_with(
         linear,
         ladder,
     };
-    for ei in 0..c.edges.len() {
-        let edge = EdgeId::from_index(ei);
+    for (edge, carry) in super::radial_arms::sequence(c) {
+        let ei = edge.index();
         let fins = c.edges[ei].radial.clone();
         // One or two fins: any cyclic order is the order, and the sides
         // need no geometry. Evaluating every fin's face cost a
         // projection onto it per edge (PK-1039: on a multi-turn thread
         // cut, 0.58 s / 2.12 s at 205 / 365 edges, the complex's whole
         // cost).
-        if fins.len() >= 3 {
+        let carried = carry.and_then(|k| super::radial_arms::carried(c, k));
+        if let Some(order) = carried {
+            c.edges[ei].radial = order;
+        } else if fins.len() >= 3 {
             let src = ComplexEdgeFins {
                 c,
                 geo,
