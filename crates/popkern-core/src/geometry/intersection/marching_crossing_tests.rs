@@ -245,7 +245,8 @@ fn resting(depth: f64, axis: Vec3) -> (SurfaceGeometry, SurfaceGeometry) {
 /// don't.
 #[test]
 fn a_touch_is_ruled_out_only_where_the_surfaces_cross_too_steeply() {
-    use super::{MarchSample, clear_of_touches};
+    use super::super::marching_crossing_contact::clear_of_touches;
+    use super::MarchSample;
     use crate::geometry::surface::SurfaceEval;
     use crate::geometry::uv_projection::project_point_to_uv;
     let clear = |depth: f64, axis: Vec3, (out, turn): (f64, f64)| {
@@ -352,7 +353,8 @@ fn a_loop_round_a_pole_is_traced_from_beside_it() {
 
 /// A ball, and a cone a fiftieth narrower touching it from within at the
 /// origin: they cross there at a shallow angle, and their four arms bend.
-fn ball_and_cone() -> (SurfaceGeometry, SurfaceGeometry) {
+pub(in crate::geometry::intersection::marching) fn ball_and_cone()
+-> (SurfaceGeometry, SurfaceGeometry) {
     let ball = SurfaceGeometry::Sphere {
         center: Point3::new(0.0, 0.0, -1.0),
         axis: Vec3::new(1.0, 0.0, 0.0),
@@ -368,7 +370,11 @@ fn ball_and_cone() -> (SurfaceGeometry, SurfaceGeometry) {
 }
 
 /// The sample of both at `p`, near them.
-fn sample_of(ball: &SurfaceGeometry, cone: &SurfaceGeometry, p: Point3) -> MarchSample {
+pub(in crate::geometry::intersection::marching) fn sample_of(
+    ball: &SurfaceGeometry,
+    cone: &SurfaceGeometry,
+    p: Point3,
+) -> MarchSample {
     use crate::geometry::uv_projection::project_point_to_uv;
     let (u1, v1) = project_point_to_uv(ball, &p).expect("a foot");
     let (u2, v2) = project_point_to_uv(cone, &p).expect("a foot");
@@ -382,7 +388,11 @@ fn sample_of(ball: &SurfaceGeometry, cone: &SurfaceGeometry, p: Point3) -> March
 }
 
 /// The sample on an arm of theirs near `(x, y)`.
-fn on_arm(ball: &SurfaceGeometry, cone: &SurfaceGeometry, (x, y): (f64, f64)) -> MarchSample {
+pub(in crate::geometry::intersection::marching) fn on_arm(
+    ball: &SurfaceGeometry,
+    cone: &SurfaceGeometry,
+    (x, y): (f64, f64),
+) -> MarchSample {
     let near = sample_of(ball, cone, Point3::new(x, y, -0.5 * (x * x + y * y)));
     seed_on_curve((ball, cone), &near, Holds::Crossing, &Tolerance::default()).expect("on the arm")
 }
@@ -475,7 +485,7 @@ fn a_step_over_a_crossing_ends_at_it() {
 
 type Windowed<'a> = (&'a SurfaceGeometry, Window);
 
-fn windows_of<'a>(
+pub(in crate::geometry::intersection::marching) fn windows_of<'a>(
     ball: &'a SurfaceGeometry,
     cone: &'a SurfaceGeometry,
 ) -> (Windowed<'a>, Windowed<'a>) {

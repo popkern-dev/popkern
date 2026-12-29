@@ -17,8 +17,7 @@
 //! within 1e-9 (a cone and a frustum crossing at their tangency).
 
 use super::marching_crossing_contact::{
-    NEAR_TANGENT, clear_of_touches, contact_near, crossing_near, crossing_of, normals_sine,
-    sample_at, touch_zone,
+    NEAR_TANGENT, contact_near, crossing_near, crossing_of, normals_sine, sample_at, touch_zone,
 };
 use super::marching_newton::march_project_with_iters;
 use super::marching_rebranch::march_periods;
@@ -35,9 +34,9 @@ use crate::tolerance::Tolerance;
 
 /// One march's surfaces, windows and tolerance.
 pub(super) struct Crossing<'a> {
-    s1: (&'a SurfaceGeometry, Window),
-    s2: (&'a SurfaceGeometry, Window),
-    tolerance: &'a Tolerance,
+    pub(super) s1: (&'a SurfaceGeometry, Window),
+    pub(super) s2: (&'a SurfaceGeometry, Window),
+    pub(super) tolerance: &'a Tolerance,
     /// The way left to travel before a crossing is searched for again: to
     /// the reach of the contact the last search found.
     wait: std::cell::Cell<f64>,
@@ -118,47 +117,6 @@ impl<'a> Crossing<'a> {
                 .all(|s| s.point.distance_to(&at) <= zone)
                 .then_some(MarchEnd::Touch),
         }
-    }
-
-    /// Whether `samples`, a whole trace, never left the zone of a touch
-    /// beside their first: a point, however the trace ended.
-    pub(super) fn round_a_touch(&self, samples: &[MarchSample]) -> bool {
-        let Some(first) = samples.first() else {
-            return false;
-        };
-        // Read at the scale of the faces, not of a trace gone nowhere, nor
-        // of a chart's row beside its pole: a face is as wide there as it is
-        // across its middle (BB-I 7271, a touch on a ball's pole).
-        let middle = |(lo, hi): (f64, f64)| 0.5 * (lo + hi);
-        let across = |(s, w): (&SurfaceGeometry, Window), (u, v): (f64, f64)| {
-            let speeds = |u: f64, v: f64| {
-                let (du, dv) = s.first_partials(u, v);
-                [du.length(), dv.length()].map(|x| if x.is_finite() { x } else { 0.0 })
-            };
-            let here = speeds(u, v);
-            let (along, over) = (speeds(u, middle(w.1))[0], speeds(middle(w.0), v)[1]);
-            let widths = [
-                (w.0.1 - w.0.0) * here[0].max(along),
-                (w.1.1 - w.1.0) * here[1].max(over),
-            ];
-            let finite = widths.into_iter().filter(|x| x.is_finite() && *x > 0.0);
-            finite.fold(f64::INFINITY, f64::min)
-        };
-        let faces =
-            across(self.s1, (first.u1, first.v1)).min(across(self.s2, (first.u2, first.v2)));
-        if !faces.is_finite() {
-            return false;
-        }
-        if clear_of_touches((self.s1.0, self.s2.0), first, faces, self.tolerance) {
-            return false;
-        }
-        let scales = (faces / 16.0, NEAR_TANGENT);
-        let touch = contact_near(self.s1, self.s2, first, scales, self.tolerance)
-            .filter(|c| c.classification.kind.is_touch());
-        let zone = touch
-            .as_ref()
-            .and_then(|c| Some((c.point, touch_zone(c, self.tolerance)?)));
-        zone.is_some_and(|(at, zone)| samples.iter().all(|s| s.point.distance_to(&at) <= zone))
     }
 
     /// Whether the march, stepping from `prev` to `sample`, has covered the
@@ -486,4 +444,4 @@ fn project_first(
 
 #[cfg(test)]
 #[path = "marching_crossing_tests.rs"]
-mod tests;
+pub(super) mod tests;

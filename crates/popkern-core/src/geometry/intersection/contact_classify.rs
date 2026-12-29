@@ -137,6 +137,17 @@ impl SurfaceContactKind {
             | Self::Undecided { .. } => false,
         }
     }
+
+    /// Whether they cross there along two branches.
+    pub(crate) fn is_crossing(&self) -> bool {
+        match self {
+            Self::CrossingPoint { .. } => true,
+            Self::TangentPoint { .. }
+            | Self::TangentCurve { .. }
+            | Self::Coincident
+            | Self::Undecided { .. } => false,
+        }
+    }
 }
 
 /// The classification and the evidence behind it.

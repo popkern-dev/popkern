@@ -219,3 +219,13 @@ fn a_ball_s_piece_round_its_pole_is_wound_over_the_whole_turn() {
         r#"{"cell":{"a":"S","b":"L","config":"V"},"seed":1,"index":14127,"variant_a":2,"variant_b":1,"b_scale":1.0,"place_b":[[-0.08031412342873005,0.9966727920480133,0.013891982187328383,0.04357220699579799],[0.9820895833855808,0.08150672114137789,-0.16987261290248687,0.7669683091917108],[-0.17043970131225644,9.989420312786306e-10,-0.9853681079761963,0.5117106054011219],[0.0,0.0,0.0,1.0]],"scene":[[0.9102555183205245,-0.4034343296320494,-0.0931430783331335,0.5087895422089206],[0.32079662941426046,0.8293984267384217,-0.45737049782455447,0.4266253450398567],[0.2617716828144003,0.38644403397926846,0.8843848679609727,1.5676183529990766],[0.0,0.0,0.0,1.0]],"scale":1.0,"offset":0.0,"rung":{"offset":0.0,"scale":1.0,"steer_a":{"Pole":1e-8},"steer_b":"Free"},"aligned":true,"shift":0.0,"contact":[0.37838923603577923,-0.2136933603824578,2.8057571641330474],"curve":[],"curve_closed":false,"third":null}"#,
     );
 }
+
+/// Two ellipsoids turned about their axis cross four times at its ends. Two
+/// scraps under 2e-6 long, followed from beside one of them, came with their
+/// four arcs, and the boolean declined for where the scraps stopped.
+#[test]
+fn ellipsoids_turned_about_their_axis_meet_in_four_arcs() {
+    passes(
+        r#"{"cell":{"a":"B","b":"B","config":"O"},"seed":1,"index":10094036,"variant_a":2,"variant_b":2,"b_scale":1.0,"place_b":[[-0.9607950244136887,0.2772596636041735,0.0,0.0],[-0.2772596636041735,-0.9607950244136887,0.0,0.0],[0.0,0.0,1.0,0.0],[0.0,0.0,0.0,1.0]],"scene":[[0.8792749680200763,0.2237209056802541,-0.42050503798991584,-0.49655813277807415],[-0.2744854060559637,0.9594943444295384,-0.06346940105297189,-1.8723035848072787],[0.3892727738688983,0.17122955168234577,0.9050674826525791,2.9900858406331965],[0.0,0.0,0.0,1.0]],"scale":1.0,"offset":0.0,"rung":{"offset":0.0,"scale":1.0,"steer_a":"Free","steer_b":"Free"},"aligned":false,"shift":0.0,"contact":null,"curve":[],"curve_closed":false,"third":null}"#,
+    );
+}

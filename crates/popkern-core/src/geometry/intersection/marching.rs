@@ -47,6 +47,8 @@ use marching_rules::{Holds, Rules, Until};
 mod marching_crossing_departures;
 #[path = "marching_crossing_ring.rs"]
 mod marching_crossing_ring;
+#[path = "marching_crossing_round.rs"]
+mod marching_crossing_round;
 pub(crate) use marching_crossing_departures::{cut_within_zone, departures_at_ends};
 #[path = "marching_rebranch.rs"]
 pub(crate) mod marching_rebranch;
