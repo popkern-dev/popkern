@@ -46,6 +46,7 @@ pub(crate) mod resolve;
 mod resolve_record;
 pub(crate) mod shadow;
 mod smooth_edge_rest;
+mod straddled_touches;
 pub(crate) mod table;
 pub(crate) mod table_over;
 

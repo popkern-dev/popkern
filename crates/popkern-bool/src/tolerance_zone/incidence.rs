@@ -339,13 +339,17 @@ pub(crate) fn is_t_junction(c: &CandidateVertex) -> bool {
 /// edge of tolerance 9.1e-4 pierced a cylinder at one point, a record
 /// ended at its clip's junction with the edge 4.9e-4 along, and the two
 /// stayed two vertices, a record dangling at each (1440).
+///
+/// A touch two crossings stand for is taken out first (`straddled_touches`),
+/// and their reaches are bounded by each other.
 pub(crate) fn add_crossing_zones(
-    cands: &mut [CandidateVertex],
+    cands: &mut Vec<CandidateVertex>,
     operands: super::operands::Operands<'_>,
     cap: f64,
 ) {
     use popkern_core::geometry::surface::SurfaceEval;
-    let crossings = super::crossing_stretch::edge_face_crossings(cands);
+    let mut crossings = super::straddled_touches::drop_straddled(cands, operands);
+    crossings.extend(super::crossing_stretch::edge_face_crossings(cands));
     for c in cands.iter_mut() {
         let mut zone = c.radius;
         for inc in &c.incidence {
