@@ -56,11 +56,11 @@ impl<'a> RingRoots<'a> {
         };
         all.follow(cells)?;
         let whole = all.branches.iter().enumerate();
-        let stretches = whole.filter_map(|(branch, b)| match b.ends {
-            [Some(from), Some(to)] => Some(Stretch { branch, from, to }),
-            _ => None,
+        let stretches = whole.map(|(branch, b)| match b.ends {
+            [Some(from), Some(to)] => Ok(Stretch { branch, from, to }),
+            _ => Err(SweepDeclined::Unsettled),
         });
-        let stretches = stretches.collect();
+        let stretches = stretches.collect::<Result<Vec<_>, _>>()?;
         Ok((all, stretches))
     }
 
@@ -122,6 +122,13 @@ impl<'a> RingRoots<'a> {
         let Some(first) = cells.first() else {
             return Ok(found);
         };
+        // Roots come and go only where they meet, never from one settled cell
+        // to the next: a count that changes there lost some, which is no
+        // answer (it was given as "they do not meet").
+        let many = first.brackets.len();
+        if cells.iter().any(|c| c.brackets.len() != many) {
+            return Err(SweepDeclined::Unsettled);
+        }
         for bracket in &first.brackets {
             let mut branch = Branch {
                 cells: vec![(first.span, *bracket)],
@@ -147,11 +154,7 @@ impl<'a> RingRoots<'a> {
             found.push(self.branches.len());
             self.branches.push(branch);
         }
-        // As many roots at the end as at the start.
-        match cells.last() {
-            Some(last) if last.brackets.len() != found.len() => Err(SweepDeclined::Unsettled),
-            _ => Ok(found),
-        }
+        Ok(found)
     }
 
     /// What becomes of the roots either side of a run of unsettled cells.
