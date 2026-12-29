@@ -46,6 +46,7 @@ use popkern_core::geometry::Point3;
 use std::cmp::Ordering;
 
 use popkern_core::geometry::curve::CurveEval as _;
+use popkern_core::geometry::curve_account::CurveEnd;
 use popkern_core::geometry::curve_on_surface::CurveOnSurface;
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::mechanism::{Mechanism, enabled};
@@ -195,6 +196,37 @@ impl PairTrims {
             turns: TurnLines::of(sides),
             touch_ends: Vec::new(),
         })
+    }
+
+    /// Puts the places the boundaries touch the other surface at where the
+    /// curves end on a touch of the surfaces, if they are one
+    /// ([`FaceTrim::touch_at`]).
+    fn touch_at_ends(&mut self, curves: &[&CurveOnSurface], sides: [Side<'_>; 2], reach: f64) {
+        let touch = |c: &&CurveOnSurface| {
+            let (t0, t1) = c.curve_3d.parameter_range();
+            let ends = c.account.ends.into_iter().zip([t0, t1]);
+            let on_touch = |(end, _): &(CurveEnd, f64)| match end {
+                CurveEnd::SingularPoint | CurveEnd::TangentPoint => true,
+                CurveEnd::Closed
+                | CurveEnd::SurfaceEdge
+                | CurveEnd::Continued
+                | CurveEnd::Trimmed
+                | CurveEnd::Stopped(_) => false,
+            };
+            let ends: Vec<Point3> = ends
+                .filter(on_touch)
+                .map(|(_, t)| c.curve_3d.point_at(t))
+                .collect();
+            ends
+        };
+        let ends: Vec<Point3> = curves.iter().flat_map(touch).collect();
+        if ends.is_empty() {
+            return;
+        }
+        let [a, b] = sides;
+        for (trim, other) in self.trims.iter_mut().zip([b, a]) {
+            trim.touch_at(&ends, other.surface, reach);
+        }
     }
 }
 

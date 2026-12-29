@@ -138,6 +138,28 @@ impl FaceTrim {
         })
     }
 
+    /// Puts each touch of an edge with `other` that can't be told from one of
+    /// `ends`, where the surfaces touch and curves end, at that end. Where two
+    /// surfaces lie within rounding of each other an edge's own touch is
+    /// solved for beside theirs, and curves that ended on a ball's pole were
+    /// moved 7e-8 off it, onto no longitude of their own (corpus ST-V 8874).
+    pub fn touch_at(&mut self, ends: &[Point3], other: &SurfaceGeometry, reach: f64) {
+        let at = |m: &Meeting| -> Option<Point3> {
+            // A corner is a place already, a bulge's top one of its own.
+            if m.corner || m.through.is_some() {
+                return None;
+            }
+            ends.iter()
+                .filter(|p| self.rests_between(&m.point, p, other, reach))
+                .min_by(|p, q| m.point.distance_to(p).total_cmp(&m.point.distance_to(q)))
+                .copied()
+        };
+        let moved: Vec<Option<Point3>> = self.meetings.iter().map(at).collect();
+        for (meeting, to) in self.meetings.iter_mut().zip(moved) {
+            meeting.point = to.unwrap_or(meeting.point);
+        }
+    }
+
     /// Whether `p` stands within `reach` of a seam. Both its sides are the
     /// face, and a chart says so of neither: on the seam itself rounding
     /// answers.

@@ -38,6 +38,7 @@ impl<'a> PairCutter<'a> {
         let sides = [a, b];
         let trims = PairTrims::of(sides, &self.tolerance);
         let mut trims = trims.ok_or(ChainDeclined::NoBoundary)?;
+        trims.touch_at_ends(curves, sides, self.tolerance.linear_reach());
         let cut = |trims: &PairTrims| -> Result<Vec<Chain>, ChainDeclined> {
             let chain = |c: &&CurveOnSurface| Chain::of(c, sides, trims, &self.tolerance);
             curves.iter().map(chain).collect()
