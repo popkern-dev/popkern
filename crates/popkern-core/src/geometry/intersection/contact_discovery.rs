@@ -276,6 +276,10 @@ pub fn contact_from(
     })
 }
 
+/// A contact read where it stands: what it is, and its parameters on each
+/// surface.
+type Placed = (ContactClassification, (f64, f64), (f64, f64));
+
 /// What the surfaces make of a critical point of their gap, and where the
 /// contact stands: on a pole of either chart it can't be told apart from,
 /// else where it was found. Every contact is placed here, so a trace that
@@ -288,7 +292,7 @@ fn placed(
     gap: &Gap<'_>,
     (uv1, uv2): ((f64, f64), (f64, f64)),
     scale: ContactScale,
-) -> Option<(ContactClassification, (f64, f64), (f64, f64))> {
+) -> Option<Placed> {
     let (s2, w2) = (gap.s2, gap.w2);
     let back = Gap { s2: s1, w2: w1 };
     let row = singular::indistinct_row(s1, gap, w1, uv1, scale).or_else(|| {

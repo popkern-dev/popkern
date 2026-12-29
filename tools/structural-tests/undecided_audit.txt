@@ -277,6 +277,7 @@ popkern-blend/src/surface_boundary_evidence.rs try_author_exact_boundary_owned_t
 popkern-blend/src/types_repair_artifact.rs append_apex_diagnostic_actions number_default 2 fillets
 popkern-blend/src/unfillet_closed.rs seamed_band_bridge bool_default 1 fillets
 popkern-blend/src/vertex_classifier.rs is_edge_tangent bail 1 fillets
+popkern-bool/src/cellular/assemble_edge_geometry.rs end_reach number_default 1 data a vertex without a stamp has no ball of its own
 popkern-bool/src/cellular/assemble_span_unify.rs record_deviation number_default 1 harmless a face that does not measure widens nothing
 popkern-bool/src/cellular/fragment_interior.rs fragment_interior_sample bool_default 3 harmless the first arc of a running best; ties in a sort
 popkern-bool/src/cellular/fragment_propagation.rs record_is_transversal bail 1 harmless not shown to cross: the class is not carried over it, the fragment is classified itself

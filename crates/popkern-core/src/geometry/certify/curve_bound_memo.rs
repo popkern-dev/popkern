@@ -39,7 +39,7 @@ pub(crate) fn bound_curve_once(
     digest.value(&(&curve.curve_3d, &curve.curve_uv1, &curve.curve_uv2));
     digest.value(&(surfaces.0, surfaces.1, within));
     let key = digest.finish();
-    if let Some(known) = BOUNDS.with(|m| m.borrow().get(&key).cloned()) {
+    if let Some(known) = BOUNDS.with(|m| m.borrow().get(&key).copied()) {
         ANSWERED.with(|n| n.set(n.get() + 1));
         return known;
     }
@@ -49,7 +49,7 @@ pub(crate) fn bound_curve_once(
         if m.len() >= CAPACITY {
             m.clear();
         }
-        m.insert(key, bound.clone());
+        m.insert(key, bound);
     });
     bound
 }

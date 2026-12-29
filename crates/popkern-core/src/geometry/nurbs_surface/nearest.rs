@@ -19,6 +19,7 @@
 use super::NurbsSurface;
 use super::projection_seed_cache::ProjectionSeedField;
 use crate::geometry::Point3;
+use crate::geometry::chart::ChartDescriptor;
 use crate::geometry::surface::{SurfaceEval, closest_point_from_seeds};
 
 /// Lattice points past which the lattice is laid as thinly as it goes.
@@ -169,8 +170,8 @@ impl NurbsSurface {
         point: &Point3,
         (foot, best): ((f64, f64), f64),
     ) -> Vec<(f64, usize, usize)> {
-        let wrap = self.evaluation_wrap();
-        let closed = [wrap.u.is_some(), wrap.v.is_some()];
+        let periods = ChartDescriptor::nurbs_evaluation_periods(self);
+        let closed = [periods.0.is_some(), periods.1.is_some()];
         let beside = |axis: usize, k: usize, x: f64| {
             let all = &lattice.stations[axis];
             let (first, last) = (all[0], all[all.len() - 1]);

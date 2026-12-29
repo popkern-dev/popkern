@@ -328,14 +328,21 @@ fn run_to(curve: &mut CurveOnEdge, ends: [Point3; 2]) -> bool {
     let run = reached(curve.t_start, &ends[0]).zip(reached(curve.t_end, &ends[1]));
     if let Some((t0, t1)) = run {
         (curve.t_start, curve.t_end) = (t0, t1);
-        if let CurveGeometry::Arc {
-            start_angle,
-            end_angle,
-            ..
-        } = &mut curve.geometry
-        {
-            *start_angle = start_angle.min(t0.min(t1));
-            *end_angle = end_angle.max(t0.max(t1));
+        match &mut curve.geometry {
+            CurveGeometry::Arc {
+                start_angle,
+                end_angle,
+                ..
+            } => {
+                *start_angle = start_angle.min(t0.min(t1));
+                *end_angle = end_angle.max(t0.max(t1));
+            }
+            CurveGeometry::Line { .. }
+            | CurveGeometry::Circle { .. }
+            | CurveGeometry::Ellipse { .. }
+            | CurveGeometry::Parabola { .. }
+            | CurveGeometry::Hyperbola { .. }
+            | CurveGeometry::Nurbs(_) => {}
         }
     }
     run.is_some()
