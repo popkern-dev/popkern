@@ -354,11 +354,19 @@ pub(crate) fn apply_face_simplification_in(
                 }
             }
             // Nor when the merged loop would be a pure slit, bounding
-            // nothing (`redundant_edge::merge_leaves_slit`).
+            // nothing (`redundant_edge::merge_leaves_slit`), nor across a
+            // piece of a seam the merged face keeps (`seam_piece`).
+            let reach = tolerance.linear_reach();
+            let on_a_seam = |(a, b), he_h| {
+                let edge = brep.half_edges.get(he_h).map(|h| h.edge);
+                edge.is_some_and(|e| super::seam_piece::carries_on_a_seam(brep, e, [a, b], reach))
+            };
             let shared = pair_shares
                 .iter()
-                .find(|(_, he_h, count)| {
-                    *count == 1 && !super::redundant_edge::merge_leaves_slit(brep, *he_h)
+                .find(|(faces, he_h, count)| {
+                    *count == 1
+                        && !super::redundant_edge::merge_leaves_slit(brep, *he_h)
+                        && !on_a_seam(*faces, *he_h)
                 })
                 .map(|(_, he_h, _)| *he_h);
 

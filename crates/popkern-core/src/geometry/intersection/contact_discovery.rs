@@ -410,14 +410,7 @@ impl Gap<'_> {
 /// The unit normal of `s` at `uv` in its evaluator's sense, exact at and
 /// beside a chart's pole.
 fn evaluated_normal(s: &SurfaceGeometry, uv: (f64, f64)) -> Option<crate::geometry::Vec3> {
-    let evaluated = s.normal_at(uv.0, uv.1).normalized();
-    let Some(n) = crate::geometry::chart::unit_normal(s, uv) else {
-        return evaluated;
-    };
-    Some(match evaluated {
-        Some(e) if e.dot(&n) < 0.0 => n * -1.0,
-        _ => n,
-    })
+    crate::geometry::chart::unit_normal(s, uv).or_else(|| s.normal_at(uv.0, uv.1).normalized())
 }
 
 /// `uv` moved by whole periods into `w`, padded by a hundredth of its

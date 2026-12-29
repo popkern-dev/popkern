@@ -383,6 +383,7 @@ popkern-bool/src/postprocess/merge_rechart.rs faces_share_surface bail 1 harmles
 popkern-bool/src/postprocess/redundant_edge.rs edge_redundant_now bail 1 harmless false: the edge stays
 popkern-bool/src/postprocess/redundant_edge.rs edge_redundant_now bool_default 1 harmless unknown: the edge stays
 popkern-bool/src/postprocess/redundant_edge.rs outward_normals_agree option_bool 1 harmless None: the edge stays
+popkern-bool/src/postprocess/seam_piece.rs carries_on_a_seam bail 1 harmless false for missing data: the face has no surface or the edge no curve, and the joins it guards ask for both first
 popkern-bool/src/postprocess/self_contact_clear.rs ball_off_face bail 1 harmless true only when proved; false searches
 popkern-bool/src/postprocess/self_contact_clear.rs cylinders_clear bail 1 harmless true only when proved; false searches
 popkern-bool/src/postprocess/self_contact_clear.rs edges_clear_of_plane bail 1 harmless true only when proved; false searches

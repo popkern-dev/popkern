@@ -27,6 +27,11 @@ const MERIDIANS: usize = 8;
 /// The unit normal at `uv` in the sense of `∂u × ∂v`: the partials' own
 /// where the chart is regular, read off the pole where `uv` lies at or
 /// beside one. `None` where neither exists (a cone's apex).
+///
+/// Its sense is `∂u × ∂v`'s, every evaluator's (`normal_at`), the one a
+/// face's orientation turns. At a pole that product is rounding: its sign
+/// says nothing, and taken for the sense it read a ball resting inside
+/// another on its own pole as the outer one (corpus BB-I 16157).
 pub fn unit_normal(s: &SurfaceGeometry, uv: (f64, f64)) -> Option<Vec3> {
     let (su, sv) = s.first_partials(uv.0, uv.1);
     let (a, b) = (su.length(), sv.length());

@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::geometry::Vec3;
-use crate::geometry::intersection::contact_classify::SurfaceContactKind;
+use crate::geometry::intersection::contact_classify::{ContactSide, SurfaceContactKind};
 use crate::geometry::nurbs_surface::NurbsSurface;
 
 const SCALE: ContactScale = ContactScale {
@@ -339,6 +339,61 @@ fn the_search_and_a_trace_place_a_contact_alike() {
             let nearest = found.contacts.iter().map(|c| c.point.distance_to(&traced));
             let nearest = nearest.fold(f64::INFINITY, f64::min);
             assert!(nearest < 5e-10, "{hair:e}: {nearest:e} from {traced:?}");
+        }
+    }
+}
+
+/// The normal at a ball's pole is the one beside it, whatever sign rounding
+/// gives the vanished product of its partials there: a small ball resting on
+/// its pole inside a large one lies inside it, whichever is asked first.
+/// Recorded failing state: with the small ball first the touch read on the
+/// other side at some of these turns, and the difference was declined (corpus
+/// BB-I 16157).
+#[test]
+fn a_ball_resting_on_its_pole_inside_another_is_inside_it() {
+    use popkern_math::PortableMath;
+    for k in 0..24 {
+        let a = 0.3 + 0.37 * k as f64;
+        let way = Vec3::new(a.pcos() * (1.7 * a).psin(), a.psin(), a.pcos());
+        let way = way.normalized().expect("a direction");
+        let lay = turn(Vec3::Z, way);
+        let centre = Point3::new(-1.1, 0.4 + 0.1 * k as f64, -2.3);
+        let large = SurfaceGeometry::Sphere {
+            center: centre,
+            radius: 1.0,
+            axis: way
+                .cross(&Vec3::new(1.0, 0.0, 0.0))
+                .normalized()
+                .expect("an axis"),
+        };
+        let small = ellipsoid(0.35, [1.0; 3], |p| centre + way * 0.65 + lay(p));
+        let window = |s: &SurfaceGeometry| s.parameter_range();
+        for (first, second) in [(&small, &large), (&large, &small)] {
+            let found = find_surface_contacts(first, window(first), second, window(second), SCALE);
+            let [c] = &found.contacts[..] else {
+                panic!("one touch at turn {k}: {found:?}")
+            };
+            let out = |s: &SurfaceGeometry, uv: (f64, f64), centre: Point3| {
+                let n = s.normal_at(uv.0, 0.5);
+                n.dot(&(s.point_at(uv.0, 0.5) - centre)) > 0.0
+            };
+            let (own, other) = if std::ptr::eq(first, &small) {
+                (centre + way * 0.65, false)
+            } else {
+                (centre, true)
+            };
+            // The large ball is outside the small one, the small inside the large.
+            let along = out(first, c.uv1, own) != other;
+            let side = if along {
+                ContactSide::AlongNormal
+            } else {
+                ContactSide::AgainstNormal
+            };
+            assert_eq!(
+                c.classification.kind,
+                SurfaceContactKind::TangentPoint { side },
+                "turn {k}"
+            );
         }
     }
 }

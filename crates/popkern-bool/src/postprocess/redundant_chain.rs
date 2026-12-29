@@ -45,6 +45,10 @@ fn mergeable_face_pair(
     {
         return None;
     }
+    let faces = [face_a, face_b];
+    if super::seam_piece::carries_on_a_seam(brep, eh, faces, tolerance.linear_reach()) {
+        return None;
+    }
     Some((face_a, face_b))
 }
 

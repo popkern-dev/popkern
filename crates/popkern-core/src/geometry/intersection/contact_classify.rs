@@ -330,21 +330,13 @@ fn classify_contact_at(
 }
 
 fn unit_normal(s: &SurfaceGeometry, uv: (f64, f64)) -> Option<Vec3> {
-    let su = s.partial_u(uv.0, uv.1);
-    let sv = s.partial_v(uv.0, uv.1);
-    let n = su.cross(&sv);
-    let evaluated = s.normal_at(uv.0, uv.1);
-    if !regular(s, uv) {
-        // At or beside a chart's pole, the pole's normal; else (an apex,
-        // a collapsed net) the evaluator's own.
-        return crate::geometry::chart::unit_normal(s, uv)
-            .map(|n| if n.dot(&evaluated) < 0.0 { n * -1.0 } else { n })
-            .or_else(|| evaluated.normalized());
+    let evaluated = s.normal_at(uv.0, uv.1).normalized();
+    if regular(s, uv) {
+        return evaluated;
     }
-    // The cross product is the precise direction; its sense is the
-    // evaluator's (a chart's S_u × S_v may point inward).
-    let n = n.normalized()?;
-    Some(if n.dot(&evaluated) < 0.0 { n * -1.0 } else { n })
+    // At or beside a chart's pole, the pole's normal; else (an apex, a
+    // collapsed net) the evaluator's own.
+    crate::geometry::chart::unit_normal(s, uv).or(evaluated)
 }
 
 /// An orthonormal frame of the tangent plane normal to `n`, its first
