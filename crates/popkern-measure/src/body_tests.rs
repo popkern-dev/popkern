@@ -409,3 +409,17 @@ fn a_body_missing_a_surface_has_no_volume() {
         Err(MeasureError::MissingSurface)
     ));
 }
+
+/// The measuring mesh is as fine for a flat disc, whose two vertices stand a
+/// hundredth of its radius apart, as for one as tall as it is wide. Recorded
+/// failing state: the chord was a share of the vertices' box (corpus SB-V
+/// 16908 took two hundred thousand points a face).
+#[test]
+fn the_measuring_mesh_is_sized_by_the_body_not_its_vertices() {
+    let facets = |height: f64| {
+        let body = BRep::cylinder(1.0, height).expect("a cylinder");
+        tessellate_fine(&body).expect("a mesh").triangles.len()
+    };
+    let (flat, tall) = (facets(0.01), facets(2.0));
+    assert!(flat <= 2 * tall, "{flat} facets flat, {tall} tall");
+}

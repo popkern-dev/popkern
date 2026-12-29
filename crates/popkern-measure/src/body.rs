@@ -53,7 +53,7 @@ impl BoundingBox {
 // Internal helpers
 // ---------------------------------------------------------------------------
 
-/// Fine-tessellation chord as a fraction of the body's vertex-box
+/// Fine-tessellation chord as a fraction of the body's extent box's
 /// diagonal (PK-843), at every size: an absolute chord was the whole of a
 /// millimetre part, and a body measured 128 times larger under one took
 /// forty times as long to read the same volume (FD3).
@@ -69,32 +69,11 @@ pub(crate) fn tessellate_fine(brep: &BRep) -> Result<popkern_mesh::TriMesh, Meas
     if brep.faces.values().any(|f| f.surface.is_none()) {
         return Err(MeasureError::MissingSurface);
     }
-    let (lo, hi) = brep.vertices.values().fold(
-        (
-            Point3::new(f64::MAX, f64::MAX, f64::MAX),
-            Point3::new(f64::MIN, f64::MIN, f64::MIN),
-        ),
-        |(lo, hi), v| {
-            let p = v.position;
-            (
-                Point3::new(lo.x.min(p.x), lo.y.min(p.y), lo.z.min(p.z)),
-                Point3::new(hi.x.max(p.x), hi.y.max(p.y), hi.z.max(p.z)),
-            )
-        },
-    );
-    let vertices = if lo.x <= hi.x {
-        lo.distance_to(&hi)
-    } else {
-        0.0
-    };
-    let diagonal = if vertices > 0.0 {
-        vertices
-    } else {
-        brep.extent_box().map_or(1.0, |b| b.min.distance_to(&b.max))
-    };
+    // The body's extent, never its vertices': a ball and a sheet cut at a
+    // touch have theirs beside each other, and a chord by those asked for
+    // two hundred thousand points a face (corpus SB-V 16908).
+    let diagonal = brep.extent_box().map_or(1.0, |b| b.min.distance_to(&b.max));
     let opts = popkern_mesh::TessellationOptions {
-        // A body all of whose vertices coincide (nothing to size it by)
-        // is bounded by its extent.
         chord_height: FINE_CHORD_PER_DIAGONAL * diagonal,
         min_subdivisions: 8,
         max_subdivisions: 128,
