@@ -25,19 +25,27 @@ pub(in crate::validation) struct Refine {
 }
 
 impl BRep {
+    /// The polygon of a loop read about `query` to `band`: its chords there
+    /// stand no farther off it than that, nor than the classifier's own band.
+    /// (Always refined to the latter, they stood 1.4e-8 inside a rim, and a
+    /// curve as deep in the face read outside; corpus FR-E 10099081.)
     pub(in crate::validation) fn loop_uv_polygon(
         &self,
         loop_handle: LoopHandle,
         surface: &SurfaceGeometry,
         query: UvPoint,
+        band: f64,
     ) -> Option<Vec<UvPoint>> {
         // The classifier's parametric boundary band (`face_trim_classify_uv`).
-        let band = Tolerance::default()
+        let own = Tolerance::default()
             .parametric_base()
             .max(Tolerance::default().linear())
             .max(1.0e-9)
             * 10.0;
-        let refine = Refine { band, reach: 2.0 };
+        let refine = Refine {
+            band: band.min(own),
+            reach: 2.0,
+        };
         self.loop_uv_polygon_refined(loop_handle, surface, query, refine)
     }
 

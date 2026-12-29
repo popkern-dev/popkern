@@ -400,7 +400,7 @@ impl BRep {
         let face = self.faces.get(face_handle)?;
 
         let periods = chart_periods(surface);
-        let outer = self.loop_uv_polygon(face.outer_loop, surface, query)?;
+        let outer = self.loop_uv_polygon(face.outer_loop, surface, query, param_tol)?;
         let mut containment = point_in_uv_loop_periodic(query, &outer, param_tol, periods);
         if containment == TrimContainment::Outside {
             return Some(TrimContainment::Outside);
@@ -411,7 +411,7 @@ impl BRep {
             if clear(inner_loop) || self.is_mirror_loop(face_handle, inner_loop) {
                 continue;
             }
-            let inner_polygon = self.loop_uv_polygon(inner_loop, surface, query);
+            let inner_polygon = self.loop_uv_polygon(inner_loop, surface, query, param_tol);
             if crate::trace::trace_enabled("self-intersection") {
                 eprintln!(
                     "[trim-classify] {face_handle:?} inner {inner_loop:?} polygon={:?} query=({:.4},{:.4})",
