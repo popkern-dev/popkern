@@ -28,6 +28,14 @@ pub(crate) struct SpanRep {
     pub same_dir: bool,
 }
 
+/// How far apart two things a boolean at `linear` finds in one place may
+/// stand.
+pub(super) fn reach_of(linear: f64) -> f64 {
+    popkern_core::tolerance::Tolerance::default()
+        .with_linear(linear)
+        .linear_reach()
+}
+
 impl SpanRep {
     /// A key that stands for itself.
     pub(crate) fn itself(key: usize) -> Self {
@@ -52,9 +60,7 @@ pub(crate) fn unify_spans(
         .map(|&h| h.min(graph.half_edges[h].twin))
         .filter(|&k| !is_degenerate_key(graph, k))
         .collect();
-    let reach = popkern_core::tolerance::Tolerance::default()
-        .with_linear(linear)
-        .linear_reach();
+    let reach = reach_of(linear);
     let mut spans = SpanRegistry::new(linear * 10.0, reach);
     let mut out = BTreeMap::new();
     for key in keys {

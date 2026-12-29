@@ -291,6 +291,7 @@ popkern-bool/src/chains/face_trim.rs rests_between bail 1 harmless An edge a foo
 popkern-bool/src/chains/leeway.rs edge number_default 1 harmless A surface that gives no foot adds nothing to the leeway, which is never under the reach.
 popkern-bool/src/chains/leeway.rs over number_default 2 harmless No bending or no angle read: the other of the two says how far, and the smaller face's size bounds it.
 popkern-bool/src/chains/lenses.rs holds_nothing bail 1 harmless A lens whose gap could not be read is not shown to be empty: both its pieces stay.
+popkern-bool/src/chains/lenses.rs over_smooth_edge bail 1 harmless An edge not shown smooth ends the area as a ridge does.
 popkern-bool/src/chains/seams.rs one_place bail 1 harmless No foot shows no one place: both hits are kept, and the vertex table joins them if they are one.
 popkern-bool/src/chains/touch_ends.rs share_places bail 1 harmless An arm with no other place ends on the curve's own end already: it has none to give the others.
 popkern-bool/src/classify_ray_chart_trim.rs image_honest bail 1 harmless not honest: the pcurve is not used, the next gate decides
@@ -322,6 +323,8 @@ popkern-bool/src/complex/record_use.rs passes_through option_bool 1 harmless Non
 popkern-bool/src/complex/regions.rs owned_bit option_bool 1 harmless None: the operand does not own the face; membership is read elsewhere
 popkern-bool/src/complex/same_domain_check.rs lies_on_face option_bool 1 harmless None: the check reports no missed merge
 popkern-bool/src/complex/spans.rs follow_duplicate_removals nearer 1 harmless compares a span's start with two ends found apart just above
+popkern-bool/src/complex/thin_patch.rs is_one_patch bail 1 data A face without a surface lies on nothing.
+popkern-bool/src/complex/thin_patch.rs on_one_side option_bool 1 harmless None: the two are not shown to be one patch and stay two.
 popkern-bool/src/contact_curves.rs faces_lie_along bail 1 harmless not shown tangent: the record stays a crossing, its regions checked by the complex
 popkern-bool/src/contact_curves.rs is_contact_curve bail 1 harmless not shown tangent: the record stays a crossing, its regions checked by the complex
 popkern-bool/src/diagnostics_contacts.rs on_trim bail 1 harmless a contact not told to be on both faces is not reported; the regions decide the result
@@ -407,6 +410,7 @@ popkern-bool/src/tolerance_zone/candidates.rs outside_face bail 1 harmless unkno
 popkern-bool/src/tolerance_zone/face_side.rs separates bail 1 harmless not shown between them: identity is decided by distance alone
 popkern-bool/src/tolerance_zone/meetings_candidates.rs passes_in number_default 1 harmless past the window's end is infinitely far
 popkern-bool/src/tolerance_zone/resolve_record.rs near_on_record bail 1 data a record the resolution does not hold
+popkern-bool/src/tolerance_zone/smooth_edge_rest.rs is_smooth_at option_bool 1 data None: a face without a surface or a normal there.
 popkern-bool/src/tolerance_zone/smooth_edge_rest.rs runs_through bool_default 1 data An edge without a curve, or a face without a surface, has nothing to step along.
 popkern-bool/src/tolerance_zone/smooth_edge_rest.rs through option_bool 1 data None only where the curve, a surface or a foot is missing; surfaces that never part are measured (false).
 popkern-bool/src/uv_containment.rs hole_contour_contains bail 1 harmless true or false is measured; the early answer is the box's

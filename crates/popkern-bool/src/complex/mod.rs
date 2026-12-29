@@ -45,6 +45,7 @@ pub(crate) mod serve;
 pub(crate) mod shadow_compare;
 pub(crate) mod spans;
 pub(crate) mod split_plan;
+mod thin_patch;
 pub(crate) mod validate;
 
 #[cfg(test)]

@@ -51,7 +51,7 @@ impl<'a> PairCutter<'a> {
         let kept =
             |(curve, chain): (&&CurveOnSurface, &Chain)| trimmed(curve, chain, sides, &trims);
         let mut kept: Vec<Trimmed> = curves.iter().zip(&chains).map(kept).collect();
-        drop_shallow_lenses(&mut kept, sides, self.tolerance.linear_reach());
+        drop_shallow_lenses((&mut kept, curves), sides, self.tolerance.linear_reach());
         Ok(kept)
     }
 }
