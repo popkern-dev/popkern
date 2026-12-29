@@ -19,7 +19,7 @@ use crate::parallel::ff_parallel::ff_parallel_contacts::FaceContact;
 /// Multiple of the linear tolerance a vertex may grow to without a
 /// crossing angle explaining it: the graph's own record-end adoption
 /// radius, so the table never identifies what the graph would not.
-pub(super) const GROWTH_CAP_FACTOR: f64 = 20.0;
+pub(crate) const GROWTH_CAP_FACTOR: f64 = 20.0;
 
 /// The largest component searched exactly for its fewest vertices
 /// (plan §4.3a: components are small in practice; the search over 12

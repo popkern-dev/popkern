@@ -11,19 +11,8 @@ use popkern_core::{
 use crate::complex::links::Links;
 use crate::error::{BoolError, MergeFault};
 use crate::merge::graph::IntersectionGraph;
+use crate::tolerance_zone::table::GROWTH_CAP_FACTOR;
 
-/// Attach curve geometry to a freshly created edge.
-///
-/// For shared (intersection) edges and self-loops: the graph's actual
-/// intersection curve, aligned to the canonical edge direction (na→nb)
-/// — both incident faces share the exact same [`CurveOnEdge`],
-/// enforcing the shared-geometry principle (spec §4.5, §9.2) for
-/// watertightness. For original/split edges: adopt the stored curve
-/// when its endpoints coincide with this edge's nodes — an untouched
-/// curved boundary edge synthesized as a line degraded arcs to their
-/// chords (a cylinder wall's bottom arc and the wedge ellipse both
-/// flattened; the chord then generated phantom edge-face hits and the
-/// mesher's boundary-first pass bailed on the off-surface curve).
 /// Widen `body`'s imprecision ceiling to its operands': a body scaled a
 /// thousandfold carries a ceiling a thousandfold wider (`refit` scales
 /// it), and the bare default stamped on its boolean declined a piece of
@@ -37,6 +26,28 @@ pub(crate) fn carry_imprecision_ceiling(
     }
 }
 
+/// How far from `node` a curve that ends there may stop: what the vertex
+/// table may move a vertex by, and the ball its operand's vertex carries (a
+/// face brought onto another over a loose fit leaves the bent edges beside it
+/// where they were, and the ball holds the way).
+fn end_reach(graph: &IntersectionGraph, node: usize) -> f64 {
+    let ball = graph.vertex_balls.get(&node).copied().unwrap_or(0.0);
+    ball + GROWTH_CAP_FACTOR * graph.linear
+}
+
+/// Attach curve geometry to a freshly created edge.
+///
+/// For shared (intersection) edges and self-loops: the graph's actual
+/// intersection curve, aligned to the canonical edge direction (na→nb)
+/// — both incident faces share the exact same [`CurveOnEdge`],
+/// enforcing the shared-geometry principle (spec §4.5, §9.2) for
+/// watertightness. For original/split edges: adopt the stored curve
+/// when its endpoints coincide with this edge's nodes — an untouched
+/// curved boundary edge synthesized as a line degraded arcs to their
+/// chords (a cylinder wall's bottom arc and the wedge ellipse both
+/// flattened; the chord then generated phantom edge-face hits and the
+/// mesher's boundary-first pass bailed on the off-surface curve).
+///
 /// Where there is no curve to follow, or one that runs past these ends, the
 /// edge is the straight line between them (an operand's edge may have none,
 /// between two planes); where there is one and the line leaves it, no edge
@@ -117,15 +128,11 @@ pub(super) fn attach_edge_curve(
             use popkern_core::geometry::curve::CurveEval;
             let c0 = c.geometry.point_at(c.t_start);
             let c1 = c.geometry.point_at(c.t_end);
-            {
-                let d = (c0.distance_to(&p_start).max(c1.distance_to(&p_end)))
-                    .min(c0.distance_to(&p_end).max(c1.distance_to(&p_start)));
-                if d > 5.0e-8 {}
-            }
-            let tol = 1.0e-6;
-            if c0.distance_to(&p_start) < tol && c1.distance_to(&p_end) < tol {
+            let at_start = |p: &Point3| p.distance_to(&p_start) <= end_reach(graph, na);
+            let at_end = |p: &Point3| p.distance_to(&p_end) <= end_reach(graph, nb);
+            if at_start(&c0) && at_end(&c1) {
                 Some(c.clone())
-            } else if c0.distance_to(&p_end) < tol && c1.distance_to(&p_start) < tol {
+            } else if at_end(&c0) && at_start(&c1) {
                 let mut rev = c.clone();
                 std::mem::swap(&mut rev.t_start, &mut rev.t_end);
                 Some(rev)

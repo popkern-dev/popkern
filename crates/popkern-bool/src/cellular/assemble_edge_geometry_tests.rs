@@ -62,3 +62,31 @@ fn an_edge_its_curve_does_not_reach_is_refused() {
         "{error}"
     );
 }
+
+/// A curve that stops within the ball its end's vertex carries is the
+/// edge's; past it, or with no ball, it is refused. Recorded failing state:
+/// one limit for every vertex refused a loose pin's channel edge, 1.8e-6
+/// from a vertex whose ball said so.
+#[test]
+fn an_edge_s_curve_may_stop_within_its_vertices_balls() {
+    let off = 3e-6;
+    let half = circle(Point3::new(0.0, 0.0, off));
+    let at = |t: f64| circle(Point3::new(0.0, 0.0, 0.0)).geometry.point_at(t);
+    let taken = |ball: Option<f64>| {
+        let mut graph = IntersectionGraph::new();
+        let ends = [at(half.t_start), at(half.t_end)];
+        let [a, b] = ends.map(|p| graph.add_node(p, NodeSource::Intersection));
+        for node in [a, b] {
+            graph.vertex_balls.extend(ball.map(|x| (node, x)));
+        }
+        let source = EdgeSource::Original(Operand::A, EdgeHandle::default());
+        graph.add_half_edge_pair(a, b, source, Some(half.clone()));
+        let mut builder = BRepBuilder::new();
+        let [v, w] = ends.map(|p| builder.add_vertex(p));
+        let (edge, ..) = builder.add_edge(v, w);
+        attach_edge_curve(&mut builder, &graph, 0, edge, a, b).is_ok()
+    };
+    assert!(taken(Some(off)));
+    assert!(!taken(Some(0.5 * off)));
+    assert!(!taken(None));
+}
