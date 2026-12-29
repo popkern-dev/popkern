@@ -408,6 +408,45 @@ fn an_arm_is_brought_to_its_crossing_along_its_own_bend() {
     }
 }
 
+/// Where the surfaces stand half a resolution apart at the crossing their
+/// branches pass it by, and an arm leaves its branch to come in: straight,
+/// within the resolution of both, never stepping aside. Recorded failing
+/// state: followed to the zone and set on an older chord there, it turned by
+/// 0.22 between two steps (corpus BG-V 17776: 14e-6 aside, twice over a seam).
+#[test]
+fn an_arm_comes_straight_in_where_its_branch_passes_the_crossing_by() {
+    use crate::geometry::surface::SurfaceEval;
+    let tol = Tolerance::default();
+    let (_, cone) = ball_and_cone();
+    let mut widest = 0.0_f64;
+    for gap in [-5e-9, 5e-9] {
+        let ball = SurfaceGeometry::Sphere {
+            center: Point3::new(0.0, 0.0, gap - 1.0),
+            axis: Vec3::new(1.0, 0.0, 0.0),
+            radius: 1.0,
+        };
+        let at = sample_of(&ball, &cone, Point3::new(0.0, 0.0, 0.0));
+        let zone = (2.0 * tol.linear() / 0.0204_f64).sqrt();
+        let mut samples = vec![on_arm(&ball, &cone, (0.02, 0.0028))];
+        let windows = windows_of(&ball, &cone);
+        Crossing::new(windows.0, windows.1, &tol).approach(&mut samples, &at, zone, 2e-4);
+        samples.push(at);
+        assert!(samples.len() > 50, "{} samples", samples.len());
+        for s in &samples {
+            let off = ball.point_at(s.u1, s.v1).distance_to(&s.point);
+            let other = cone.point_at(s.u2, s.v2).distance_to(&s.point);
+            assert!(off.max(other) <= tol.linear_reach(), "{off:e} {other:e}");
+        }
+        let ways: Vec<Vec3> = samples
+            .windows(2)
+            .filter_map(|w| (w[1].point - w[0].point).normalized())
+            .collect();
+        let turns = ways.windows(2).map(|w| w[0].cross(&w[1]).length());
+        widest = widest.max(turns.fold(0.0, f64::max));
+    }
+    assert!(widest < 0.05, "it turns by {widest}");
+}
+
 /// A step from one arm over the crossing onto the arm across ends the trace
 /// at the crossing, however much longer than the way there; one that stays on
 /// its arm does not. Recorded failing state: past it the angle grew again,

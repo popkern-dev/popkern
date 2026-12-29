@@ -368,12 +368,18 @@ impl Crossing<'_> {
     /// last sample its record ran the chord between, off both surfaces
     /// (a cylinder and a frustum crossing at their touch, the branch
     /// arriving 0.24 short of it: the record strayed 0.16 off both, its
-    /// end dangled in the walk). Outside the zone each station is
-    /// projected onto the intersection; inside it, where the surfaces lie
-    /// within the tolerance of each other and the intersection's
-    /// projection is singular, onto the first surface, kept where it lies
-    /// on the second within the tolerance. A station that fails is
-    /// skipped.
+    /// end dangled in the walk). Each station is projected onto the
+    /// intersection until it is [`STRAIGHT_IN`] zones off; from the last of
+    /// them the way is straight, projected onto the first surface and kept
+    /// where it lies on the second within the tolerance. A station that fails
+    /// is skipped.
+    ///
+    /// Where the surfaces stand a gap apart at the crossing the branches pass
+    /// it by, bending away from its arms the nearer they come: the way in has
+    /// to leave them. Straight from a point of a branch the gap goes from
+    /// nothing to the crossing's own. Followed on to the zone and set on an
+    /// older chord there, an arm jumped 14e-6 aside, over the seam it ran
+    /// beside, back, and over it again (corpus BG-V 17776).
     pub(super) fn approach(
         &self,
         samples: &mut Vec<MarchSample>,
@@ -384,31 +390,39 @@ impl Crossing<'_> {
         let Some(start) = samples.last().cloned() else {
             return;
         };
-        let chord = at.point - start.point;
-        let length = chord.length();
-        let Some(dir) = chord.normalized() else {
-            return;
-        };
-        let stations = (length / step.max(self.tolerance.linear())).ceil() as usize;
         let (s1, s2) = (self.s1.0, self.s2.0);
-        let mut prev = start.clone();
-        for k in 1..stations.min(MAX_APPROACH) {
-            let target = start.point + chord * (k as f64 / stations as f64);
-            let station = if target.distance_to(&at.point) > zone {
-                project_pair(s1, s2, &prev, &target, &dir, self.tolerance)
-            } else {
-                None
-            }
-            .or_else(|| project_first(s1, s2, &prev, &target, self.tolerance));
-            if let Some(q) = station
-                .filter(|q| q.point.distance_to(&at.point) < prev.point.distance_to(&at.point))
-            {
-                samples.push(q.clone());
-                prev = q;
+        let mut prev = start;
+        for along in [true, false] {
+            let from = prev.point;
+            let chord = at.point - from;
+            let Some(dir) = chord.normalized() else {
+                return;
+            };
+            let stations = (chord.length() / step.max(self.tolerance.linear())).ceil() as usize;
+            for k in 1..stations.min(MAX_APPROACH) {
+                let target = from + chord * (k as f64 / stations as f64);
+                if along && target.distance_to(&at.point) <= STRAIGHT_IN * zone {
+                    break;
+                }
+                let on_both = along
+                    .then(|| project_pair(s1, s2, &prev, &target, &dir, self.tolerance))
+                    .flatten();
+                let station =
+                    on_both.or_else(|| project_first(s1, s2, &prev, &target, self.tolerance));
+                let nearer = |q: &MarchSample| {
+                    q.point.distance_to(&at.point) < prev.point.distance_to(&at.point)
+                };
+                if let Some(q) = station.filter(nearer) {
+                    samples.push(q.clone());
+                    prev = q;
+                }
             }
         }
     }
 }
+
+/// The zones off a crossing its arms come straight in from.
+const STRAIGHT_IN: f64 = 2.0;
 
 /// Drops `samples`' last where it stepped past the crossing `at` its trace
 /// ends in: the crossing pushed after it lay behind, and the record ran past
