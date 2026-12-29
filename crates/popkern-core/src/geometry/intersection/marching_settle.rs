@@ -11,8 +11,12 @@ pub(crate) const SETTLED: f64 = 1.0 / 256.0;
 
 /// `sample`, converged to the linear tolerance, brought onto the curve: by
 /// Newton steps in the plane across the trace through it (`along` its
-/// direction there), as long as they bring the surfaces closer together,
-/// until one moves it by a small part of `linear`. The acceptance bounds
+/// direction there), until one moves it by a small part of `linear`, the
+/// place kept where they stood nearest. One step may part them if the next
+/// brings them closer than ever: a step of `d` beside a pole `r` away turns
+/// the chart by `d / r` and lands `d² / r` off, past the gap it was to close
+/// (a seed 5e-9 off both surfaces and 1.2e-5 off their curve stayed there, and
+/// no step from it held: corpus BG-V 17776). The acceptance bounds
 /// the gap between the surfaces, not the distance from their curve:
 /// crossing at an angle of sine `s`, a point 1e-8 off one surface is
 /// 1e-8 / s from the curve along the other. Records so far off passed
@@ -27,11 +31,12 @@ pub(crate) fn settled(
     along: &Vec3,
     linear: f64,
 ) -> MarchSample {
-    const MOST_STEPS: usize = 4;
+    const MOST_STEPS: usize = 8;
     let gap = |s: &MarchSample| s.point - surface2.point_at(s.u2, s.v2);
     let plane = sample.point;
     let mut at = sample;
     let mut f = gap(&at);
+    let (mut best, mut parted) = (at.clone(), false);
     for _ in 0..MOST_STEPS {
         let (s1u, s1v) = surface1.first_partials(at.u1, at.v1);
         let (s2u, s2v) = surface2.first_partials(at.u2, at.v2);
@@ -52,16 +57,21 @@ pub(crate) fn settled(
             v2: at.v2 - d[3],
             point: surface1.point_at(u1, v1),
         };
-        let apart = gap(&next);
-        if apart.length() >= f.length() {
-            break;
-        }
         let moved = next.point.distance_to(&at.point);
-        (at, f) = (next, apart);
-        if moved <= SETTLED * linear {
-            return at;
+        f = gap(&next);
+        at = next;
+        if f.length() < gap(&best).length() {
+            (best, parted) = (at.clone(), false);
+            if moved <= SETTLED * linear {
+                return best;
+            }
+        } else if parted {
+            break;
+        } else {
+            parted = true;
         }
     }
+    let (at, f) = (best.clone(), gap(&best));
     // Beside a pole a step turns the chart within itself and parts the
     // surfaces: a seed 1.5e-3 from a ball's pole stayed 3e-6 off the curve
     // and no step from it held (BW-V 15096).

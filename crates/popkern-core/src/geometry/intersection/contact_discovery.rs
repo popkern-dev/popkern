@@ -267,13 +267,19 @@ pub fn contact_from(
     }
     let (_, uv2) = gap.at(s1, uv1)?;
     let back = Gap { s2: s1, w2: w1 };
-    let (uv1, uv2) = singular::indistinct_row(s1, &gap, w1, uv1, scale)
-        .or_else(|| {
-            let (on2, on1) = singular::indistinct_row(s2, &back, w2, uv2, scale)?;
-            Some((on1, on2))
-        })
-        .unwrap_or((uv1, uv2));
-    let classification = classify_contact(s1, uv1, s2, uv2, scale).ok()?;
+    let row = singular::indistinct_row(s1, &gap, w1, uv1, scale).or_else(|| {
+        let (on2, on1) = singular::indistinct_row(s2, &back, w2, uv2, scale)?;
+        Some((on1, on2))
+    });
+    // The pole stands for the contact where the two are parallel there too;
+    // where they are not, a hair off it, the contact stands where it is (a
+    // ball resting on a rod 1e-7 from its pole was no contact, and the march
+    // followed a curve across it: corpus BL-E 7364).
+    let read = |(uv1, uv2): ((f64, f64), (f64, f64))| {
+        let found = classify_contact(s1, uv1, s2, uv2, scale).ok()?;
+        Some((found, uv1, uv2))
+    };
+    let (classification, uv1, uv2) = row.and_then(read).or_else(|| read((uv1, uv2)))?;
     Some(SurfaceContact {
         point: s1.point_at(uv1.0, uv1.1),
         uv1,

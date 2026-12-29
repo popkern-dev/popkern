@@ -261,3 +261,42 @@ fn a_pole_is_reached_on_the_meridian_travelled() {
     assert_eq!(reached_from(&ball, (0.0, 1.0), (0.3, 0.99)), (0.3, 1.0));
     assert_eq!(reached_from(&ball, (0.2, 0.98), (0.3, 0.97)), (0.2, 0.98));
 }
+
+/// A rod resting on a ball a hair from its pole touches it there, from
+/// wherever a trace asks and however wide the faces: the pole stands for the
+/// contact only where the two are parallel at it. Recorded failing state: at
+/// 1e-7 off, moved onto the pole, their normals 3e-7 apart were refused over
+/// faces a metre wide, and there was no contact at all (corpus BL-E 7364).
+#[test]
+fn a_touch_a_hair_from_a_pole_is_a_touch() {
+    let origin = Point3::new(0.0, 0.0, 0.0);
+    let ball = ellipsoid(1.0, [1.0, 1.0, 1.0], |x| origin + x);
+    let whole = ((0.0, 1.0), (0.0, 1.0));
+    let along = ((0.0, std::f64::consts::TAU), (0.0, 4.0));
+    for hair in [0.0, 1e-9, 1e-8, 3e-8, 1e-7, 3e-7, 1e-6, 1e-5] {
+        let rod = SurfaceGeometry::Cylinder {
+            origin: Point3::new(1.25 * hair, -2.0, 1.25),
+            axis: Vec3::new(0.0, 1.0, 0.0),
+            radius: 0.25,
+        };
+        for extent in [1e-3, 0.1, 1.0] {
+            let scale = ContactScale {
+                linear: 1e-8,
+                extent,
+            };
+            let from = |seed| contact_from((&ball, whole), (&rod, along), seed, 1e-6, scale);
+            for seed in [(0.137, 1.0 - 1e-5), (0.62, 1.0 - 1e-4)] {
+                let c = from(seed).unwrap_or_else(|| panic!("{hair:e} {extent}: no contact"));
+                assert!(
+                    c.classification.kind.is_touch(),
+                    "{hair:e} {extent}: {:?}",
+                    c.classification.kind
+                );
+                let at = Point3::new(hair, 0.0, 1.0);
+                let on_pole = c.uv1.1 == 1.0 && hair <= 1e-6;
+                let there = c.point.distance_to(&at) < 2e-8;
+                assert!(there || on_pole, "{hair:e} {extent}: {:?}", c.point);
+            }
+        }
+    }
+}
