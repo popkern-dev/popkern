@@ -4,6 +4,7 @@ pub mod analytic_curves;
 pub mod apex_blend;
 pub(crate) mod dense;
 pub mod transform;
+pub mod triangle;
 mod uv_projection_padding;
 pub use transform::Transform3;
 mod analytic_closest;
