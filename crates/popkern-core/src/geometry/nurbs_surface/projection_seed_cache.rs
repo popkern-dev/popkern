@@ -45,6 +45,9 @@ pub struct ProjectionSeedField {
     /// positive weights the surface lies in their union; empty when a
     /// weight is not positive (no containment claim).
     pub span_boxes: Vec<(Point3, Point3)>,
+    /// The parameter windows of the spans `span_boxes` bounds,
+    /// index-aligned.
+    pub span_windows: Vec<((f64, f64), (f64, f64))>,
 }
 
 impl ProjectionSeedField {
@@ -66,9 +69,12 @@ impl ProjectionSeedField {
     }
 }
 
+/// A box, and the parameter window of the span in it.
+type BoxedSpan = ((Point3, Point3), ((f64, f64), (f64, f64)));
+
 /// The control-net box of every live knot span (u-major storage:
-/// grid position `(i_u, i_v)` is `i_u * num_v + i_v`).
-fn span_boxes(s: &NurbsSurface) -> Vec<(Point3, Point3)> {
+/// grid position `(i_u, i_v)` is `i_u * num_v + i_v`) and its window.
+fn boxed_spans(s: &NurbsSurface) -> Vec<BoxedSpan> {
     let (p, q) = (s.degree_u, s.degree_v);
     if !s.weights.iter().all(|w| *w > 0.0)
         || s.control_points.len() != s.num_u * s.num_v
@@ -101,7 +107,11 @@ fn span_boxes(s: &NurbsSurface) -> Vec<(Point3, Point3)> {
                     hi = Point3::new(hi.x.max(c.x), hi.y.max(c.y), hi.z.max(c.z));
                 }
             }
-            boxes.push((lo, hi));
+            let window = (
+                (s.knots_u[i], s.knots_u[i + 1]),
+                (s.knots_v[j], s.knots_v[j + 1]),
+            );
+            boxes.push(((lo, hi), window));
         }
     }
     boxes
@@ -201,10 +211,12 @@ impl NurbsSurface {
         }
         let field = self.projection_seeds().map(|seeds| {
             let points = seeds.iter().map(|&(u, v)| self.point_at(u, v)).collect();
+            let (span_boxes, span_windows) = boxed_spans(self).into_iter().unzip();
             Rc::new(ProjectionSeedField {
                 seeds,
                 points,
-                span_boxes: span_boxes(self),
+                span_boxes,
+                span_windows,
             })
         });
         CACHE.with(|c| {

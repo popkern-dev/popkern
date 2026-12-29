@@ -12,6 +12,7 @@ mod degree_and_split;
 mod eval_derivs;
 mod iso_curve;
 mod knot_ops;
+mod nearest;
 mod periodic_form;
 mod projection_seed_cache;
 mod sub_patch_hull;
@@ -329,6 +330,7 @@ impl SurfaceEval for NurbsSurface {
             None => closest_point_gauss_newton(self, point),
             Some(f) => {
                 closest_point_from_seed_points(self, point, &f.seeds, &f.points, (false, false), 6)
+                    .map(|foot| self.nearer_in_spans(point, foot, &f))
             }
         }
     }
