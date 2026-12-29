@@ -27,8 +27,21 @@ use crate::tolerance::Tolerance;
 const MOST_CURVES: usize = 4096;
 
 /// How the ends of `samples` stopped, where they are what the windows left
-/// of the `whole` trace, whose own ends stopped as `ends` say.
-fn followed_ends(whole: &[MarchSample], samples: &[MarchSample], ends: [MarchEnd; 2]) -> Followed {
+/// of the `whole` trace, whose own ends stopped as `ends` say. A loop set out
+/// on from outside the windows is an arc once they have cut it: called closed
+/// all the same, one across a face's edge was bent shut through the outside,
+/// 8e-5 off both surfaces (corpus WG-E 12706).
+fn followed_ends(
+    whole: &[MarchSample],
+    samples: &[MarchSample],
+    ends: [MarchEnd; 2],
+    tolerance: &Tolerance,
+) -> Followed {
+    let meet = samples
+        .first()
+        .zip(samples.last())
+        .is_some_and(|(a, b)| tolerance.within_linear(a.point.distance_to(&b.point)));
+    let is_closed = ends == [MarchEnd::Closed; 2] && meet;
     let same = |a: Option<&MarchSample>, b: Option<&MarchSample>| {
         a.zip(b)
             .is_some_and(|(a, b)| a.point.distance_to(&b.point) == 0.0)
@@ -38,15 +51,15 @@ fn followed_ends(whole: &[MarchSample], samples: &[MarchSample], ends: [MarchEnd
         same(whole.last(), samples.last()),
     ];
     let end = |k: usize| match ends[k] {
-        MarchEnd::Closed => CurveEnd::Closed,
+        MarchEnd::Closed if is_closed => CurveEnd::Closed,
         _ if !own[k] => CurveEnd::SurfaceEdge,
-        MarchEnd::Left => CurveEnd::SurfaceEdge,
+        MarchEnd::Left | MarchEnd::Closed => CurveEnd::SurfaceEdge,
         MarchEnd::Arrived => CurveEnd::Trimmed,
         MarchEnd::Node | MarchEnd::Touch => CurveEnd::TangentPoint,
         MarchEnd::Stopped(why) => CurveEnd::Stopped(why),
     };
     Followed {
-        is_closed: ends == [MarchEnd::Closed; 2],
+        is_closed,
         ends: [end(0), end(1)],
     }
 }
@@ -236,7 +249,7 @@ pub(super) fn march_seeds(
             //    `surface_surface_fitting::fit_marched_trace`.
             fit_marched_trace(
                 &samples,
-                followed_ends(&whole, &samples, followed.ends),
+                followed_ends(&whole, &samples, followed.ends, tolerance),
                 (surface1, surface2),
                 tolerance,
                 results,
