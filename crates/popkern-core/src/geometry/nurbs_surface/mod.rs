@@ -41,14 +41,24 @@ pub struct NurbsSurface {
     pub weights: Vec<f64>,
 }
 
+/// The other end of `range` where `t` is one of its two.
+fn other_end(t: f64, (lo, hi): (f64, f64)) -> Option<f64> {
+    if t == lo {
+        Some(hi)
+    } else {
+        (t == hi).then_some(lo)
+    }
+}
+
 impl NurbsSurface {
     /// The foot of `point` on the surface by Gauss-Newton from `seed`
     /// alone: a local projection for a point near one whose foot is
     /// known (a contact walk's stencil beside its centre). Axes clamp as
     /// [`SurfaceEval::closest_point`]'s refinement does; a foot held at a
-    /// seam the evaluation wraps is looked for from the seam's other side
-    /// too, and the nearer kept (held there, a foot 3e-7 past the seam was
-    /// answered on it). The search is never freed of the seam instead: a
+    /// seam is looked for from the seam's other side too, and the nearer
+    /// kept (held there, a foot 3e-7 past the seam was answered on it; and
+    /// one followed along an edge over a clamped ball's seam stayed there, up
+    /// to 84 mm off, corpus BL-X3 20357). The search is never freed of the seam instead: a
     /// free axis has no cap on its step, and from a point far off the
     /// surface it leapt round the ring without settling. The foot is a
     /// local minimum of the distance, not certified the nearest: the
@@ -66,10 +76,9 @@ impl NurbsSurface {
         if ![u0, u1].contains(&foot.0) && ![v0, v1].contains(&foot.1) {
             return Some(foot);
         }
-        let wrap = self.evaluation_wrap();
         let (across_u, across_v) = (
-            wrap.u.and_then(|w| w.across_the_seam(foot.0)),
-            wrap.v.and_then(|w| w.across_the_seam(foot.1)),
+            other_end(foot.0, (u0, u1)).filter(|&u| self.is_one_place(foot, (u, foot.1))),
+            other_end(foot.1, (v0, v1)).filter(|&v| self.is_one_place(foot, (foot.0, v))),
         );
         let seeds: Vec<(f64, f64)> = [
             across_u.map(|u| (u, foot.1)),
@@ -85,6 +94,15 @@ impl NurbsSurface {
         let off = |(u, v): (f64, f64)| self.point_at(u, v).distance_to(point);
         let past = search(&seeds, false).filter(|&f| off(f) < off(foot));
         past.or(Some(foot))
+    }
+
+    /// Whether `a` and `b` name one place: the two sides of a seam do,
+    /// wrapped by the evaluation or closed by the net alone.
+    fn is_one_place(&self, a: (f64, f64), b: (f64, f64)) -> bool {
+        let gap = self
+            .point_at(a.0, a.1)
+            .distance_to(&self.point_at(b.0, b.1));
+        gap <= crate::resolution::linear()
     }
 
     /// Knot-span-midpoint + chart-border projection seeds for

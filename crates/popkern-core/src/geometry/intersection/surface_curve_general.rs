@@ -26,7 +26,7 @@ pub(super) use surface_curve_bezier::decompose_to_bezier_segments;
 #[path = "surface_curve_pair_roots.rs"]
 mod surface_curve_pair_roots;
 use surface_curve_pair_roots::{
-    PairCell, Root, curve_period, isolate_further_roots, lift_into_window,
+    PairCell, Root, curve_period, isolate_further_roots, lift_into_window, named_in_windows,
 };
 #[path = "surface_curve_scan.rs"]
 mod surface_curve_scan;
@@ -300,8 +300,10 @@ pub(crate) fn intersect_surface_curve_general(
                         // parameters lift by whole periods into them.
                         let pb = tolerance.parametric_base();
                         let lifted = lift_into_window(t, t_range, pb, t_period).and_then(|t| {
-                            let u = lift_into_window(u, u_range, pb, u_period)?;
-                            Some((t, u, lift_into_window(v, v_range, pb, v_period)?))
+                            let windows = (u_range, v_range);
+                            let (u, v) =
+                                named_in_windows(surface, (u, v, &pt), windows, tolerance)?;
+                            Some((t, u, v))
                         });
                         if let Some((t, u, v)) = lifted {
                             point_results.push((t, u, v, pt));

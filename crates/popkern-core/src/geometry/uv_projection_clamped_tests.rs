@@ -83,3 +83,23 @@ fn a_place_on_the_seam_is_named_on_the_hints_side() {
         assert!((u - named).abs() < 1e-9, "from {hint}: named {u}");
     }
 }
+
+/// A point followed round the ball over its seam, each foot sought from the
+/// last: only the net closes there, and a foot held on the seam stood off the
+/// place by as far as the point went on.
+#[test]
+fn a_followed_foot_goes_on_over_a_clamped_seam() {
+    let nurbs = ball();
+    for way in [1.0, -1.0] {
+        let mut foot = ((0.9 * way + 1.0) % 1.0, 0.45);
+        for k in 0..=40 {
+            let u = (way * (0.9 + 0.005 * f64::from(k))).rem_euclid(1.0);
+            let on = nurbs.point_and_first_partials(u, 0.45).0;
+            let place = Point3::new(1.01 * on.x, 1.01 * on.y, 1.01 * on.z);
+            foot = nurbs.closest_point_near(&place, foot).expect("a foot");
+            let off = nurbs.point_and_first_partials(foot.0, foot.1).0;
+            let miss = off.distance_to(&on);
+            assert!(miss < 1e-6, "{way}: at {u} the foot is {miss:e} off");
+        }
+    }
+}

@@ -49,7 +49,7 @@ mod marching_crossing_departures;
 mod marching_crossing_ring;
 pub(crate) use marching_crossing_departures::{cut_within_zone, departures_at_ends};
 #[path = "marching_rebranch.rs"]
-mod marching_rebranch;
+pub(crate) mod marching_rebranch;
 pub(crate) use marching_helpers::{window_covers_period, wrap_parameter};
 pub(crate) use marching_rebranch::march_periods;
 pub(crate) use marching_rebranch::rebranch_sample_pub;

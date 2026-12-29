@@ -6,7 +6,7 @@ use super::super::intersect_surface_curve_general;
 use super::{curve_period, lift_into_window};
 use crate::geometry::curve::{CurveEval, CurveGeometry};
 use crate::geometry::intersection::SurfaceCurveIntersection;
-use crate::geometry::surface::SurfaceGeometry;
+use crate::geometry::surface::{SurfaceEval as _, SurfaceGeometry};
 use crate::geometry::{Point3, Vec3};
 use crate::tolerance::Tolerance;
 
@@ -184,4 +184,29 @@ fn lifts_move_by_whole_periods_only_when_periodic() {
         direction: z(),
     };
     assert_eq!(curve_period(&line), None);
+}
+
+/// A root polished to just past a clamped ball's seam, on the end span
+/// carried on, is named where the ball names it: a period back is another
+/// place, and it was dropped (corpus BL-X3 20357).
+#[test]
+fn a_root_past_a_clamped_seam_is_named_again() {
+    let ball = crate::geometry::intersection::revolved_nurbs::tests::nurbs_ball(1.0);
+    let whole = ((0.0, 1.0), (0.0, 1.0));
+    let tolerance = Tolerance::default();
+    let named = |u: f64, v: f64| {
+        let point = ball.point_at(u, v);
+        super::named_in_windows(&ball, (u, v, &point), whole, &tolerance).map(|n| (n, point))
+    };
+    for v in [-0.05, -0.0083, -1e-6, 1.0 + 1e-6, 1.02] {
+        let ((u1, v1), point) = named(0.44, v).expect("on the ball");
+        assert!((0.0..=1.0).contains(&v1), "{v} named {v1}");
+        let off = ball.point_at(u1, v1).distance_to(&point);
+        assert!(off <= tolerance.linear(), "{v} named {v1}: {off:e} off");
+    }
+    assert!(
+        named(-0.05, 0.3).is_none(),
+        "past a pole, where u closes nowhere"
+    );
+    assert!(named(0.44, 0.3).is_some_and(|(n, _)| n == (0.44, 0.3)));
 }
