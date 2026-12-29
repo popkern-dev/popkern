@@ -1,5 +1,8 @@
+use super::Crossing;
 use crate::attempt::with_forced_decline;
 use crate::geometry::curve::CurveEval;
+use crate::geometry::intersection::marching::marching_rules::Holds;
+use crate::geometry::intersection::marching::{MarchEnd, MarchSample, seed_on_curve};
 use crate::geometry::intersection::surface_surface::{
     SurfaceSurfaceIntersection, intersect_surfaces,
 };
@@ -134,7 +137,7 @@ fn assert_arms_meet(a: (&SurfaceGeometry, Window), b: (&SurfaceGeometry, Window)
 #[test]
 fn a_march_reaching_a_crossing_on_a_pole_ends_at_it() {
     use crate::geometry::intersection::degeneracy::RobustDegeneracyHandler;
-    use crate::geometry::intersection::marching::{MarchEnd, MarchSample, march_one_direction};
+    use crate::geometry::intersection::marching::march_one_direction;
     use crate::geometry::surface::SurfaceEval;
     let tol = Tolerance::default();
     let (tau, pi) = (std::f64::consts::TAU, std::f64::consts::PI);
@@ -305,4 +308,101 @@ fn a_loop_round_a_pole_is_traced_from_beside_it() {
             assert!(samples > 12, "{depth:e} deep, {part} out: {samples}");
         }
     }
+}
+
+/// A ball, and a cone a fiftieth narrower touching it from within at the
+/// origin: they cross there at a shallow angle, and their four arms bend.
+fn ball_and_cone() -> (SurfaceGeometry, SurfaceGeometry) {
+    let ball = SurfaceGeometry::Sphere {
+        center: Point3::new(0.0, 0.0, -1.0),
+        axis: Vec3::new(1.0, 0.0, 0.0),
+        radius: 1.0,
+    };
+    let lean = 0.5_f64;
+    let cone = SurfaceGeometry::Cone {
+        apex: Point3::new(0.0, -0.98 / lean.tan(), 0.0),
+        axis: Vec3::new(0.0, lean.cos(), -lean.sin()),
+        half_angle: lean,
+    };
+    (ball, cone)
+}
+
+/// The sample of both at `p`, near them.
+fn sample_of(ball: &SurfaceGeometry, cone: &SurfaceGeometry, p: Point3) -> MarchSample {
+    use crate::geometry::uv_projection::project_point_to_uv;
+    let (u1, v1) = project_point_to_uv(ball, &p).expect("a foot");
+    let (u2, v2) = project_point_to_uv(cone, &p).expect("a foot");
+    MarchSample {
+        u1,
+        v1,
+        u2,
+        v2,
+        point: p,
+    }
+}
+
+/// The sample on an arm of theirs near `(x, y)`.
+fn on_arm(ball: &SurfaceGeometry, cone: &SurfaceGeometry, (x, y): (f64, f64)) -> MarchSample {
+    let near = sample_of(ball, cone, Point3::new(x, y, -0.5 * (x * x + y * y)));
+    seed_on_curve((ball, cone), &near, Holds::Crossing, &Tolerance::default()).expect("on the arm")
+}
+
+/// An arm brought to the crossing from thirty zones out stands on the curve
+/// all the way. Recorded failing state: the chord there lies within the
+/// tolerance of both and its points were taken as they were, up to 1e-4 beside
+/// the arm (corpus SW-V 6477).
+#[test]
+fn an_arm_is_brought_to_its_crossing_along_its_own_bend() {
+    let tol = Tolerance::default();
+    let (ball, cone) = ball_and_cone();
+    let at = sample_of(&ball, &cone, Point3::new(0.0, 0.0, 0.0));
+    let zone = (2.0 * tol.linear() / 0.0204_f64).sqrt();
+    let mut samples = vec![on_arm(&ball, &cone, (0.02, 0.0028))];
+    let windows = windows_of(&ball, &cone);
+    Crossing::new(windows.0, windows.1, &tol).approach(&mut samples, &at, zone, 0.004);
+    assert!(samples.len() >= 4, "{} samples", samples.len());
+    for s in &samples[1..] {
+        let there = seed_on_curve((&ball, &cone), s, Holds::Crossing, &tol).expect("on the arm");
+        let off = there.point.distance_to(&s.point);
+        assert!(off < 1e-9, "{off:e} beside the arm at {:?}", s.point);
+    }
+}
+
+/// A step from one arm over the crossing onto the arm across ends the trace
+/// at the crossing, however much longer than the way there; one that stays on
+/// its arm does not. Recorded failing state: past it the angle grew again,
+/// nothing lay ahead, and the trace went on (corpus SR-V 14331).
+#[test]
+fn a_step_over_a_crossing_ends_at_it() {
+    let tol = Tolerance::default();
+    let (ball, cone) = ball_and_cone();
+    let windows = windows_of(&ball, &cone);
+    let origin = Point3::new(0.0, 0.0, 0.0);
+    let from = on_arm(&ball, &cone, (0.004, 0.00056));
+    for (to, over) in [(-0.0125, true), (-0.02, true), (0.02, false)] {
+        let reached = on_arm(&ball, &cone, (to, 0.14 * to));
+        let way = (reached.point - from.point).normalized().expect("a way");
+        let step = 0.25 * reached.point.distance_to(&from.point);
+        let mut samples = vec![from.clone()];
+        let end = Crossing::new(windows.0, windows.1, &tol).push(&mut samples, reached, way, step);
+        assert_eq!(end == Some(MarchEnd::Node), over, "to {to}: {end:?}");
+        if over {
+            let last = samples.last().expect("a sample");
+            assert!(last.point.distance_to(&origin) < 1e-8, "{:?}", last.point);
+            assert!(samples.iter().all(|s| s.point.x >= -1e-8), "past it");
+        }
+    }
+}
+
+type Windowed<'a> = (&'a SurfaceGeometry, Window);
+
+fn windows_of<'a>(
+    ball: &'a SurfaceGeometry,
+    cone: &'a SurfaceGeometry,
+) -> (Windowed<'a>, Windowed<'a>) {
+    let turn = std::f64::consts::TAU;
+    (
+        (ball, ((0.0, turn), (0.0, turn / 2.0))),
+        (cone, ((0.0, turn), (0.0, 4.0))),
+    )
 }

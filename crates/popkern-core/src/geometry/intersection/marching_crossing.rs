@@ -22,6 +22,7 @@ use super::marching_crossing_contact::{
 use super::marching_newton::march_project_with_iters;
 use super::marching_rebranch::march_periods;
 use super::marching_rules::Holds;
+use super::marching_settle::settled;
 use super::marching_step::on_windows;
 use super::{MarchEnd, MarchSample};
 use crate::geometry::Vec3;
@@ -74,6 +75,13 @@ impl<'a> Crossing<'a> {
     /// toward zero within reach (`approaching`): the search is a Newton
     /// over closest points, and run at every near-tangent step it held
     /// a ball and a NURBS sheet past ten minutes.
+    ///
+    /// A step may be longer than the way there: past the crossing the sine
+    /// rises again and nothing lies ahead. The normals' cross product then
+    /// runs the other way along it, and the crossing is looked for from where
+    /// the step set out. Unseen, a march back from a departure went over onto
+    /// the arm across, turned there and came back, and the arms had a loop two
+    /// zones long between them (corpus SR-V 14331).
     pub(super) fn push(
         &self,
         samples: &mut Vec<MarchSample>,
@@ -81,6 +89,15 @@ impl<'a> Crossing<'a> {
         fallback: Vec3,
         step: f64,
     ) -> Option<MarchEnd> {
+        if let Some(prev) = samples.last()
+            && self.passed_over(prev, &sample)
+            && let Some(travel) = (sample.point - prev.point).normalized()
+            && let far = 0.25 * sample.point.distance_to(&prev.point)
+            && let Some((at, zone)) = self.crossing_ahead(prev, travel, far.max(step))
+        {
+            self.arrive(samples, at, zone, step);
+            return Some(MarchEnd::Node);
+        }
         let ahead = match samples.last() {
             Some(prev) if self.waited(prev, &sample) && self.approaching(prev, &sample, step) => {
                 let travel = (sample.point - prev.point).normalized().unwrap_or(fallback);
@@ -148,6 +165,20 @@ impl<'a> Crossing<'a> {
         let left = self.wait.get() - sample.point.distance_to(&prev.point);
         self.wait.set(left.max(0.0));
         left <= 0.0
+    }
+
+    /// Whether a step from `prev` to `sample`, near tangent all the way, went
+    /// over a crossing: the normals' cross product, which runs along a curve
+    /// one way until it passes one, turned round.
+    fn passed_over(&self, prev: &MarchSample, sample: &MarchSample) -> bool {
+        let across = |s: &MarchSample| {
+            let n1 = self.s1.0.normal_at(s.u1, s.v1).normalized()?;
+            let n2 = self.s2.0.normal_at(s.u2, s.v2).normalized()?;
+            Some(n1.cross(&n2)).filter(|c| c.length() < NEAR_TANGENT)
+        };
+        let travel = sample.point - prev.point;
+        let along = |s: &MarchSample| across(s).map(|c| c.dot(&travel));
+        matches!((along(prev), along(sample)), (Some(a), Some(b)) if a * b < 0.0)
     }
 
     /// The crossing `ahead` finds, its sample and zone.
@@ -390,7 +421,11 @@ fn drop_overshoot(samples: &mut Vec<MarchSample>, at: &MarchSample) {
 /// Most stations an approach to a crossing places.
 const MAX_APPROACH: usize = 256;
 
-/// `target` projected onto the intersection from `prev`'s parameters.
+/// `target` projected onto the intersection from `prev`'s parameters, and
+/// settled on it: where the surfaces cross at a shallow angle the chord to the
+/// crossing lies within the tolerance of both, and left on it an arm was cut
+/// across its own bend, 1.2e-4 beside where it runs. The arm's seed was then
+/// on no curve yet and it was followed twice (corpus SW-V 6477, SR-V 14331).
 fn project_pair(
     s1: &SurfaceGeometry,
     s2: &SurfaceGeometry,
@@ -403,6 +438,7 @@ fn project_pair(
     let uv2 = project_point_to_uv_near(s2, target, prev.u2, prev.v2)?;
     let (q, _) =
         march_project_with_iters(s1, uv1.0, uv1.1, s2, uv2.0, uv2.1, target, dir, tolerance)?;
+    let q = settled((s1, s2), q, dir, tolerance.linear());
     // A projection that ran off along the other branch is no station.
     (q.point.distance_to(target) <= target.distance_to(&prev.point)).then_some(q)
 }
