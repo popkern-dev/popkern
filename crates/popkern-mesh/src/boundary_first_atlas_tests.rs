@@ -215,6 +215,47 @@ fn a_face_thinner_than_the_step_aside_holds_no_row() {
     }
 }
 
+/// A cap round a pole, bounded by its rim and both sides of the seam, holds
+/// its own pole's row and not the far one's: the seam's longest segment lies
+/// on its other side a period on, and that is no far side of the face
+/// (corpus SL-X 10108162, whose ball was refused).
+#[test]
+fn a_cap_closed_along_its_seam_holds_its_own_row() {
+    let brep = BRep::sphere(1.0).unwrap();
+    let (_, face) = brep.faces.iter().next().unwrap();
+    let on_face = face.surface.as_ref().unwrap();
+    let (surface, orientation) = (&on_face.geometry, on_face.orientation);
+    let descriptor = ChartDescriptor::of(surface, &Tolerance::default());
+    let reach = Tolerance::default().linear();
+    let turn = std::f64::consts::TAU;
+    // Counter-clockwise in the chart: from the pole at v = 0 round the rim,
+    // the seam's sides a rounding off a period apart, either way.
+    for off in [-1e-14, 1e-14] {
+        let far = turn + off;
+        let mut uv = vec![(0.0, 1.9), (0.0, 0.0), (far, 0.0), (far, 1.9)];
+        uv.extend((1..24).map(|k| (turn * (1.0 - k as f64 / 24.0), 1.9)));
+        if !orientation {
+            uv.reverse();
+        }
+        let ring = [BoundaryRing {
+            pos: uv.iter().map(|&(u, v)| surface.point_at(u, v)).collect(),
+            sources: Vec::new(),
+            uv,
+        }];
+        let rows = descriptor.singular_rows.iter();
+        for row in rows.filter(|row| row.kind == SingularKind::Chart) {
+            let cap = cap_row_at(&descriptor, surface, row, CAP_TURNS[0]).unwrap();
+            let read = parity::row_in_face_by_parity(
+                &cut_at(&descriptor, cap),
+                surface,
+                (&ring, &descriptor, reach),
+                orientation,
+            );
+            assert_eq!(read, row.at < 1.0, "the row at {}", row.at);
+        }
+    }
+}
+
 /// A small circular ring of `n` samples on `surface`, the unit ball about
 /// the origin, round the direction `(polar, azimuth)`, counter-clockwise
 /// seen from outside (reversed for a hole's sense).

@@ -38,6 +38,9 @@ fn left_step(surface: &SurfaceGeometry, uv: (f64, f64), (du, dv): (f64, f64)) ->
 
 /// The reference's step off its segment, as a share of the segment's length.
 const ASIDE: f64 = 1e-3;
+/// A segment met nearer than this share is the segment itself: a seam's other
+/// side is the same line a period on.
+const ITSELF: f64 = 1e-9;
 
 /// The way off a ring's segment into the face.
 struct Aside {
@@ -69,7 +72,7 @@ impl Aside {
                     continue;
                 }
                 let (t, s) = (cross(off, run) / area, cross(off, way) / area);
-                if t > 0.0 && (0.0..=1.0).contains(&s) {
+                if t > ITSELF && (0.0..=1.0).contains(&s) {
                     first = first.min(t);
                 }
             }
