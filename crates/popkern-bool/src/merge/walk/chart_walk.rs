@@ -406,7 +406,13 @@ pub(crate) fn assemble_chart_roles(
             loops[i].iter().map(|&h| graph.half_edges[h].twin).collect();
         let mut best: Option<(f64, usize)> = None;
         for (j, &aj) in areas.iter().enumerate() {
+            // A region encloses no less than its hole does. Beside a pole a
+            // hole's longest segment is a chord across the chart, and its
+            // middle fell in a lobe a sixteenth of the hole's size (corpus
+            // YB-V 18502, A less B).
+            let too_small = !wrapping[i] && !wrapping[j] && aj < areas[i].abs();
             if aj <= 0.0
+                || too_small
                 || loops[j].iter().any(|h| hole_twins.contains(h))
                 || !shifts
                     .iter()
