@@ -21,7 +21,7 @@ popkern-core/src/geometry/intersection/plane_cone.rs case_perpendicular exact 1
 popkern-core/src/geometry/intersection/plane_cone_apex.rs case_through_apex exact 1
 popkern-core/src/geometry/intersection/plane_cone_oblique.rs case_oblique exact 1
 popkern-core/src/geometry/intersection/plane_cone_open.rs case_open exact 1
-popkern-core/src/geometry/intersection/plane_cylinder.rs case_oblique exact 1
+popkern-core/src/geometry/intersection/plane_cylinder.rs section exact 1
 popkern-core/src/geometry/intersection/plane_cylinder.rs case_parallel exact 1
 popkern-core/src/geometry/intersection/plane_cylinder.rs case_perpendicular exact 1
 popkern-core/src/geometry/intersection/plane_plane.rs try_plane_plane exact 1

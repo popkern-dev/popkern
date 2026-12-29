@@ -75,7 +75,7 @@ fn tiny_cylinder_pcurve_meets_the_gate_at_millimetre_scale() {
 }
 
 /// A plane 4e-4 off the axis of a 0.25 m rod cuts an ellipse 1200 m long:
-/// its image beside the face is the curve's own (corpus LG-X 15349, where it
+/// its arcs beside the face have images of their own (corpus LG-X 15349, where it
 /// was 4 mm off and the curve read as outside the face).
 #[test]
 fn a_very_long_section_has_its_image_beside_the_face() {
@@ -102,18 +102,21 @@ fn a_very_long_section_has_its_image_beside_the_face() {
         &Tolerance::default(),
     )
     .expect("a plane and a cylinder");
-    let [SurfaceSurfaceIntersection::Curve(c)] = met.as_slice() else {
-        panic!("one ellipse");
-    };
-    let mut read = 0;
-    for k in 0..200_000 {
-        let t = f64::from(k) / 200_000.0;
-        let (p, uv) = (c.curve_3d.point_at(t), c.curve_uv1.point_at(t));
-        if (heights.0..=heights.1).contains(&p.z) {
-            read += 1;
-            let off = rod.point_at(uv.x, uv.y).distance_to(&p);
-            assert!(off < 1e-10, "{off:e} off at height {}", p.z);
+    assert_eq!(met.len(), 2, "an arc up either side of the rod");
+    for arc in &met {
+        let SurfaceSurfaceIntersection::Curve(c) = arc else {
+            panic!("a curve");
+        };
+        let mut read = 0;
+        for k in 0..2000 {
+            let t = f64::from(k) / 2000.0;
+            let (p, uv) = (c.curve_3d.point_at(t), c.curve_uv1.point_at(t));
+            if (heights.0..=heights.1).contains(&p.z) {
+                read += 1;
+                let off = rod.point_at(uv.x, uv.y).distance_to(&p);
+                assert!(off < 1e-10, "{off:e} off at height {}", p.z);
+            }
         }
+        assert!(read > 100, "{read}");
     }
-    assert!(read > 100, "{read}");
 }

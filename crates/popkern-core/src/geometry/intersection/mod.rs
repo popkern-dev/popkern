@@ -39,6 +39,7 @@ mod pair_oracle;
 mod plane_circle;
 pub(crate) mod plane_cone;
 pub(crate) mod plane_cylinder;
+mod plane_cylinder_arcs;
 mod plane_cylinder_curves;
 mod plane_cylinder_pcurve;
 pub(crate) mod plane_plane;

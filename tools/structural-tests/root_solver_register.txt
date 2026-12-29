@@ -21,9 +21,6 @@ popkern-blend/src/construct/kp20_polar_support_cell_leg_direction.rs 1 a cosine 
 popkern-blend/src/highlight_line.rs 1 a half angle from a cosine
 popkern-bool/src/postprocess/self_contact.rs 1 a sine from a cosine
 popkern-core/src/geometry/edge_triple/analytic_trig_plane_torus_villarceau.rs 1 a sine from a cosine
-popkern-core/src/geometry/intersection/plane_cone.rs 1 a sine from a cosine
-popkern-core/src/geometry/intersection/plane_cylinder.rs 1 a sine from a cosine
-popkern-core/src/geometry/intersection/plane_torus.rs 1 a sine from a cosine
 popkern-fastener/src/entry_ring.rs 1 a sine from a cosine
 # The part of a vector across a direction.
 popkern-bool/src/tolerance_zone/incidence.rs 1 a point's distance from an axis

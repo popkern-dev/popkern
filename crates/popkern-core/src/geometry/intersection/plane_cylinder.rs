@@ -4,6 +4,8 @@
 //! - **Circle** (plane perpendicular to cylinder axis)
 //! - **Ellipse** (plane oblique to cylinder axis)
 //! - **Two lines** (plane parallel to cylinder axis and within radius)
+//! - **Arcs** of an ellipse far longer than the cylinder (plane leaning a
+//!   little off the axis)
 //! - **Empty** (plane parallel to axis but beyond radius, or tangent)
 
 use popkern_math::PortableMath;
@@ -12,6 +14,8 @@ use std::f64::consts::FRAC_1_SQRT_2;
 use crate::geometry::analytic_surfaces::orthonormal_basis;
 use crate::geometry::curve_account::{CurveAccount, CurveMethod};
 use crate::geometry::curve_on_surface::CurveOnSurface;
+use crate::geometry::intersection::cylinder_cylinder::STRAIGHT;
+use crate::geometry::intersection::plane_cylinder_arcs::Leaning;
 use crate::geometry::intersection::plane_cylinder_curves::{
     cylinder_uv_curve, norm_angle, nurbs_ellipse, nurbs_hline, nurbs_line, plane_uv_conic,
     plane_uv_pt,
@@ -100,14 +104,35 @@ fn intersect_impl(
     // to ~0.8°: a bore 0.013° off an inclined face's normal came out a
     // circle 6e-4 off the face, and the tapped hole declined on curve-
     // surface validation (the angled fitting example).
-    let sin_alpha = (1.0 - cos_alpha * cos_alpha).max(0.0).sqrt();
+    let sin_alpha = pn.cross(&ca).length();
     if cos_alpha > 1.0 - tol.angular() && cr * sin_alpha <= tol.linear() {
         case_perpendicular(po, pn, pu, pv, co, ca, cr, tol, swapped)
-    } else if cos_alpha < tol.angular() {
-        case_parallel(po, pn, pu, pv, co, ca, cr, cvr, tol, swapped)
+    } else if let Some(leaning) = Leaning::new((po, pn), (co, ca, cr))
+        && let Some(window) = window_with_room(cvr, cr)
+    {
+        let band = tol.tangency_band(super::coordinate_scale(&[po, co]) + cr);
+        let straight = leaning.is_straight(window, STRAIGHT * tol.linear());
+        if straight || pn.dot(&ca) == 0.0 {
+            return case_parallel(po, pn, pu, pv, co, ca, cr, window, tol, swapped);
+        }
+        match leaning.arcs(window, band) {
+            Some(arcs) => {
+                let on = |c| section(c, false, (po, pu, pv), (co, ca, cr), window, tol, swapped);
+                arcs.into_iter().map(on).collect()
+            }
+            None => case_oblique(po, pn, pu, pv, co, ca, cr, cvr, tol, swapped),
+        }
     } else {
         case_oblique(po, pn, pu, pv, co, ca, cr, cvr, tol, swapped)
     }
+}
+
+/// The cylinder's window with its own height, or its radius, to spare at
+/// either end; `None` where it has no bounds.
+fn window_with_room((lo, hi): (f64, f64), radius: f64) -> Option<(f64, f64)> {
+    let room = (hi - lo).abs().max(radius);
+    room.is_finite()
+        .then_some((lo.min(hi) - room, lo.max(hi) + room))
 }
 
 // ── Perpendicular (circle) ──────────────────────────────────────────────
@@ -172,7 +197,9 @@ fn case_parallel(
     tol: &Tolerance,
     swapped: bool,
 ) -> Vec<SurfaceSurfaceIntersection> {
-    let d = (co - po).dot(&pn);
+    let (v_lo, v_hi) = cvr;
+    // At the window's middle, where the lines are nearest a leaning section.
+    let d = (co + ca * (0.5 * (v_lo + v_hi)) - po).dot(&pn);
     if d.abs() > cr + tol.linear() {
         return vec![];
     }
@@ -202,12 +229,6 @@ fn case_parallel(
     let delta = ratio.clamp(-1.0, 1.0).pacos();
 
     let angles = [norm_angle(base + delta), norm_angle(base - delta)];
-
-    // Span the caller's axial window with headroom; the ±10 constant
-    // truncated the lines to 20 mm and the clip lost everything
-    // beyond it.
-    let pad = (cvr.1 - cvr.0).abs().max(1.0);
-    let (v_lo, v_hi) = (cvr.0 - pad, cvr.1 + pad);
 
     angles
         .iter()
@@ -327,6 +348,27 @@ fn case_oblique(
         weights: vec![1.0, w, 1.0, w, 1.0, w, 1.0, w, 1.0],
     };
 
+    vec![section(
+        curve_3d,
+        true,
+        (po, pu, pv),
+        (co, ca, cr),
+        heights,
+        tol,
+        swapped,
+    )]
+}
+
+/// A conic of both surfaces with its images in their charts.
+fn section(
+    curve_3d: NurbsCurve,
+    is_closed: bool,
+    (po, pu, pv): (Point3, Vec3, Vec3),
+    (co, ca, cr): (Point3, Vec3, f64),
+    heights: (f64, f64),
+    tol: &Tolerance,
+    swapped: bool,
+) -> SurfaceSurfaceIntersection {
     // UV on plane: project all control points.
     let uv_plane = {
         let cps: Vec<Point3> = curve_3d
@@ -359,15 +401,13 @@ fn case_oblique(
     } else {
         (uv_plane, uv_cyl)
     };
-    vec![SurfaceSurfaceIntersection::Curve(Box::new(
-        CurveOnSurface {
-            curve_3d,
-            curve_uv1: uv1,
-            curve_uv2: uv2,
-            is_closed: true,
-            account: CurveAccount::exact(CurveMethod::Conic, true),
-        },
-    ))]
+    SurfaceSurfaceIntersection::Curve(Box::new(CurveOnSurface {
+        curve_3d,
+        curve_uv1: uv1,
+        curve_uv2: uv2,
+        is_closed,
+        account: CurveAccount::exact(CurveMethod::Conic, is_closed),
+    }))
 }
 
 #[cfg(test)]
