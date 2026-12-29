@@ -30,12 +30,15 @@
 #[cfg(test)]
 pub(crate) mod book_test_helpers;
 mod brep_order;
+mod face_end;
 pub mod ladder;
 
 pub use brep_order::RadialOrderError;
+use face_end::probe_angle;
+pub use face_end::{EDGE_STATIONS, crosses_ray};
 pub use ladder::{TieEvidence, TieLadder, cross_section_curvature, runs, tangent_gap};
 
-use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
+use crate::geometry::surface::SurfaceGeometry;
 use crate::geometry::{Point3, Vec3};
 use popkern_math::PortableMath;
 
@@ -62,6 +65,9 @@ pub trait RadialFins {
     /// How far fin `fin`'s face reaches from `p` before another of its
     /// edges (infinite when unknown): tied faces are probed within it.
     fn clearance(&self, fin: usize, p: Point3) -> f64;
+    /// How far fin `fin`'s face runs from `p` straight along `d` before
+    /// another of its edges ends it (infinite where none crosses the way).
+    fn runs_to(&self, fin: usize, at: (Point3, Vec3), d: Vec3) -> f64;
     /// The distance between the edge's end vertices.
     fn chord(&self) -> f64;
     /// Whether every fin's face lies on a plane.
@@ -251,23 +257,6 @@ fn angle(reference: Vec3, d: Vec3, t: Vec3) -> f64 {
     }
 }
 
-/// The signed angle, in (-π, π], of `f`'s face a distance `dist` along
-/// its first-order ray from `p`, measured from that ray about `t`.
-fn probe_angle(f: &RadialFrame<'_>, (p, t): (Point3, Vec3), dist: f64) -> Option<f64> {
-    let target = p + f.d * dist;
-    let q = crate::geometry::uv_projection::project_point_to_uv_near(
-        f.surface, &target, f.uv.0, f.uv.1,
-    )
-    .or_else(|| f.surface.closest_point(&target))
-    .map(|(u, v)| f.surface.point_at(u, v))?;
-    let w = q - p;
-    let w = w - t * w.dot(&t);
-    Some(
-        w.normalized()
-            .map_or(0.0, |w| f.d.cross(&w).dot(&t).patan2(f.d.dot(&w))),
-    )
-}
-
 /// Order a first-order tie down the ladder.
 fn break_tie(
     src: &impl RadialFins,
@@ -291,12 +280,24 @@ fn break_tie(
         .iter()
         .map(|k| src.clearance(k.fin, p))
         .fold(f64::INFINITY, f64::min);
+    // Not past a lens another edge of the faces ends: they are only what
+    // lies within it (`runs_to`). Where the faces bend apart the angle they
+    // leave at counts too: the probe goes no farther than the edge is long,
+    // which may be short of where the bend has made up for it.
+    let ended = |k: &Key| src.runs_to(k.fin, (p, t), frames[k.fin].d) < beyond;
+    let bends = beyond > 0.0;
+    let beyond = if cluster.iter().any(ended) {
+        0.0
+    } else {
+        beyond
+    };
     let near = (0.5 * reach).max(scale.floor).min(scale.probe).max(beyond);
     if scale.ladder.offset_probe {
         let mut narrow = cluster.clone();
         for k in &mut narrow {
-            k.probe =
-                Some(probe_angle(&frames[k.fin], (p, t), near).ok_or_else(|| unevaluable(k.fin))?);
+            let bend = probe_angle(&frames[k.fin], (p, t), near);
+            let bend = bend.ok_or_else(|| unevaluable(k.fin))?;
+            k.probe = Some(if bends { k.angle + bend } else { bend });
         }
         narrow.sort_by(|a, b| a.probe.unwrap_or(0.0).total_cmp(&b.probe.unwrap_or(0.0)));
         let resolved = narrow.windows(2).all(|w| {

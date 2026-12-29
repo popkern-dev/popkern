@@ -339,7 +339,13 @@ impl Crossing<'_> {
     /// projection is singular, onto the first surface, kept where it lies
     /// on the second within the tolerance. A station that fails is
     /// skipped.
-    fn approach(&self, samples: &mut Vec<MarchSample>, at: &MarchSample, zone: f64, step: f64) {
+    pub(super) fn approach(
+        &self,
+        samples: &mut Vec<MarchSample>,
+        at: &MarchSample,
+        zone: f64,
+        step: f64,
+    ) {
         let Some(start) = samples.last().cloned() else {
             return;
         };

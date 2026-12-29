@@ -12,7 +12,8 @@ use crate::geometry::intersection::degeneracy::DegeneracyHandler;
 use crate::geometry::intersection::marching::marching_rules::{Holds, Rules};
 use crate::geometry::intersection::marching::marching_step::on_windows;
 use crate::geometry::intersection::marching::{
-    MarchEnd, MarchSample, departures_at_ends, march_both_ways, march_periods, seed_on_curve,
+    MarchEnd, MarchSample, cut_within_zone, departures_at_ends, march_both_ways, march_periods,
+    seed_on_curve,
 };
 use crate::geometry::intersection::starting_points::find_branch_points;
 use crate::geometry::intersection::surface_surface_consumed::{
@@ -218,6 +219,19 @@ pub(super) fn march_seeds(
             if samples.len() < 2 {
                 continue; // too few samples to fit
             }
+            // An arm from a touch to a window's edge the zone reaches over.
+            let ends = followed_ends(&whole, &samples, followed.ends, tolerance).ends;
+            let samples = match ends {
+                [CurveEnd::TangentPoint, CurveEnd::SurfaceEdge]
+                | [CurveEnd::SurfaceEdge, CurveEnd::TangentPoint] => cut_within_zone(
+                    samples,
+                    ends[1] == CurveEnd::TangentPoint,
+                    (surface1, (march_u1, march_v1)),
+                    (surface2, (march_u2, march_v2)),
+                    tolerance,
+                ),
+                _ => samples,
+            };
             // A demoted-tangent trace must certify an actual CROSSING
             // before emission: probes offset to either side of the traced
             // curve must flip the sign of the analytic operand's implicit

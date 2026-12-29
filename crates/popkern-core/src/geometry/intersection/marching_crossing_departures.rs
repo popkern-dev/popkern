@@ -2,7 +2,7 @@
 //! branch half is seeded for a trace of its own (see `marching_crossing`).
 
 use super::MarchSample;
-use super::marching_crossing::Window;
+use super::marching_crossing::{Crossing, Window};
 use super::marching_crossing_contact::{NEAR_TANGENT, crossing_near, sample_at};
 use super::marching_newton::march_project_with_iters;
 use super::marching_span::velocity_on;
@@ -23,15 +23,68 @@ pub(crate) fn departures_at_ends(
     if samples.len() < 2 {
         return Vec::new();
     }
-    let arc: f64 = samples
-        .windows(2)
-        .map(|w| w[0].point.distance_to(&w[1].point))
-        .sum();
-    let extent = 16.0 * arc / (samples.len() - 1) as f64;
+    let extent = reach_of(samples);
     [&samples[0], &samples[samples.len() - 1]]
         .into_iter()
         .flat_map(|end| crossing_departures(s1, s2, end, extent, tolerance))
         .collect()
+}
+
+/// An arm the windows cut before it left the zone of the crossing it ends at
+/// (its `last` sample, or its first), laid anew from its cut end. In the zone
+/// the arm runs where the surfaces lie nearest the touch, not where they
+/// meet, up to the tolerance apart; its cut end is solved, on both. The last
+/// step ran 1.3e-6 across from the one to the other, and the curve through
+/// them hooked 4e-8 off its face (corpus PW-V 10454).
+pub(crate) fn cut_within_zone(
+    mut samples: Vec<MarchSample>,
+    last: bool,
+    s1: (&SurfaceGeometry, Window),
+    s2: (&SurfaceGeometry, Window),
+    tolerance: &Tolerance,
+) -> Vec<MarchSample> {
+    const STATIONS: f64 = 8.0;
+    if !last {
+        samples.reverse();
+    }
+    let laid = || {
+        let [cut, .., at] = samples.as_slice() else {
+            return None;
+        };
+        let near = crossing_near(s1, s2, at, (reach_of(&samples), NEAR_TANGENT), tolerance);
+        let (_, zone, _) = near?;
+        if samples
+            .iter()
+            .any(|s| s.point.distance_to(&at.point) > zone)
+        {
+            return None;
+        }
+        let mut laid = vec![cut.clone()];
+        let crossing = Crossing::new(s1, s2, tolerance);
+        crossing.approach(
+            &mut laid,
+            at,
+            zone,
+            cut.point.distance_to(&at.point) / STATIONS,
+        );
+        laid.push(at.clone());
+        Some(laid)
+    };
+    let mut samples = laid().unwrap_or(samples);
+    if !last {
+        samples.reverse();
+    }
+    samples
+}
+
+/// How far from an end of `samples`, a trace, its crossing's contact is
+/// looked for: sixteen of its mean steps.
+fn reach_of(samples: &[MarchSample]) -> f64 {
+    let arc: f64 = samples
+        .windows(2)
+        .map(|w| w[0].point.distance_to(&w[1].point))
+        .sum();
+    16.0 * arc / (samples.len() - 1) as f64
 }
 
 /// Where a trace ending at `end` stands at a tangent crossing (within

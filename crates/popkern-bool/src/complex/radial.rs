@@ -216,6 +216,10 @@ impl RadialFins for ComplexEdgeFins<'_, '_> {
         super::radial_stations::face_clearance(self.c, self.fins[i], p)
     }
 
+    fn runs_to(&self, i: usize, at: (Point3, Vec3), d: Vec3) -> f64 {
+        super::radial_stations::face_runs_to(self.c, self.fins[i], at, d)
+    }
+
     fn chord(&self) -> f64 {
         let e = &self.c.edges[self.edge.index()];
         self.c.vertices[e.start.index()]
