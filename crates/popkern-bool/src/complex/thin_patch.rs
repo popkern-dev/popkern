@@ -42,20 +42,23 @@ pub(super) fn is_one_patch(
         return false;
     };
     let rim = rim_points(graph, x);
-    let within = |p: &Point3| {
-        let foot = |s: &SurfaceOnFace, p: &Point3| {
-            let (u, v) = s.geometry.closest_point(p)?;
-            Some(s.geometry.point_at(u, v))
-        };
-        let q = foot(on, p)?;
-        Some(foot(other, &q)?.distance_to(&q) <= reach)
+    let foot = |s: &SurfaceOnFace, p: &Point3| {
+        let (u, v) = s.geometry.closest_point(p)?;
+        Some(s.geometry.point_at(u, v))
     };
+    let near = |from: &SurfaceOnFace, to: &SurfaceOnFace, p: &Point3| {
+        let q = foot(from, p)?;
+        Some(foot(to, &q)?.distance_to(&q) <= reach)
+    };
+    // From both: off a great circle's plane every foot on the ball is on the
+    // circle again, and only the plane's own points show the two apart.
+    let within = |p: &Point3| near(on, other, p) == Some(true) && near(other, on, p) == Some(true);
     let between = rim.iter().enumerate().flat_map(|(i, p)| {
         let on = rim[i + 1..].iter();
         on.flat_map(|q| ACROSS.map(|s| *p + (*q - *p) * s))
     });
     on_one_side(graph, (x, on), (y, other), reps) == Some(true)
-        && between.into_iter().all(|p| within(&p) == Some(true))
+        && between.into_iter().all(|p| within(&p))
 }
 
 /// Places along the piece's edges.
@@ -103,15 +106,21 @@ fn on_one_side(
     let he = &graph.half_edges[h];
     let curve = he.curve.as_ref();
     let curve = curve.or(graph.half_edges[he.twin].curve.as_ref());
-    let p = curve.map_or(graph.nodes[he.origin].position, |c| {
-        c.geometry.point_at(0.5 * (c.t_start + c.t_end))
-    });
-    let normal = |s: &SurfaceOnFace, way: bool| -> Option<Vec3> {
-        let (u, v) = s.geometry.closest_point(&p)?;
+    let at = |s: f64| {
+        curve.map_or(graph.nodes[he.origin].position, |c| {
+            c.geometry.point_at(c.t_start + (c.t_end - c.t_start) * s)
+        })
+    };
+    let normal = |s: &SurfaceOnFace, way: bool, p: &Point3| -> Option<Vec3> {
+        let (u, v) = s.geometry.closest_point(p)?;
         let n = s.geometry.normal_at(u, v).normalized()?;
         Some(if s.orientation == way { n } else { -n })
     };
-    Some(normal(on, way)?.dot(&normal(other, mate)?) > 0.0)
+    // The middle of the edge may be a pole, where a chart has no normal.
+    [0.5, 0.25, 0.75].into_iter().find_map(|s| {
+        let p = at(s);
+        Some(normal(on, way, &p)?.dot(&normal(other, mate, &p)?) > 0.0)
+    })
 }
 
 #[cfg(test)]

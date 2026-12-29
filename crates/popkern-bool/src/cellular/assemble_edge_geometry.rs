@@ -324,7 +324,17 @@ pub(super) fn install_fragment_pcurve(
 /// cone's seam from the crossing). At the resolution the sliver is one
 /// place (PK-1131), and the fragments on either side meet across the
 /// edge.
+///
+/// An edge whose own two sides the ring takes is no sliver's: up its seam and
+/// back is a whole ball's outline, and retired so, a ball no cut came near was
+/// lost from the result, and a hole of its shape filled.
 fn ring_runs_out_and_back(graph: &IntersectionGraph, links: &Links, ring: &[usize]) -> bool {
+    if ring
+        .iter()
+        .all(|&h| ring.contains(&graph.half_edges[h].twin))
+    {
+        return false;
+    }
     let mut uses: popkern_math::hash::FastHashMap<usize, i32> = Default::default();
     for (edge, along) in ring.iter().filter_map(|&h| links.edge(graph, h)) {
         // The edge's two directions count against each other.
