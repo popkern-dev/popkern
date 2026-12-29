@@ -5,7 +5,9 @@ use super::MarchSample;
 use super::marching_crossing::Window;
 use super::marching_crossing_contact::{NEAR_TANGENT, crossing_near, sample_at};
 use super::marching_newton::march_project_with_iters;
-use crate::geometry::surface::SurfaceGeometry;
+use super::marching_span::velocity_on;
+use crate::geometry::Vec3;
+use crate::geometry::surface::{SurfaceEval as _, SurfaceGeometry};
 use crate::geometry::uv_projection::project_point_to_uv_near;
 use crate::tolerance::Tolerance;
 
@@ -55,23 +57,38 @@ fn crossing_departures(
     let at = sample_at(&contact);
     let out = 2.0 * zone;
     let mut seeds = Vec::new();
-    for b in branches.iter().flat_map(|b| [*b, *b * -1.0]) {
-        let target = at.point + b * out;
-        let (Some(uv1), Some(uv2)) = (
-            project_point_to_uv_near(s1.0, &target, at.u1, at.v1),
-            project_point_to_uv_near(s2.0, &target, at.u2, at.v2),
-        ) else {
-            continue;
+    let halves: Vec<Vec3> = branches.iter().flat_map(|b| [*b, *b * -1.0]).collect();
+    for b in &halves {
+        let target = at.point + *b * out;
+        let projected = || {
+            let uv1 = project_point_to_uv_near(s1.0, &target, at.u1, at.v1)?;
+            Some((uv1, project_point_to_uv_near(s2.0, &target, at.u2, at.v2)?))
         };
-        let Some((seed, _)) = march_project_with_iters(
-            s1.0, uv1.0, uv1.1, s2.0, uv2.0, uv2.1, &target, &b, tolerance,
-        ) else {
-            continue;
+        // Beside the edge of a free-form chart the projection stops at the
+        // edge, and from there the solve slid onto the next half: two starts
+        // for one of them, none for the other (corpus PW-V 10437). The
+        // charts run on past their edges as the surfaces head at the
+        // crossing.
+        let run_on = || {
+            let on = |s: &SurfaceGeometry, uv: (f64, f64)| {
+                let (du, dv) = velocity_on(s, s.first_partials(uv.0, uv.1), b)?;
+                Some((uv.0 + du * out, uv.1 + dv * out))
+            };
+            Some((on(s1.0, (at.u1, at.v1))?, on(s2.0, (at.u2, at.v2))?))
         };
-        // On the branch half, past the zone.
-        if (seed.point - at.point).dot(&b) >= zone {
-            seeds.push(seed);
-        }
+        let solved = |(uv1, uv2): ((f64, f64), (f64, f64))| {
+            march_project_with_iters(
+                s1.0, uv1.0, uv1.1, s2.0, uv2.0, uv2.1, &target, b, tolerance,
+            )
+            .map(|(seed, _)| seed)
+        };
+        // On the branch half, past the zone, and on no other half.
+        let own = |seed: &MarchSample| {
+            let away = seed.point - at.point;
+            away.dot(b) >= zone && halves.iter().all(|c| away.dot(c) <= away.dot(b))
+        };
+        let from = |start: Option<_>| start.and_then(solved).filter(own);
+        seeds.extend(from(projected()).or_else(|| from(run_on())));
     }
     // Halves bending away from their tangents within the zone, where the
     // tangent seed gave out, are read on a ring (`marching_crossing_ring`).

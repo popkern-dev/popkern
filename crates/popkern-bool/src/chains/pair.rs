@@ -4,6 +4,7 @@ use popkern_core::geometry::curve_on_surface::CurveOnSurface;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
+use super::lenses::drop_shallow_lenses;
 use super::trimmed::{Trimmed, trimmed};
 use super::{Chain, ChainDeclined, PairTrims, Side};
 
@@ -48,6 +49,8 @@ impl<'a> PairCutter<'a> {
         }
         let kept =
             |(curve, chain): (&&CurveOnSurface, &Chain)| trimmed(curve, chain, sides, &trims);
-        Ok(curves.iter().zip(&chains).map(kept).collect())
+        let mut kept: Vec<Trimmed> = curves.iter().zip(&chains).map(kept).collect();
+        drop_shallow_lenses(&mut kept, sides, self.tolerance.linear_reach());
+        Ok(kept)
     }
 }

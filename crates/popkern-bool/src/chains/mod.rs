@@ -28,6 +28,7 @@
 mod ends;
 mod face_trim;
 mod leeway;
+mod lenses;
 mod pair;
 mod passes;
 mod piece_end;

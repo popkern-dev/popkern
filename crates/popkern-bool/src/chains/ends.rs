@@ -69,15 +69,24 @@ impl Chain {
 /// that the curve at `t` can't be told from; none where there are more.
 fn only_place(t: f64, leeway: &Leeway<'_>, trims: &PairTrims) -> Option<Meeting> {
     let mut found: Option<Meeting> = None;
-    let all = trims.trims.iter();
-    for m in all.flat_map(|f| f.meetings.iter().chain(&f.seam_meetings)) {
-        if !leeway.passes(t, &m.point, leeway.place(&m.point)) {
-            continue;
-        }
-        match found {
-            Some(f) if f.point.distance_to(&m.point) > leeway.reach => return None,
-            Some(f) if f.corner => {}
-            _ => found = Some(*m),
+    let end = leeway.point(t);
+    for (k, trim) in trims.trims.iter().enumerate() {
+        // An edge that dips through the other surface by less than the
+        // resolution touches it, at one place; a curve that ends on the
+        // surface's own edge ends at either side of the dip (PW-V 10437).
+        let rests = |m: &&Meeting| {
+            leeway.passes(t, &m.point, leeway.place(&m.point))
+                || trim.rests_between(&end, &m.point, leeway.surface(1 - k), leeway.reach)
+        };
+        let crossed = |m: &&Meeting| leeway.passes(t, &m.point, leeway.place(&m.point));
+        let edges = trim.meetings.iter().filter(rests);
+        let seams = trim.seam_meetings.iter().filter(crossed);
+        for m in edges.chain(seams) {
+            match found {
+                Some(f) if f.point.distance_to(&m.point) > leeway.reach => return None,
+                Some(f) if f.corner => {}
+                _ => found = Some(*m),
+            }
         }
     }
     found

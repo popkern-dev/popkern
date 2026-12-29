@@ -243,3 +243,15 @@ fn a_cone_curve_bending_beside_a_near_miss_keeps_its_outline() {
         r#"{"cell":{"a":"C","b":"C","config":"V"},"seed":1,"index":4041,"variant_a":2,"variant_b":0,"b_scale":1.0,"place_b":[[0.7127977416466984,0.5599256927825924,-0.42237731717659804,-0.7955107997625788],[-0.6801540362883765,0.6988347647629565,-0.2214056423836872,0.03321427555568923],[0.17120124539265547,0.44509907899324785,0.8789635620748828,-0.5659639299952962],[0.0,0.0,0.0,1.0]],"scene":[[0.32767417029588314,-0.8085048685986487,0.48882462660261555,-0.2318019622106018],[-0.01774044808768871,0.5120328215199743,0.8587826652814682,-0.20321264226428948],[-0.9446242187359759,-0.2900728652228196,0.1534366913057997,-1.0609728352110368],[0.0,0.0,0.0,1.0]],"scale":1.0,"offset":-2.0,"rung":{"offset":-2.0,"scale":1.0,"steer_a":"Free","steer_b":"Free"},"aligned":true,"shift":0.0,"contact":[-1.9677671201186837,-0.7573120344591325,-0.8659592446400172],"curve":[],"curve_closed":false,"third":null}"#,
     );
 }
+
+/// A plane touches a dome 6e-6 from its rim, which dips under the plane by a
+/// fifth of the resolution. Two of the four arms of the touch run out over the
+/// rim. One was never followed: its start, found from the rim, slid onto the
+/// other. Both end at the one place the rim meets the plane, with nothing
+/// deeper than the resolution between them, and part nothing.
+#[test]
+fn arms_out_over_a_rim_that_rests_on_the_plane_part_nothing() {
+    passes(
+        r#"{"cell":{"a":"P","b":"W","config":"V"},"seed":1,"index":7064,"variant_a":2,"variant_b":0,"b_scale":1.0,"place_b":[[-0.2968227808850086,0.35876620661736824,0.8849762967091684,-2.4225560705179863],[0.883530985526079,0.4547927690477567,0.11196666842051473,0.1228181617179942],[-0.36231096362517906,0.8151382374856779,-0.45197391454124475,-0.23519611965784937],[0.0,0.0,0.0,1.0]],"scene":[[-0.000568689225428569,0.0004895884652276324,-0.0006609808617482853,0.0005071209344802359],[0.0007928549323515153,0.0005402415941793496,-0.00028199304275891205,0.0006604292720168958],[0.00021902881346372785,-0.0006844283414898939,-0.000695402203216286,0.0010399860486145344],[0.0,0.0,0.0,1.0]],"scale":0.001,"offset":0.0,"rung":{"offset":0.0,"scale":0.001,"steer_a":"Free","steer_b":"Free"},"aligned":false,"shift":0.0,"contact":[0.0007341258304739719,-0.0008953647033002791,0.00041273599733948727],"curve":[],"curve_closed":false,"third":null}"#,
+    );
+}

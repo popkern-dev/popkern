@@ -74,6 +74,11 @@ impl<'a> Leeway<'a> {
         (q.x, q.y)
     }
 
+    /// The surface of side `k`.
+    pub fn surface(&self, k: usize) -> &'a popkern_core::geometry::surface::SurfaceGeometry {
+        self.sides[k].surface
+    }
+
     /// The curve's point at `t`.
     pub fn point(&self, t: f64) -> Point3 {
         at(&self.curve.curve_3d, t)

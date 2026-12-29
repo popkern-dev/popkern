@@ -92,6 +92,38 @@ impl FaceTrim {
         nearest_of(&self.edges, p, within)
     }
 
+    /// Whether an edge of the boundary runs from `p` to `q`, on it both, and
+    /// lies on `other` within `reach` all the way: nothing tells the places
+    /// it meets `other` at there apart.
+    pub fn rests_between(
+        &self,
+        p: &Point3,
+        q: &Point3,
+        other: &SurfaceGeometry,
+        reach: f64,
+    ) -> bool {
+        const STATIONS: usize = 8;
+        let foot = |edge: &TrimEdge, p: &Point3| {
+            let t = WindowProjection::new(&edge.curve, edge.range.0, edge.range.1).closest(p);
+            (edge.curve.point_at(t).distance_to(p) <= reach).then_some(t)
+        };
+        self.edges.iter().any(|edge| {
+            if box_distance(&edge.extent, p) > reach {
+                return false;
+            }
+            let Some((a, b)) = foot(edge, p).zip(foot(edge, q)) else {
+                return false;
+            };
+            (0..=STATIONS).all(|k| {
+                let at = edge
+                    .curve
+                    .point_at(a + (b - a) * k as f64 / STATIONS as f64);
+                let on = other.closest_point(&at);
+                on.is_some_and(|(u, v)| other.point_at(u, v).distance_to(&at) <= reach)
+            })
+        })
+    }
+
     /// Whether `p` stands within `reach` of a seam. Both its sides are the
     /// face, and a chart says so of neither: on the seam itself rounding
     /// answers.

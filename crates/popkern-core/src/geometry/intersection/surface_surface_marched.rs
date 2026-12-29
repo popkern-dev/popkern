@@ -125,8 +125,12 @@ pub(super) fn march_seeds(
     // can swallow every midpoint solve, surface_surface_implicit_seed),
     // then the loops round overlaps (surface_surface_overlap_seed).
     let mut rescues = 0;
+    // The halves leaving tangent crossings, before the other seeds.
+    let mut leaving: Vec<(MarchSample, bool)> = Vec::new();
     'rescue: loop {
-        while let Some((seed, demoted)) = branch_queue.pop() {
+        while let Some(((seed, demoted), leaves)) =
+            (leaving.pop().map(|s| (s, true))).or_else(|| branch_queue.pop().map(|s| (s, false)))
+        {
             // The queue empties because a followed seed is consumed; two
             // surfaces met in more curves than this are not read right.
             if results.len() > MOST_CURVES {
@@ -149,6 +153,17 @@ pub(super) fn march_seeds(
                 seed,
                 (Holds::Crossing, tolerance.linear()),
             );
+            // A half's seed stands past its crossing's zone, which beside a
+            // face's edge is past the entry band too: held to the band, one
+            // 1e-4 of the face over it was dropped, and the crossing kept
+            // three of its four halves (corpus PW-V 10437).
+            let around = |band: (f64, f64), window: (f64, f64), at: f64| {
+                let past = 0.01 * (window.1 - window.0);
+                match leaves && band != window {
+                    true => (band.0.min(at - past), band.1.max(at + past)),
+                    false => band,
+                }
+            };
             // Skip if already traced through this region.
             let reach = consumed_reach(consumed_radius, (surface1, surface2), &seed, tolerance);
             if point_near_traces(&seed.point, &consumed, reach) {
@@ -159,11 +174,11 @@ pub(super) fn march_seeds(
 
             let followed = march_both_ways(
                 surface1,
-                march_u1,
-                march_v1,
+                around(march_u1, u1_range, seed.u1),
+                around(march_v1, v1_range, seed.v1),
                 surface2,
-                march_u2,
-                march_v2,
+                around(march_u2, u2_range, seed.u2),
+                around(march_v2, v2_range, seed.v2),
                 &seed,
                 tolerance,
                 &Rules::crossing(handler),
@@ -257,7 +272,7 @@ pub(super) fn march_seeds(
 
             // 5. Branches near this seed, and those leaving a tangent
             //    crossing the trace ends at.
-            let mut new_branches = find_branch_points(
+            let new_branches = find_branch_points(
                 surface1, u1_range, v1_range, surface2, u2_range, v2_range, &samples, &seed,
                 tolerance,
             );
@@ -265,16 +280,18 @@ pub(super) fn march_seeds(
                 (surface1, (march_u1, march_v1)),
                 (surface2, (march_u2, march_v2)),
             );
-            new_branches.extend(departures_at_ends(
-                &samples, windows.0, windows.1, tolerance,
-            ));
-            for branch in new_branches {
+            let halves = departures_at_ends(&samples, windows.0, windows.1, tolerance);
+            let untraced = |branch: &MarchSample| {
                 let reach =
-                    consumed_reach(consumed_radius, (surface1, surface2), &branch, tolerance);
-                if !point_near_traces(&branch.point, &consumed, reach) {
-                    branch_queue.push((branch, demoted));
-                }
-            }
+                    consumed_reach(consumed_radius, (surface1, surface2), branch, tolerance);
+                !point_near_traces(&branch.point, &consumed, reach)
+            };
+            let queued = |seeds: Vec<MarchSample>| {
+                let new = seeds.into_iter().filter(untraced);
+                new.map(|s| (s, demoted)).collect::<Vec<_>>()
+            };
+            branch_queue.extend(queued(new_branches));
+            leaving.extend(queued(halves));
         }
         let windows = ((u1_range, v1_range), (u2_range, v2_range));
         let pairs = ((surface1, windows.0), (surface2, windows.1));
