@@ -6,7 +6,7 @@
 //! the reason, so whoever reads it never takes a trace that gave out for one
 //! that ended.
 
-use super::certify::bound_curve;
+use super::certify::bound_curve_once;
 use super::chart::ChartDescriptor;
 use super::chart::ops::singular_point_near;
 use super::curve::CurveEval;
@@ -257,7 +257,7 @@ impl CurveOnSurface {
         match self.account.certainty {
             CurveCertainty::Exact | CurveCertainty::Certified { .. } => {}
             CurveCertainty::Marched { .. } | CurveCertainty::Fitted { .. } => {
-                if let Ok(within) = bound_curve(&self, surfaces, 0.5 * tolerance.linear()) {
+                if let Ok(within) = bound_curve_once(&self, surfaces, 0.5 * tolerance.linear()) {
                     self.account.certainty = CurveCertainty::Certified { within };
                 }
             }

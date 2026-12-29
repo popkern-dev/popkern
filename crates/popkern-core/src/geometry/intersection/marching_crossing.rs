@@ -17,7 +17,8 @@
 //! within 1e-9 (a cone and a frustum crossing at their tangency).
 
 use super::marching_crossing_contact::{
-    NEAR_TANGENT, contact_near, crossing_near, crossing_of, normals_sine, sample_at, touch_zone,
+    NEAR_TANGENT, clear_of_touches, contact_near, crossing_near, crossing_of, normals_sine,
+    sample_at, touch_zone,
 };
 use super::marching_newton::march_project_with_iters;
 use super::marching_rebranch::march_periods;
@@ -146,6 +147,9 @@ impl<'a> Crossing<'a> {
         let faces =
             across(self.s1, (first.u1, first.v1)).min(across(self.s2, (first.u2, first.v2)));
         if !faces.is_finite() {
+            return false;
+        }
+        if clear_of_touches((self.s1.0, self.s2.0), first, faces, self.tolerance) {
             return false;
         }
         let scales = (faces / 16.0, NEAR_TANGENT);

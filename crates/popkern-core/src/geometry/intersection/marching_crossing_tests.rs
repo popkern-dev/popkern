@@ -240,6 +240,46 @@ fn resting(depth: f64, axis: Vec3) -> (SurfaceGeometry, SurfaceGeometry) {
     (ball, wall)
 }
 
+/// Everywhere in the zone of a touch the surfaces cross too gently to rule it
+/// out, on its pole's side and off it, and on a curve that is no touch they
+/// don't.
+#[test]
+fn a_touch_is_ruled_out_only_where_the_surfaces_cross_too_steeply() {
+    use super::{MarchSample, clear_of_touches};
+    use crate::geometry::surface::SurfaceEval;
+    use crate::geometry::uv_projection::project_point_to_uv;
+    let clear = |depth: f64, axis: Vec3, (out, turn): (f64, f64)| {
+        let (ball, wall) = resting(depth, axis);
+        let beside = Point3::new(1.5, out * turn.cos(), out * turn.sin());
+        let (u2, v2) = project_point_to_uv(&wall, &beside).unwrap();
+        let (u1, v1) = project_point_to_uv(&ball, &wall.point_at(u2, v2)).unwrap();
+        let sample = MarchSample {
+            u1,
+            v1,
+            u2,
+            v2,
+            point: ball.point_at(u1, v1),
+        };
+        clear_of_touches((&ball, &wall), &sample, 1.0, &Tolerance::default())
+    };
+    let axes = [Vec3::new(0.0, 0.0, 1.0), Vec3::new(1.0, 0.0, 0.0)];
+    for turn in (0..12).map(|k| f64::from(k) * 0.55) {
+        for axis in axes {
+            // The gap is a third of the square of the way out across the
+            // wall's axis, and half of it along it.
+            for out in [1e-7, 1e-6, 1e-5, 1e-4, 1.7e-4] {
+                for depth in [0.0, 5e-9, 9e-9] {
+                    assert!(!clear(depth, axis, (out, turn)), "{out:e} out, {turn}");
+                }
+            }
+            // The loop of a ball a thousandth deep, near enough.
+            let (c, s) = (turn.cos(), turn.sin());
+            let loop_at = (2e-3 / (c * c / 3.0 + s * s)).sqrt();
+            assert!(clear(1e-3, axis, (loop_at, turn)), "{loop_at} at {turn}");
+        }
+    }
+}
+
 /// How many samples a march beside the touch of `resting` takes,
 /// from `off` out along the wall.
 fn traced(depth: f64, off: f64, axis: Vec3) -> usize {
