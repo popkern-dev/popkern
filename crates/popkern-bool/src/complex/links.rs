@@ -15,7 +15,8 @@ use popkern_core::topology::BRep;
 
 use super::hole_phantoms::{hole_filling_fragments, rejoin_own_holes};
 use super::same_domain::same_domain_groups;
-use super::spans::{SpanRep, unify_spans};
+use super::spans::{SpanRep, reach_of, unify_spans};
+use super::thin_patch::is_one_patch;
 use crate::merge::graph::IntersectionGraph;
 use crate::merge::walk::Fragment;
 
@@ -48,7 +49,14 @@ impl Links {
         // Giving a hole back moves a loop, and leaves the edges in use.
         let fragments = rejoin_own_holes(graph, &fragments, operands, &edges).unwrap_or(fragments);
         let fillers = hole_filling_fragments(graph, &fragments, operands, &edges);
-        let mut copies = same_domain_groups(graph, &fragments, &edges, &graph.coincident_faces);
+        let reach = reach_of(graph.linear);
+        let mut copies = same_domain_groups(
+            graph,
+            &fragments,
+            &edges,
+            &graph.coincident_faces,
+            &|x, y| is_one_patch(graph, (x, y), &edges, operands, reach),
+        );
         for group in &mut copies {
             group.retain(|&f| !fillers[f]);
         }

@@ -25,14 +25,17 @@
 //! stretches are never joined across a cut that parts them. Reading that
 //! keeps finding cuts stops with [`ChainDeclined::Unsettled`].
 
+mod bulge;
 mod ends;
 mod face_trim;
 mod leeway;
+mod lenses;
 mod pair;
 mod passes;
 mod piece_end;
 mod reading;
 mod seams;
+mod touch_ends;
 mod trimmed;
 mod turns;
 
@@ -43,6 +46,7 @@ use popkern_core::geometry::Point3;
 use std::cmp::Ordering;
 
 use popkern_core::geometry::curve::CurveEval as _;
+use popkern_core::geometry::curve_account::CurveEnd;
 use popkern_core::geometry::curve_on_surface::CurveOnSurface;
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::mechanism::{Mechanism, enabled};
@@ -51,9 +55,10 @@ use popkern_core::topology::{BRep, EdgeHandle, FaceHandle};
 
 use face_trim::FaceTrim;
 use leeway::Leeway;
-pub(crate) use pair::{PairCutter, cut_to_faces};
+pub(crate) use pair::PairCutter;
 use passes::Run;
 pub(crate) use seams::{Laid, with_seam_crossings};
+use touch_ends::TouchEnd;
 use turns::TurnLines;
 
 /// Rounds of reading a curve that may bring no more cuts than it had before.
@@ -129,6 +134,16 @@ struct Cut {
     t: f64,
     point: Point3,
     kind: CutKind,
+    /// The face whose edge meets the other surface here, by its side.
+    of: Option<usize>,
+}
+
+impl Cut {
+    /// Whether the two are places of edges of different faces. Every pair
+    /// either edge is in has its place, so neither gives way to a third.
+    fn of_two_faces(&self, other: &Self) -> bool {
+        matches!((self.of, other.of), (Some(a), Some(b)) if a != b)
+    }
 }
 
 /// A stretch of the curve from one cut to the next.
@@ -148,6 +163,9 @@ struct Stretch {
 struct Chain {
     cuts: Vec<Cut>,
     stretches: Vec<Stretch>,
+    /// The touches the curve ends at whose place is decided for all of the
+    /// curves that end there.
+    touches: Vec<TouchEnd>,
 }
 
 /// The boundaries of the two faces of a pair, each against the other's
@@ -158,6 +176,8 @@ struct PairTrims {
     size: f64,
     /// Where each face's chart passes from one turn to the next.
     turns: TurnLines,
+    /// The touches two or more curves of the pair end at.
+    touch_ends: Vec<TouchEnd>,
 }
 
 impl PairTrims {
@@ -174,7 +194,39 @@ impl PairTrims {
             trims: [trim(a, b)?, trim(b, a)?],
             size: size(a)?.min(size(b)?),
             turns: TurnLines::of(sides),
+            touch_ends: Vec::new(),
         })
+    }
+
+    /// Puts the places the boundaries touch the other surface at where the
+    /// curves end on a touch of the surfaces, if they are one
+    /// ([`FaceTrim::touch_at`]).
+    fn touch_at_ends(&mut self, curves: &[&CurveOnSurface], sides: [Side<'_>; 2], reach: f64) {
+        let touch = |c: &&CurveOnSurface| {
+            let (t0, t1) = c.curve_3d.parameter_range();
+            let ends = c.account.ends.into_iter().zip([t0, t1]);
+            let on_touch = |(end, _): &(CurveEnd, f64)| match end {
+                CurveEnd::SingularPoint | CurveEnd::TangentPoint => true,
+                CurveEnd::Closed
+                | CurveEnd::SurfaceEdge
+                | CurveEnd::Continued
+                | CurveEnd::Trimmed
+                | CurveEnd::Stopped(_) => false,
+            };
+            let ends: Vec<Point3> = ends
+                .filter(on_touch)
+                .map(|(_, t)| c.curve_3d.point_at(t))
+                .collect();
+            ends
+        };
+        let ends: Vec<Point3> = curves.iter().flat_map(touch).collect();
+        if ends.is_empty() {
+            return;
+        }
+        let [a, b] = sides;
+        for (trim, other) in self.trims.iter_mut().zip([b, a]) {
+            trim.touch_at(&ends, other.surface, reach);
+        }
     }
 }
 
@@ -195,6 +247,7 @@ impl Chain {
         let mut chain = Self {
             cuts: Self::met(curve, &run, &leeway, trims),
             stretches: Vec::new(),
+            touches: Vec::new(),
         };
         chain.settle_ends(curve, &leeway, trims);
         // A round that leaves more cuts than any before it found a crossing;
@@ -224,24 +277,19 @@ impl Chain {
         trims: &PairTrims,
     ) -> Vec<Cut> {
         let mut cuts = Vec::new();
-        for meeting in trims.trims.iter().flat_map(|t| &t.meetings) {
-            let standing = leeway.place(&meeting.point);
+        let sides = trims.trims.iter().enumerate();
+        for (k, meeting) in sides.flat_map(|(k, t)| t.meetings.iter().map(move |m| (k, m))) {
             let kind = match meeting.corner {
                 true => CutKind::Corner,
                 false => CutKind::Edge,
             };
-            let passes = run
-                .passes(&meeting.point, leeway.most(standing))
-                .into_iter();
-            cuts.extend(
-                passes
-                    .filter(|&t| leeway.passes(t, &meeting.point, standing))
-                    .map(|t| Cut {
-                        t,
-                        point: meeting.point,
-                        kind,
-                    }),
-            );
+            let passes = bulge::passes(meeting, (curve, run), leeway);
+            cuts.extend(passes.into_iter().map(|t| Cut {
+                t,
+                point: meeting.point,
+                kind,
+                of: Some(k),
+            }));
         }
         if !curve.is_closed {
             let (t0, t1) = curve.curve_3d.parameter_range();
@@ -249,6 +297,7 @@ impl Chain {
                 t,
                 point: curve.curve_3d.point_at(t),
                 kind: CutKind::End,
+                of: None,
             }));
         }
         cuts
@@ -264,7 +313,9 @@ impl Chain {
         let overlap = enabled(Mechanism::JoinedCutsOverlap);
         let one_place = |a: f64, b: f64| {
             let (p, mid, q) = (c.point_at(a), c.point_at(0.5 * (a + b)), c.point_at(b));
+            let touch = |t: &TouchEnd| [&p, &mid, &q].iter().all(|x| t.holds(x));
             p.distance_to(&q) <= reach && (!overlap || p.distance_to(&mid) <= reach)
+                || self.touches.iter().any(touch)
         };
         self.cuts.sort_by(|a, b| a.t.total_cmp(&b.t));
         let mut kept: Vec<Cut> = Vec::with_capacity(self.cuts.len());
@@ -332,6 +383,7 @@ impl Chain {
             let on = |k: usize| reading::Reader {
                 side: sides[k],
                 trim: &trims.trims[k],
+                touches: &self.touches,
                 on: k,
                 leeway,
             };
@@ -350,10 +402,12 @@ impl Chain {
                     reading::Read::Touch { t, point, edge } => {
                         if let Some([from, to]) = ends
                             && from != to
+                            && !self.cuts[from].of_two_faces(&self.cuts[to])
                         {
                             return Ok(Some(self.one_place([from, to], (t, point), curve)));
                         }
-                        // The whole curve runs beside the edge.
+                        // The whole curve runs beside the edge, or the
+                        // stretch from one face's place to the other's.
                         lying[k] = Lying::Along(edge);
                     }
                     reading::Read::Crosses { t, point } => {
@@ -362,6 +416,7 @@ impl Chain {
                             t: if t >= t1 { t - (t1 - t0) } else { t },
                             point,
                             kind: CutKind::Found,
+                            of: None,
                         };
                         self.cuts.push(cut);
                         return Ok(Some(cut));
@@ -392,6 +447,7 @@ impl Chain {
                 t: if t >= t1 { t - (t1 - t0) } else { t },
                 point,
                 kind: a.kind,
+                of: a.of,
             },
         };
         // Where the reading changed sides is where the curve passes the

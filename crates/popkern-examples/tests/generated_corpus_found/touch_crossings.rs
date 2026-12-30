@@ -51,7 +51,6 @@ fn a_sphere_crossing_a_round_at_its_touch_reads_departures_past_the_zone() {
 /// the seam vertex, inside the touch's tolerance patch
 /// (`judge_contact::on_touch`).
 #[test]
-#[ignore = "known gap: PK-1428 a near-tolerance generated scene at 1 m and the 1e-8 resolution"]
 fn a_domed_block_crossing_a_sphere_at_its_touch_beside_the_seam_closes() {
     passes(
         r#"{"cell":{"a":"S","b":"W","config":"V"},"seed":1,"index":15136,"variant_a":2,"variant_b":0,"b_scale":1.0,"place_b":[[-0.7660180803144425,0.6421403793274221,-0.02953021958284019,-0.00966712174222828],[0.6351580554567615,0.7631609691814385,0.11899403223033014,-0.02399352692643358],[0.09894718399106472,0.07239522329050453,-0.9924557352471477,-0.5402930007236637],[0.0,0.0,0.0,1.0]],"scene":[[0.9707613213571477,0.11433784292783923,0.2110670856186098,-2.622382300761564],[-0.11734490578307201,0.9930897056790087,0.0017348086758825591,0.9263075631544786],[-0.20941019565361843,-0.026451732438324934,0.9774700383169422,1.0767479235418982],[0.0,0.0,0.0,1.0]],"scale":1.0,"offset":0.0,"rung":{"offset":0.0,"scale":1.0,"steer_a":{"Seam":9.999999999999999e-6},"steer_b":"Free"},"aligned":true,"shift":0.0,"contact":[-2.6093009661276017,0.8875172283809569,-0.3226534444052507],"curve":[],"curve_closed":false,"third":null}"#,
@@ -201,5 +200,89 @@ fn a_crossing_beside_a_boxs_edge_is_kept() {
 fn a_rod_crossing_a_ring_beside_its_patches_edge_closes() {
     passes(
         r#"{"cell":{"a":"Y","b":"T","config":"V"},"seed":1,"index":18165,"variant_a":0,"variant_b":0,"b_scale":1.0,"place_b":[[0.871606143966304,0.0029401182370297515,-0.49019800642693667,-1.4459105272337553],[0.41997508714230114,0.511276549589601,0.7498114536465609,-0.5001533415803322],[0.2528312796708653,-0.8594112202807831,0.44439700547538374,-1.2958991061549778],[0.0,0.0,0.0,1.0]],"scene":[[-0.03811588489859023,-0.3815302513761489,-0.923570163335331,0.07839542103376251],[0.25805476006007805,0.8891334560666182,-0.3779542804538222,0.7521569614889234],[0.9653781228765923,-0.2527377387488533,0.0645655890036124,-0.4840617855477758],[0.0,0.0,0.0,1.0]],"scale":1.0,"offset":0.0,"rung":{"offset":0.0,"scale":1.0,"steer_a":"Free","steer_b":{"Seam":0.001}},"aligned":true,"shift":0.0,"contact":[1.0220520955590557,0.9258895721146684,-1.3219099010934903],"curve":[],"curve_closed":false,"third":null}"#,
+    );
+}
+
+/// Declined "1 intersection curve(s) cut only one of the two faces": a cone's
+/// wall touches a dome 2e-6 inside the cone's rim. One of the four arms at the
+/// touch hugs the rim and was cut to end on the rim's place, the other three
+/// on the touch. All four end on the rim's place now.
+#[test]
+fn the_arms_of_a_touch_beside_a_rim_end_on_one_place() {
+    passes(
+        r#"{"cell":{"a":"C","b":"W","config":"V"},"seed":1,"index":7070,"variant_a":1,"variant_b":2,"b_scale":1.0,"place_b":[[-0.7533431151111859,0.02793790080089298,0.6570339600153207,0.9017897319333574],[-0.4081916513918538,-0.8032028098946857,-0.4338718957379849,0.8671039128453587],[0.5156100528971149,-0.5950501826536319,0.6164913247364587,-1.364846154988734],[0.0,0.0,0.0,1.0]],"scene":[[-0.0009249745080784755,0.00034459063603009435,-0.00016024809816455663,-0.0019426728356592524],[0.00037116358375631123,0.0007286025676688289,-0.0005756525796689888,0.0002300797616145145],[-0.00008160731277375891,-0.0005919422201083183,-0.0008018382970119857,-0.00027677576710854535],[0.0,0.0,0.0,1.0]],"scale":0.001,"offset":0.0,"rung":{"offset":0.0,"scale":0.001,"steer_a":"Free","steer_b":"Free"},"aligned":true,"shift":0.0,"contact":[-0.002601833517123919,0.00037153709640019947,0.0011240927087731779],"curve":[],"curve_closed":false,"third":null}"#,
+    );
+}
+
+/// Declined the same way: where two cones touch, each one's rim meets the
+/// other cone, 3.7e-6 apart. The base's curve between the two places runs
+/// along the rim, and the two were made one in the middle of it, a place no
+/// other pair of faces had.
+#[test]
+fn the_places_of_two_rims_beside_a_touch_stay_apart() {
+    passes(
+        r#"{"cell":{"a":"C","b":"C","config":"V"},"seed":1,"index":10100091,"variant_a":2,"variant_b":1,"b_scale":1.0,"place_b":[[0.07127751011396674,-0.0119853897554279,-0.9973845131063367,-1.7555775116766275],[0.7716769024439424,-0.6329113806623357,0.06275302751755624,-0.061184297454595304],[-0.632008128734494,-0.7741314711730217,-0.035863498895352064,-1.9051381121806579],[0.0,0.0,0.0,1.0]],"scene":[[0.0009612291691160831,-0.0002588601439447725,0.00009502584026093285,0.002703341507830416],[0.00024810687639230736,0.0009622789826557161,0.00011163394387878807,-0.002044730508290137],[-0.0001203389476738808,-0.00008372923871606449,0.0009891956086926243,-0.001460002013678563],[0.0,0.0,0.0,1.0]],"scale":0.001,"offset":0.0,"rung":{"offset":0.0,"scale":0.001,"steer_a":"Free","steer_b":"Free"},"aligned":true,"shift":0.0,"contact":[0.002143418613346156,-0.0033993117397276558,-0.002564531397918333],"curve":[],"curve_closed":false,"third":null}"#,
+    );
+}
+
+/// Two cones two resolutions past touching: their curve bends hard beside the
+/// place, and its outline on a face was drawn 3 mm off it, sampled too evenly
+/// to see the bend. The common declined, and the other operations served the
+/// edge with a tolerance of millimetres.
+#[test]
+fn a_cone_curve_bending_beside_a_near_touch_keeps_its_outline() {
+    passes(
+        r#"{"cell":{"a":"C","b":"F","config":"V"},"seed":1,"index":10090003,"variant_a":2,"variant_b":0,"b_scale":1.0,"place_b":[[-0.5343272591188564,0.2257580281369196,-0.8145720918950391,0.09954203067100577],[-0.42291098443603914,-0.9057873225079761,0.026374715679448824,-0.7130980367471387],[-0.7318747703028642,0.3585842148164938,0.5794624073040183,-1.7045127978731376],[0.0,0.0,0.0,1.0]],"scene":[[-0.44380617395213917,0.11012099749869192,-0.8893308978506576,-0.731354316657661],[0.8667583791372868,0.304721506128946,-0.39480972112881146,1.704457692940224],[0.22752141032717504,-0.9460539993110328,-0.23068558305696824,2.0638095077122625],[0.0,0.0,0.0,1.0]],"scale":1.0,"offset":2.0,"rung":{"offset":2.0,"scale":1.0,"steer_a":"Free","steer_b":"Free"},"aligned":true,"shift":0.0,"contact":[0.3286838052306926,1.7254323503092377,3.5611055225300916],"curve":[],"curve_closed":false,"third":null}"#,
+    );
+}
+
+/// The same two resolutions short of touching.
+#[test]
+fn a_cone_curve_bending_beside_a_near_miss_keeps_its_outline() {
+    passes(
+        r#"{"cell":{"a":"C","b":"C","config":"V"},"seed":1,"index":4041,"variant_a":2,"variant_b":0,"b_scale":1.0,"place_b":[[0.7127977416466984,0.5599256927825924,-0.42237731717659804,-0.7955107997625788],[-0.6801540362883765,0.6988347647629565,-0.2214056423836872,0.03321427555568923],[0.17120124539265547,0.44509907899324785,0.8789635620748828,-0.5659639299952962],[0.0,0.0,0.0,1.0]],"scene":[[0.32767417029588314,-0.8085048685986487,0.48882462660261555,-0.2318019622106018],[-0.01774044808768871,0.5120328215199743,0.8587826652814682,-0.20321264226428948],[-0.9446242187359759,-0.2900728652228196,0.1534366913057997,-1.0609728352110368],[0.0,0.0,0.0,1.0]],"scale":1.0,"offset":-2.0,"rung":{"offset":-2.0,"scale":1.0,"steer_a":"Free","steer_b":"Free"},"aligned":true,"shift":0.0,"contact":[-1.9677671201186837,-0.7573120344591325,-0.8659592446400172],"curve":[],"curve_closed":false,"third":null}"#,
+    );
+}
+
+/// A plane touches a dome 6e-6 from its rim, which dips under the plane by a
+/// fifth of the resolution. Two of the four arms of the touch run out over the
+/// rim. One was never followed: its start, found from the rim, slid onto the
+/// other. Both end at the one place the rim meets the plane, with nothing
+/// deeper than the resolution between them, and part nothing.
+#[test]
+fn arms_out_over_a_rim_that_rests_on_the_plane_part_nothing() {
+    passes(
+        r#"{"cell":{"a":"P","b":"W","config":"V"},"seed":1,"index":7064,"variant_a":2,"variant_b":0,"b_scale":1.0,"place_b":[[-0.2968227808850086,0.35876620661736824,0.8849762967091684,-2.4225560705179863],[0.883530985526079,0.4547927690477567,0.11196666842051473,0.1228181617179942],[-0.36231096362517906,0.8151382374856779,-0.45197391454124475,-0.23519611965784937],[0.0,0.0,0.0,1.0]],"scene":[[-0.000568689225428569,0.0004895884652276324,-0.0006609808617482853,0.0005071209344802359],[0.0007928549323515153,0.0005402415941793496,-0.00028199304275891205,0.0006604292720168958],[0.00021902881346372785,-0.0006844283414898939,-0.000695402203216286,0.0010399860486145344],[0.0,0.0,0.0,1.0]],"scale":0.001,"offset":0.0,"rung":{"offset":0.0,"scale":0.001,"steer_a":"Free","steer_b":"Free"},"aligned":false,"shift":0.0,"contact":[0.0007341258304739719,-0.0008953647033002791,0.00041273599733948727],"curve":[],"curve_closed":false,"third":null}"#,
+    );
+}
+
+/// A plane touches a dome 1e-5 from its rim. Two arms of the touch reach the
+/// rim before they leave its zone, with an overlap 3e-8 deep between them. The
+/// faces about each arm leave it 1.6e-3 apart and bend the other way: read past
+/// the lens, or by their bend alone, both sides of the dome came out above the
+/// plane, and no region could be told from another.
+#[test]
+fn faces_that_end_within_a_thin_lens_are_ordered_inside_it() {
+    passes(
+        r#"{"cell":{"a":"P","b":"W","config":"V"},"seed":1,"index":10111194,"variant_a":1,"variant_b":1,"b_scale":1.0,"place_b":[[0.8967061196047063,0.2280061598234169,0.37938282268185036,-0.0843146455421997],[-0.4218798923343242,0.18092757165143447,0.8884157643019928,-2.0726457523000628],[0.1339234539109893,-0.9567018369894005,0.25843007486292613,0.7807399269253815],[0.0,0.0,0.0,1.0]],"scene":[[0.00010095775775865495,0.00008725062611181389,-0.0009910574450512147,0.00019608217966253472],[-0.000464205892014167,0.0008851971001673888,0.000030642840510915813,-0.0025301075389170704],[0.0008799547834790584,0.0004569610728479422,0.00012986976913039217,-0.0012438704706720213],[0.0,0.0,0.0,1.0]],"scale":0.001,"offset":-0.5,"rung":{"offset":-0.5,"scale":0.001,"steer_a":"Free","steer_b":"Free"},"aligned":false,"shift":0.0,"contact":[-0.00010584679544815015,-0.0030264251012663253,-0.00230373676936602],"curve":[],"curve_closed":false,"third":null}"#,
+    );
+}
+
+/// A pipe and a ball cross where they touch, at the ball's pole: the loop
+/// beyond the pole came back twice from marching, both copies were taken as
+/// an empty lens, and nothing parted the faces.
+#[test]
+fn a_figure_of_eight_through_a_pole_has_each_loop_once() {
+    passes(
+        r#"{"cell":{"a":"Y","b":"S","config":"V"},"seed":1,"index":14130,"variant_a":2,"variant_b":2,"b_scale":1.0,"place_b":[[0.053842736054781494,-0.051526314299068544,-0.9972191327430941,-0.1994438265741778],[-0.7204680352101587,0.6894721234026092,-0.07452517219779674,-0.014905034097554976],[0.6913948003959453,0.7224771484174786,3.132825383310984e-9,1.0610613869604992],[0.0,0.0,0.0,1.0]],"scene":[[0.12183388686199118,-0.7783821374611885,-0.615855301262765,-2.852096620436725],[0.9873555194918061,0.031645202464776805,0.15533080599169297,-2.240784648517238],[-0.10141785908391687,-0.6269926867534539,0.7723953577129526,2.6388797681441023],[0.0,0.0,0.0,1.0]],"scale":1.0,"offset":0.0,"rung":{"offset":0.0,"scale":1.0,"steer_a":"Free","steer_b":{"Pole":5e-9}},"aligned":true,"shift":0.0,"contact":[-3.4293736747473247,-0.8916073131639444,3.2810035780390496],"curve":[],"curve_closed":false,"third":null}"#,
+    );
+}
+
+/// A frustum through a ring's side: one of its two loops was given twice and
+/// the other run round three times in one curve.
+#[test]
+fn a_frustum_through_a_ring_meets_it_in_two_loops() {
+    passes(
+        r#"{"cell":{"a":"F","b":"T","config":"X"},"seed":1,"index":10116234,"variant_a":1,"variant_b":2,"b_scale":1.0,"place_b":[[0.8915563248112084,-0.3361627852975177,0.30351589986382316,0.0010094762384627032],[0.2955123192823807,0.9396119015213794,0.17263239461852453,-0.00018878140746653171],[-0.3432197384205628,-0.06421881578161281,0.9370571780089665,-0.8816070901593971],[0.0,0.0,0.0,1.0]],"scene":[[0.4064630034869994,-0.15577555632308532,-0.9002898437995182,-0.5302185151336984],[-0.6067509097380848,-0.7827328887027374,-0.1385011136239515,-2.0460920849863453],[-0.683111382080795,0.6025472603832014,-0.41266892138415817,1.4082880448758797],[0.0,0.0,0.0,1.0]],"scale":1.0,"offset":0.0,"rung":{"offset":0.0,"scale":1.0,"steer_a":"Free","steer_b":"Free"},"aligned":false,"shift":0.0,"contact":null,"curve":[],"curve_closed":false,"third":null}"#,
     );
 }

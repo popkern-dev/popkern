@@ -97,13 +97,13 @@ pub(crate) fn closed_slot_in(
             // the slot does: into `a`'s material on this side of it.
             let opposite = facing.and_then(Answer::known).map_or_else(
                 || {
-                    crate::classify::point_in_solid_final(&into_a, a, boxes_a)
+                    crate::classify::point_in_solid(&into_a, a, boxes_a)
                         == Answer::Known(crate::error::PointClassification::Inside)
                 },
                 |o| o == CoincidenceOrientation::Opposite,
             );
             if opposite
-                && crate::classify::point_in_solid_final(&past, b, boxes_b)
+                && crate::classify::point_in_solid(&past, b, boxes_b)
                     == Answer::Known(crate::error::PointClassification::Inside)
             {
                 return Some(Slot {
@@ -143,7 +143,7 @@ pub(crate) fn closed_slots_among(
     let kept = |p: &Point3| -> Answer<bool> {
         let mut members = Vec::new();
         for &k in &solids {
-            match crate::classify::point_in_solid_final(p, bodies[k], &boxes[k]) {
+            match crate::classify::point_in_solid(p, bodies[k], &boxes[k]) {
                 Answer::Known(crate::error::PointClassification::Inside) => members.push(k),
                 Answer::Known(_) => {}
                 Answer::Undecided(reason) => return Answer::Undecided(reason),

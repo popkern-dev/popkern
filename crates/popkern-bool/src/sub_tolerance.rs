@@ -18,7 +18,6 @@
 //! than the tolerance from every other face gives the solid an inside.
 
 use popkern_core::geometry::Point3;
-use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 use popkern_core::validation::FaceUvContainment;
@@ -310,7 +309,7 @@ pub(crate) fn thin_faces_in(
             .faces
             .get(f)
             .and_then(|face| face.surface.as_ref())
-            .is_some_and(|s| matches!(s.geometry, SurfaceGeometry::Plane { .. }))
+            .is_some_and(|s| s.geometry.is_plane())
     };
     faces.sort_by_key(|&f| (curved(f), sides.get(f).copied().unwrap_or(0)));
     let near_faces = near::NearFaces::new(brep, face_boxes);
@@ -398,7 +397,7 @@ pub(crate) fn resolve(op: BoolOperation, a: &BRep, b: &BRep, thin: usize) -> BRe
     match (op, thin) {
         (BoolOperation::Union, 0) => b.clone().as_result(),
         (BoolOperation::Union, _) | (BoolOperation::Subtraction, 1) => a.clone().as_result(),
-        _ => empty(),
+        (BoolOperation::Subtraction, _) | (BoolOperation::Intersection, _) => empty(),
     }
 }
 

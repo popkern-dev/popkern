@@ -299,6 +299,18 @@ impl CurveEval for CurveGeometry {
         }
     }
 
+    fn closest_point_between(&self, point: &Point3, window: (f64, f64)) -> Option<f64> {
+        match self {
+            CurveGeometry::Nurbs(nurbs) => nurbs.closest_point_between(point, window),
+            CurveGeometry::Line { .. }
+            | CurveGeometry::Circle { .. }
+            | CurveGeometry::Arc { .. }
+            | CurveGeometry::Ellipse { .. }
+            | CurveGeometry::Parabola { .. }
+            | CurveGeometry::Hyperbola { .. } => None,
+        }
+    }
+
     fn curve_bounding_box(&self, t_range: (f64, f64)) -> Aabb {
         match self {
             CurveGeometry::Line { origin, direction } => Line {

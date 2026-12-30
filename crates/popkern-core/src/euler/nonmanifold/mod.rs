@@ -40,6 +40,7 @@ mod shells;
 mod touch;
 mod touch_detect;
 mod touch_given;
+mod touch_neighbours;
 mod vertex_loop;
 mod wire_edge;
 mod wire_face;

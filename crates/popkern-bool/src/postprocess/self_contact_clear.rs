@@ -17,7 +17,11 @@ pub(super) fn straight(c: &CurveOnEdge) -> bool {
     match &c.geometry {
         CurveGeometry::Line { .. } => true,
         CurveGeometry::Nurbs(n) => n.degree == 1 && n.control_points.len() == 2,
-        _ => false,
+        CurveGeometry::Circle { .. }
+        | CurveGeometry::Arc { .. }
+        | CurveGeometry::Ellipse { .. }
+        | CurveGeometry::Parabola { .. }
+        | CurveGeometry::Hyperbola { .. } => false,
     }
 }
 
@@ -29,7 +33,13 @@ pub(super) type Side<'a> = (FaceHandle, &'a SurfaceGeometry, &'a Aabb, &'a [Edge
 pub(super) fn plane_of(s: &SurfaceGeometry) -> Option<(Point3, Vec3)> {
     match s {
         SurfaceGeometry::Plane { origin, normal, .. } => Some((*origin, normal.normalized()?)),
-        _ => None,
+        SurfaceGeometry::Cylinder { .. }
+        | SurfaceGeometry::Cone { .. }
+        | SurfaceGeometry::Sphere { .. }
+        | SurfaceGeometry::Torus { .. }
+        | SurfaceGeometry::Nurbs(_)
+        | SurfaceGeometry::Gregory(_)
+        | SurfaceGeometry::PolyhedralSpline(_) => None,
     }
 }
 
@@ -376,7 +386,9 @@ pub(super) fn curve_clear_of_plane(
                 let h = side(center);
                 Some((h - amp, h + amp))
             }
-            _ => None,
+            CurveGeometry::Line { .. }
+            | CurveGeometry::Parabola { .. }
+            | CurveGeometry::Hyperbola { .. } => None,
         };
         if let Some((lo, hi)) = heights
             && (lo > tol || hi < -tol)

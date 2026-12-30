@@ -110,7 +110,6 @@ pub(super) fn peel_far_holes(
     opposite_box: Option<Aabb>,
     tolerance: &popkern_core::tolerance::Tolerance,
 ) -> Option<PeeledHoles> {
-    use popkern_core::geometry::surface::SurfaceGeometry;
     let opposite_box = opposite_box?;
     let (brep, map) = match face_ref.operand {
         Operand::A => (operands[0], maps.a),
@@ -118,10 +117,11 @@ pub(super) fn peel_far_holes(
     };
     let face = brep.faces.get(face_ref.face)?;
     if face.inner_loops.is_empty()
-        || !matches!(
-            face.surface.as_ref().map(|s| &s.geometry),
-            Some(SurfaceGeometry::Plane { .. })
-        )
+        || !face
+            .surface
+            .as_ref()
+            .map(|s| &s.geometry)
+            .is_some_and(|s| s.is_plane())
         || overlap_pairs
             .iter()
             .any(|&(fa, fb)| fa == *face_ref || fb == *face_ref)

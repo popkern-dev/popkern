@@ -94,7 +94,7 @@ fn a_point_of_an_imprecise_edge_has_the_edges_tolerance_as_its_zone() {
         }],
         key: (SourceKind::RecordEndpoint, 0, 0, 0, 0),
     };
-    let mut precise = [cand()];
+    let mut precise = vec![cand()];
     add_crossing_zones(
         &mut precise,
         super::operands::Operands::two([&body, &body]),
@@ -102,7 +102,7 @@ fn a_point_of_an_imprecise_edge_has_the_edges_tolerance_as_its_zone() {
     );
     assert_eq!(precise[0].zone, TOL);
     body.edges[edge].tolerance = Some(9.1e-4);
-    let mut imprecise = [cand()];
+    let mut imprecise = vec![cand()];
     add_crossing_zones(
         &mut imprecise,
         super::operands::Operands::two([&body, &body]),

@@ -58,6 +58,22 @@ type Solve = fn(
     &Tolerance,
 ) -> Result<Vec<SurfaceSurfaceIntersection>, SweepDeclined>;
 
+/// How many of the curves lie along one before them.
+pub(super) fn given_twice(found: &[SurfaceSurfaceIntersection]) -> usize {
+    let along = |k: usize| {
+        let SurfaceSurfaceIntersection::Curve(c) = &found[k] else {
+            return false;
+        };
+        let (t0, t1) = c.curve_3d.parameter_range();
+        let points: Vec<Point3> = [0.21, 0.52, 0.83]
+            .iter()
+            .map(|x| c.curve_3d.point_at(t0 + (t1 - t0) * x))
+            .collect();
+        (0..k).any(|j| furthest_from_curves(&points, &found[j..=j]) < 1e-7)
+    };
+    (0..found.len()).filter(|&k| along(k)).count()
+}
+
 pub(super) fn agrees_everywhere_by(
     solve: Solve,
     first: Make,
@@ -79,6 +95,7 @@ pub(super) fn agrees_everywhere_by(
         met += usize::from(!points.is_empty());
         let off = furthest_from_curves(&points, &found);
         assert!(off < 2e-8, "pair {i}: {off:e} off\n{:?}\n{:?}", a.0, b.0);
+        assert_eq!(given_twice(&found), 0, "pair {i}\n{:?}\n{:?}", a.0, b.0);
     }
     assert!(met * 3 > pairs, "{met} of {pairs} meet");
 }
@@ -164,5 +181,46 @@ fn a_ring_past_a_tip_is_not_on_the_half_asked_for() {
             sweep_lines(a, b, &tolerance).expect("swept").len()
         };
         assert_eq!((found(0.0), found(-1.0)), (0, 1), "the cone first: {first}");
+    }
+}
+
+/// A pipe inside a ball touches it at the ball's pole, all but 5e-9 of it, and
+/// crosses there: a figure of eight, both loops of it through the pole. Held
+/// to a share of the resolution beside the pole no curve was near enough, and
+/// the pair was left to marching, which gave one loop twice (corpus YS-V 381).
+#[test]
+fn a_crossing_within_the_resolution_of_a_pole_goes_through_it() {
+    let pipe = SurfaceGeometry::Cylinder {
+        origin: Point3::new(-5.0, 0.0, 0.2),
+        axis: Vec3::new(1.0, 0.0, 0.0),
+        radius: 1.2,
+    };
+    let tolerance = Tolerance::default();
+    for (x, y) in [
+        (5.0e-9, 0.0),
+        (0.0, 5.0e-9),
+        (3.0e-9, 4.0e-9),
+        (-8.0e-9, 2.0e-9),
+    ] {
+        let ball = SurfaceGeometry::Sphere {
+            center: Point3::new(0.0, 0.0, 0.0),
+            axis: Vec3::new(x / 1.4, y / 1.4, 1.0),
+            radius: 1.4,
+        };
+        let windows = ((ALL_ROUND, (0.0, 10.0)), (ALL_ROUND, (0.0, PI)));
+        let found = sweep_lines((&pipe, windows.0), (&ball, windows.1), &tolerance);
+        let found = found.unwrap_or_else(|e| panic!("{x:e} {y:e}: {e}"));
+        assert_eq!((found.len(), given_twice(&found)), (2, 0), "{x:e} {y:e}");
+        for i in &found {
+            let SurfaceSurfaceIntersection::Curve(c) = i else {
+                panic!("a curve");
+            };
+            let (t0, t1) = c.curve_3d.parameter_range();
+            for k in 0..=2000 {
+                let p = c.curve_3d.point_at(t0 + (t1 - t0) * f64::from(k) / 2000.0);
+                let apart = gap(&pipe, p).max(gap(&ball, p));
+                assert!(apart <= tolerance.linear_reach(), "{x:e} {y:e}: {apart:e}");
+            }
+        }
     }
 }

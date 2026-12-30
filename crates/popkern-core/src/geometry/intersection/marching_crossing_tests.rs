@@ -1,5 +1,8 @@
+use super::Crossing;
 use crate::attempt::with_forced_decline;
 use crate::geometry::curve::CurveEval;
+use crate::geometry::intersection::marching::marching_rules::Holds;
+use crate::geometry::intersection::marching::{MarchEnd, MarchSample, seed_on_curve};
 use crate::geometry::intersection::surface_surface::{
     SurfaceSurfaceIntersection, intersect_surfaces,
 };
@@ -134,7 +137,7 @@ fn assert_arms_meet(a: (&SurfaceGeometry, Window), b: (&SurfaceGeometry, Window)
 #[test]
 fn a_march_reaching_a_crossing_on_a_pole_ends_at_it() {
     use crate::geometry::intersection::degeneracy::RobustDegeneracyHandler;
-    use crate::geometry::intersection::marching::{MarchEnd, MarchSample, march_one_direction};
+    use crate::geometry::intersection::marching::march_one_direction;
     use crate::geometry::surface::SurfaceEval;
     let tol = Tolerance::default();
     let (tau, pi) = (std::f64::consts::TAU, std::f64::consts::PI);
@@ -237,6 +240,47 @@ fn resting(depth: f64, axis: Vec3) -> (SurfaceGeometry, SurfaceGeometry) {
     (ball, wall)
 }
 
+/// Everywhere in the zone of a touch the surfaces cross too gently to rule it
+/// out, on its pole's side and off it, and on a curve that is no touch they
+/// don't.
+#[test]
+fn a_touch_is_ruled_out_only_where_the_surfaces_cross_too_steeply() {
+    use super::super::marching_crossing_contact::clear_of_touches;
+    use super::MarchSample;
+    use crate::geometry::surface::SurfaceEval;
+    use crate::geometry::uv_projection::project_point_to_uv;
+    let clear = |depth: f64, axis: Vec3, (out, turn): (f64, f64)| {
+        let (ball, wall) = resting(depth, axis);
+        let beside = Point3::new(1.5, out * turn.cos(), out * turn.sin());
+        let (u2, v2) = project_point_to_uv(&wall, &beside).unwrap();
+        let (u1, v1) = project_point_to_uv(&ball, &wall.point_at(u2, v2)).unwrap();
+        let sample = MarchSample {
+            u1,
+            v1,
+            u2,
+            v2,
+            point: ball.point_at(u1, v1),
+        };
+        clear_of_touches((&ball, &wall), &sample, 1.0, &Tolerance::default())
+    };
+    let axes = [Vec3::new(0.0, 0.0, 1.0), Vec3::new(1.0, 0.0, 0.0)];
+    for turn in (0..12).map(|k| f64::from(k) * 0.55) {
+        for axis in axes {
+            // The gap is a third of the square of the way out across the
+            // wall's axis, and half of it along it.
+            for out in [1e-7, 1e-6, 1e-5, 1e-4, 1.7e-4] {
+                for depth in [0.0, 5e-9, 9e-9] {
+                    assert!(!clear(depth, axis, (out, turn)), "{out:e} out, {turn}");
+                }
+            }
+            // The loop of a ball a thousandth deep, near enough.
+            let (c, s) = (turn.cos(), turn.sin());
+            let loop_at = (2e-3 / (c * c / 3.0 + s * s)).sqrt();
+            assert!(clear(1e-3, axis, (loop_at, turn)), "{loop_at} at {turn}");
+        }
+    }
+}
+
 /// How many samples a march beside the touch of `resting` takes,
 /// from `off` out along the wall.
 fn traced(depth: f64, off: f64, axis: Vec3) -> usize {
@@ -305,4 +349,149 @@ fn a_loop_round_a_pole_is_traced_from_beside_it() {
             assert!(samples > 12, "{depth:e} deep, {part} out: {samples}");
         }
     }
+}
+
+/// A ball, and a cone a fiftieth narrower touching it from within at the
+/// origin: they cross there at a shallow angle, and their four arms bend.
+pub(in crate::geometry::intersection::marching) fn ball_and_cone()
+-> (SurfaceGeometry, SurfaceGeometry) {
+    let ball = SurfaceGeometry::Sphere {
+        center: Point3::new(0.0, 0.0, -1.0),
+        axis: Vec3::new(1.0, 0.0, 0.0),
+        radius: 1.0,
+    };
+    let lean = 0.5_f64;
+    let cone = SurfaceGeometry::Cone {
+        apex: Point3::new(0.0, -0.98 / lean.tan(), 0.0),
+        axis: Vec3::new(0.0, lean.cos(), -lean.sin()),
+        half_angle: lean,
+    };
+    (ball, cone)
+}
+
+/// The sample of both at `p`, near them.
+pub(in crate::geometry::intersection::marching) fn sample_of(
+    ball: &SurfaceGeometry,
+    cone: &SurfaceGeometry,
+    p: Point3,
+) -> MarchSample {
+    use crate::geometry::uv_projection::project_point_to_uv;
+    let (u1, v1) = project_point_to_uv(ball, &p).expect("a foot");
+    let (u2, v2) = project_point_to_uv(cone, &p).expect("a foot");
+    MarchSample {
+        u1,
+        v1,
+        u2,
+        v2,
+        point: p,
+    }
+}
+
+/// The sample on an arm of theirs near `(x, y)`.
+pub(in crate::geometry::intersection::marching) fn on_arm(
+    ball: &SurfaceGeometry,
+    cone: &SurfaceGeometry,
+    (x, y): (f64, f64),
+) -> MarchSample {
+    let near = sample_of(ball, cone, Point3::new(x, y, -0.5 * (x * x + y * y)));
+    seed_on_curve((ball, cone), &near, Holds::Crossing, &Tolerance::default()).expect("on the arm")
+}
+
+/// An arm brought to the crossing from thirty zones out stands on the curve
+/// all the way. Recorded failing state: the chord there lies within the
+/// tolerance of both and its points were taken as they were, up to 1e-4 beside
+/// the arm (corpus SW-V 6477).
+#[test]
+fn an_arm_is_brought_to_its_crossing_along_its_own_bend() {
+    let tol = Tolerance::default();
+    let (ball, cone) = ball_and_cone();
+    let at = sample_of(&ball, &cone, Point3::new(0.0, 0.0, 0.0));
+    let zone = (2.0 * tol.linear() / 0.0204_f64).sqrt();
+    let mut samples = vec![on_arm(&ball, &cone, (0.02, 0.0028))];
+    let windows = windows_of(&ball, &cone);
+    Crossing::new(windows.0, windows.1, &tol).approach(&mut samples, &at, zone, 0.004);
+    assert!(samples.len() >= 4, "{} samples", samples.len());
+    for s in &samples[1..] {
+        let there = seed_on_curve((&ball, &cone), s, Holds::Crossing, &tol).expect("on the arm");
+        let off = there.point.distance_to(&s.point);
+        assert!(off < 1e-9, "{off:e} beside the arm at {:?}", s.point);
+    }
+}
+
+/// Where the surfaces stand half a resolution apart at the crossing their
+/// branches pass it by, and an arm leaves its branch to come in: straight,
+/// within the resolution of both, never stepping aside. Recorded failing
+/// state: followed to the zone and set on an older chord there, it turned by
+/// 0.22 between two steps (corpus BG-V 17776: 14e-6 aside, twice over a seam).
+#[test]
+fn an_arm_comes_straight_in_where_its_branch_passes_the_crossing_by() {
+    use crate::geometry::surface::SurfaceEval;
+    let tol = Tolerance::default();
+    let (_, cone) = ball_and_cone();
+    let mut widest = 0.0_f64;
+    for gap in [-5e-9, 5e-9] {
+        let ball = SurfaceGeometry::Sphere {
+            center: Point3::new(0.0, 0.0, gap - 1.0),
+            axis: Vec3::new(1.0, 0.0, 0.0),
+            radius: 1.0,
+        };
+        let at = sample_of(&ball, &cone, Point3::new(0.0, 0.0, 0.0));
+        let zone = (2.0 * tol.linear() / 0.0204_f64).sqrt();
+        let mut samples = vec![on_arm(&ball, &cone, (0.02, 0.0028))];
+        let windows = windows_of(&ball, &cone);
+        Crossing::new(windows.0, windows.1, &tol).approach(&mut samples, &at, zone, 2e-4);
+        samples.push(at);
+        assert!(samples.len() > 50, "{} samples", samples.len());
+        for s in &samples {
+            let off = ball.point_at(s.u1, s.v1).distance_to(&s.point);
+            let other = cone.point_at(s.u2, s.v2).distance_to(&s.point);
+            assert!(off.max(other) <= tol.linear_reach(), "{off:e} {other:e}");
+        }
+        let ways: Vec<Vec3> = samples
+            .windows(2)
+            .filter_map(|w| (w[1].point - w[0].point).normalized())
+            .collect();
+        let turns = ways.windows(2).map(|w| w[0].cross(&w[1]).length());
+        widest = widest.max(turns.fold(0.0, f64::max));
+    }
+    assert!(widest < 0.05, "it turns by {widest}");
+}
+
+/// A step from one arm over the crossing onto the arm across ends the trace
+/// at the crossing, however much longer than the way there; one that stays on
+/// its arm does not. Recorded failing state: past it the angle grew again,
+/// nothing lay ahead, and the trace went on (corpus SR-V 14331).
+#[test]
+fn a_step_over_a_crossing_ends_at_it() {
+    let tol = Tolerance::default();
+    let (ball, cone) = ball_and_cone();
+    let windows = windows_of(&ball, &cone);
+    let origin = Point3::new(0.0, 0.0, 0.0);
+    let from = on_arm(&ball, &cone, (0.004, 0.00056));
+    for (to, over) in [(-0.0125, true), (-0.02, true), (0.02, false)] {
+        let reached = on_arm(&ball, &cone, (to, 0.14 * to));
+        let way = (reached.point - from.point).normalized().expect("a way");
+        let step = 0.25 * reached.point.distance_to(&from.point);
+        let mut samples = vec![from.clone()];
+        let end = Crossing::new(windows.0, windows.1, &tol).push(&mut samples, reached, way, step);
+        assert_eq!(end == Some(MarchEnd::Node), over, "to {to}: {end:?}");
+        if over {
+            let last = samples.last().expect("a sample");
+            assert!(last.point.distance_to(&origin) < 1e-8, "{:?}", last.point);
+            assert!(samples.iter().all(|s| s.point.x >= -1e-8), "past it");
+        }
+    }
+}
+
+type Windowed<'a> = (&'a SurfaceGeometry, Window);
+
+pub(in crate::geometry::intersection::marching) fn windows_of<'a>(
+    ball: &'a SurfaceGeometry,
+    cone: &'a SurfaceGeometry,
+) -> (Windowed<'a>, Windowed<'a>) {
+    let turn = std::f64::consts::TAU;
+    (
+        (ball, ((0.0, turn), (0.0, turn / 2.0))),
+        (cone, ((0.0, turn), (0.0, 4.0))),
+    )
 }

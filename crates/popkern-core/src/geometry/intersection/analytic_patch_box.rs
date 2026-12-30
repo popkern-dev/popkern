@@ -40,7 +40,11 @@ pub(crate) fn analytic_patch_box(
             latitude_box(surface, u, v.1),
         ])),
         SurfaceGeometry::Sphere { center, .. } => Some(sphere_patch_box(surface, *center, u, v)),
-        _ => None,
+        SurfaceGeometry::Plane { .. }
+        | SurfaceGeometry::Torus { .. }
+        | SurfaceGeometry::Nurbs(_)
+        | SurfaceGeometry::Gregory(_)
+        | SurfaceGeometry::PolyhedralSpline(_) => None,
     }
 }
 
@@ -85,7 +89,7 @@ fn sphere_patch_box(
                 let mut d = [0.0; 3];
                 d[k] = sign * r;
                 let e = Vec3::new(d[0], d[1], d[2]);
-                let colatitude = (e.dot(&axis_tip) / (r * r)).clamp(-1.0, 1.0).pacos();
+                let colatitude = e.angle_to(&axis_tip);
                 let longitude = e.dot(&e2).patan2(e.dot(&e1));
                 if sphere_point_in_window(colatitude, longitude, (u_lo, u_hi), (v_lo, v_hi)) {
                     let q = center + e;

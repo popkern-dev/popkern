@@ -109,3 +109,32 @@ fn seeds_past_a_seam_all_name_the_one_curve() {
     .unwrap();
     assert_eq!(curves.len(), 1);
 }
+
+/// A loop the windows cut is an arc, its ends on their edges; whole, it is
+/// closed (corpus WG-E 12706: an arc called closed was bent shut).
+#[test]
+fn a_loop_cut_by_the_windows_is_no_loop() {
+    let at = |k: usize| {
+        let a = std::f64::consts::TAU * (k % 40) as f64 / 40.0;
+        MarchSample {
+            u1: a.cos(),
+            v1: a.sin(),
+            u2: a.cos(),
+            v2: a.sin(),
+            point: crate::geometry::Point3::new(a.cos(), a.sin(), 0.0),
+        }
+    };
+    let whole: Vec<MarchSample> = (0..=40).map(at).collect();
+    let closed = [MarchEnd::Closed; 2];
+    let tolerance = Tolerance::default();
+    let cut = followed_ends(&whole, &whole[5..30], closed, &tolerance);
+    assert!(!cut.is_closed);
+    assert_eq!(cut.ends, [CurveEnd::SurfaceEdge; 2]);
+    // Cut on one side only, the other end is the loop's own start.
+    let cut = followed_ends(&whole, &whole[..30], closed, &tolerance);
+    assert!(!cut.is_closed);
+    assert_eq!(cut.ends, [CurveEnd::SurfaceEdge; 2]);
+    let kept = followed_ends(&whole, &whole, closed, &tolerance);
+    assert!(kept.is_closed);
+    assert_eq!(kept.ends, [CurveEnd::Closed; 2]);
+}

@@ -69,7 +69,12 @@ pub(crate) fn self_contacts(brep: &BRep, tolerance: &Tolerance) -> Vec<NonManifo
             let held = match &brep.faces.get(f)?.surface.as_ref()?.geometry {
                 SurfaceGeometry::Nurbs(n) => patches::face_patches(brep, f, n),
                 SurfaceGeometry::Gregory(g) => patches::gregory_face_patches(brep, f, g),
-                _ => None,
+                SurfaceGeometry::Plane { .. }
+                | SurfaceGeometry::Cylinder { .. }
+                | SurfaceGeometry::Cone { .. }
+                | SurfaceGeometry::Sphere { .. }
+                | SurfaceGeometry::Torus { .. }
+                | SurfaceGeometry::PolyhedralSpline(_) => None,
             };
             let b = match held.as_deref().and_then(patches::hull) {
                 Some(b) => b,
@@ -243,7 +248,13 @@ pub(crate) fn self_contacts(brep: &BRep, tolerance: &Tolerance) -> Vec<NonManifo
                     SurfaceGeometry::Nurbs(n) => {
                         patches::face_piece(brep, h, n).map(SurfaceGeometry::Nurbs)
                     }
-                    _ => None,
+                    SurfaceGeometry::Plane { .. }
+                    | SurfaceGeometry::Cylinder { .. }
+                    | SurfaceGeometry::Cone { .. }
+                    | SurfaceGeometry::Sphere { .. }
+                    | SurfaceGeometry::Torus { .. }
+                    | SurfaceGeometry::Gregory(_)
+                    | SurfaceGeometry::PolyhedralSpline(_) => None,
                 };
                 let (pf, pg) = (piece(*f, &sf.geometry), piece(*g, &sg.geometry));
                 // An edge walked against the other face is skipped where
@@ -275,7 +286,13 @@ pub(crate) fn self_contacts(brep: &BRep, tolerance: &Tolerance) -> Vec<NonManifo
                         .normalized()
                         .zip(theirs)
                         .is_some_and(|(a, theirs)| patches::normals_never_across(theirs, a)),
-                    _ => false,
+                    SurfaceGeometry::Plane { .. }
+                    | SurfaceGeometry::Cone { .. }
+                    | SurfaceGeometry::Sphere { .. }
+                    | SurfaceGeometry::Torus { .. }
+                    | SurfaceGeometry::Nurbs(_)
+                    | SurfaceGeometry::Gregory(_)
+                    | SurfaceGeometry::PolyhedralSpline(_) => false,
                 };
                 let interior = !(across(&sf.geometry, patches_g.as_deref())
                     || across(&sg.geometry, patches_f.as_deref()));
@@ -346,7 +363,9 @@ fn containing_box(brep: &BRep, face: FaceHandle) -> Option<Aabb> {
         SurfaceGeometry::Plane { .. }
         | SurfaceGeometry::Cylinder { .. }
         | SurfaceGeometry::Cone { .. } => boundary_extent(brep, face),
-        _ => crate::intersect::face_aabb(brep, face),
+        SurfaceGeometry::Nurbs(_)
+        | SurfaceGeometry::Gregory(_)
+        | SurfaceGeometry::PolyhedralSpline(_) => crate::intersect::face_aabb(brep, face),
     }
 }
 

@@ -111,7 +111,11 @@ pub(crate) fn line_meets_quadric_surface(
             let line = LinePastRound::centre(from, dir);
             line.map(|l| l.contacts(*radius, rounding, rounding))
         }
-        _ => None,
+        SurfaceGeometry::Plane { .. }
+        | SurfaceGeometry::Torus { .. }
+        | SurfaceGeometry::Nurbs(_)
+        | SurfaceGeometry::Gregory(_)
+        | SurfaceGeometry::PolyhedralSpline(_) => None,
     };
     // None for a line that lies along the surface: no place on it is
     // special.

@@ -29,73 +29,87 @@ use popkern_math::PortableMath;
 /// were already perpendicular and `m11 ≥ m22` with positive
 /// determinant — the fix surfaces the bug for all other inputs.
 ///
-/// Robust to rank-1 / zero matrices through guarded normalisation;
-/// near-degenerate cases default to `phase = rotation = 0` and
-/// `u_r = v_r = trace/2`-style equal singular values.
+/// `M` is the sum of a scaled rotation (length `q`, angle `turn`) and a
+/// scaled reflection (length `r`, angle `mirror`), and its singular values
+/// are `q + r` and `q - r`. The eigenvalues of `MᵀM` give the same through
+/// the root of a difference of squares, which for a circle is a difference
+/// of equal numbers: its radii came out 1.2e-8 apart from the circle's.
+///
+/// Where one of the two parts is rounding only, its angle is noise: the
+/// phase is then zero, so a pcurve keeps its curve's own angle.
 pub(crate) fn decompose_2x2(a: f64, b: f64, c: f64, d: f64) -> (f64, f64, f64, f64) {
-    // M^T M is symmetric 2×2; its eigenvalues are the squared
-    // singular values of M.
-    let m11 = a * a + c * c;
-    let m22 = b * b + d * d;
-    let m12 = a * b + c * d;
-    let trace = m11 + m22;
-    let det = m11 * m22 - m12 * m12;
-    let disc = ((trace * trace) / 4.0 - det).max(0.0).sqrt();
-    let s1_sq = trace / 2.0 + disc;
-    let s2_sq = (trace / 2.0 - disc).max(0.0);
-    let s1 = s1_sq.sqrt();
-    let s2 = s2_sq.sqrt();
+    let (e, h) = (0.5 * (a + d), 0.5 * (c - b));
+    let (f, g) = (0.5 * (a - d), 0.5 * (c + b));
+    let q = (e * e + h * h).sqrt();
+    let r = (f * f + g * g).sqrt();
+    let (mut turn, mut mirror) = (h.patan2(e), g.patan2(f));
+    let noise = 8.0 * f64::EPSILON * (q + r);
+    if r <= noise {
+        mirror = turn;
+    } else if q <= noise {
+        turn = mirror;
+    }
+    (q + r, q - r, 0.5 * (turn + mirror), 0.5 * (mirror - turn))
+}
 
-    // Right singular vector for s1: (M^T M - s1²I) v = 0. Using
-    // row 1 yields v ∝ (-m12, m11 - s1²); using row 2 yields v ∝
-    // (s1² - m22, m12). Both are mathematically equivalent, but
-    // they suffer different FP cancellation depending on which of
-    // m11/m22 is closer to s1². When m12 ≈ 0 and m11 ≈ s1², row 1
-    // collapses to (0, ε) with ε purely numerical noise — that
-    // would steer the eigenvector toward the WRONG axis (the s2
-    // eigenvector instead of the s1). Pick whichever row produces
-    // the larger pre-normalisation magnitude.
-    //
-    // Threshold note: the eigenvector formula coefficients have
-    // magnitudes ≲ |M| (the spectral norm). When `disc` (the SVD
-    // discriminant) is within FP noise of 0 — the near-degenerate
-    // case where M is essentially a scaled rotation — both formulas
-    // give zero-norm vectors and any rotation is valid. We default
-    // to identity in that case so callers building pcurves anchored
-    // at α = 0 get a consistent (cos α, sin α) parameterisation.
-    let scale = m11.max(m22).max(m12.abs()).max(1.0);
-    let degeneracy_threshold = scale * 1.0e-12;
-    let v1_a = (-m12, m11 - s1_sq);
-    let v1_b = (s1_sq - m22, m12);
-    let n_a = (v1_a.0 * v1_a.0 + v1_a.1 * v1_a.1).sqrt();
-    let n_b = (v1_b.0 * v1_b.0 + v1_b.1 * v1_b.1).sqrt();
-    let v1 = if n_a < degeneracy_threshold && n_b < degeneracy_threshold {
-        // Near-degenerate (eigenvalues coincident) — pick identity.
-        (1.0, 0.0)
-    } else if n_a >= n_b {
-        (v1_a.0 / n_a, v1_a.1 / n_a)
-    } else {
-        (v1_b.0 / n_b, v1_b.1 / n_b)
-    };
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-    // Left singular vector u1 = (1/s1) · M · v1.
-    let u1 = if s1 > 1.0e-30 {
-        let ux = (a * v1.0 + b * v1.1) / s1;
-        let uy = (c * v1.0 + d * v1.1) / s1;
-        (ux, uy)
-    } else {
-        (1.0, 0.0)
-    };
-    let rotation = u1.1.patan2(u1.0);
-    let phase = v1.1.patan2(v1.0);
+    /// How far the ellipse of `m`'s parts strays from `m` itself, over a turn.
+    fn strays([a, b, c, d]: [f64; 4]) -> f64 {
+        let (u, v, rotation, phase) = decompose_2x2(a, b, c, d);
+        (0..64)
+            .map(|k| {
+                let at = f64::from(k) * std::f64::consts::TAU / 64.0;
+                let (x, y) = (u * (at - phase).cos(), v * (at - phase).sin());
+                let (cr, sr) = (rotation.cos(), rotation.sin());
+                let dx = x * cr - y * sr - (a * at.cos() + b * at.sin());
+                let dy = x * sr + y * cr - (c * at.cos() + d * at.sin());
+                dx.hypot(dy)
+            })
+            .fold(0.0, f64::max)
+    }
 
-    // Determinant sign of M: positive ⇒ proper rotation U; negative
-    // ⇒ U is a reflection. Since `Pcurve::elliptical` only takes a
-    // single `rotation` angle, we encode the reflection by negating
-    // `v_radius`. Pcurve then evaluates `(u_r·cos β, −|v_r|·sin β)`
-    // which traces the same ellipse with the orientation needed.
-    let det_m = a * d - b * c;
-    let v_radius = if det_m < 0.0 { -s2 } else { s2 };
+    #[test]
+    fn a_circle_keeps_its_radius_however_its_plane_is_turned() {
+        let radius = 3f64.sqrt();
+        for k in 0..500 {
+            let turn = 0.0137 * f64::from(k);
+            let (s, c) = turn.sin_cos();
+            for side in [1.0, -1.0] {
+                // Entries off by rounding, as a turned plane's are.
+                let off = 1.0 + f64::from(k % 5 - 2) * f64::EPSILON;
+                let m = [
+                    radius * c * off,
+                    -side * radius * s,
+                    radius * s,
+                    side * radius * c * off,
+                ];
+                let (u, v, _, phase) = decompose_2x2(m[0], m[1], m[2], m[3]);
+                assert!((u - radius).abs() < 4e-15, "turn {turn}: {u}");
+                assert!((v - side * radius).abs() < 4e-15, "turn {turn}: {v}");
+                assert!(phase.abs() < 1e-15, "turn {turn}: phase {phase}");
+                assert!(strays(m) < 1e-14, "turn {turn}: {}", strays(m));
+            }
+        }
+    }
 
-    (s1, v_radius, rotation, phase)
+    #[test]
+    fn an_ellipse_a_line_and_a_point_are_kept() {
+        for m in [
+            [3.0, 0.0, 0.0, 1.0],
+            [1.0, 0.0, 0.0, 3.0],
+            [-3.0, 0.0, 0.0, -1.0],
+            [0.3, -1.7, 2.2, 0.4],
+            [0.3, 1.7, 2.2, 0.4],
+            [1.0, 2.0, 2.0, 4.0],
+            [1.0, 0.0, 0.0, 1.0 + 1e-9],
+            [0.0; 4],
+        ] {
+            assert!(strays(m) < 1e-14, "{m:?}: {}", strays(m));
+            let (u, v, ..) = decompose_2x2(m[0], m[1], m[2], m[3]);
+            assert!(u >= v.abs(), "{m:?}: {u} {v}");
+        }
+    }
 }

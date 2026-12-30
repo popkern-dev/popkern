@@ -91,7 +91,10 @@ pub(crate) fn exact_conic_segment_box(
             v_basis,
             ..
         } => (*center, *u_basis, *v_basis),
-        _ => return None,
+        CurveGeometry::Line { .. }
+        | CurveGeometry::Parabola { .. }
+        | CurveGeometry::Hyperbola { .. }
+        | CurveGeometry::Nurbs(_) => return None,
     };
     // p − c = U cos φ + V sin φ, solved through the 2×2 Gram system.
     let (uu, uv, vv) = (u.dot(&u), u.dot(&v), v.dot(&v));

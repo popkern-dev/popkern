@@ -16,7 +16,7 @@ use popkern_core::topology::BRep;
 
 use super::{BodySet, RegionInfo};
 use crate::complex::model::{CellComplex, SideIndex};
-use crate::error::BoolError;
+use crate::error::{BoolError, ComplexFault, MergeFault};
 use crate::merge::graph::{FacePair, FaceRef, IntersectionGraph, Operand};
 
 /// Whether two face-box lists overlap anywhere.
@@ -33,13 +33,6 @@ fn boxes_overlap(
 ) -> bool {
     a.iter()
         .any(|(_, x)| b.iter().any(|(_, y)| x.overlaps(y, reach)))
-}
-
-fn declined(stage: &str, reason: impl std::fmt::Display) -> BoolError {
-    BoolError::MergeFailed {
-        stage: stage.to_string(),
-        reason: format!("partition: {reason}"),
-    }
 }
 
 /// What a partition keeps to answer requests: the graph, its
@@ -148,7 +141,7 @@ pub(super) fn build(
     }
     // One vertex table over every pair decides identity (W4).
     super::identity::insert_with_table(&mut graph, bodies, &pairs, tolerance)
-        .map_err(|reason| declined("Identity", reason))?;
+        .map_err(|why| BoolError::VerticesUndecided { why })?;
     // A lamina's records run along its own free edges too, where its
     // boundary lies on another body's face (a B-spline dome sheet
     // standing flush on a block's sides, PK-1200): the free edge and
@@ -187,23 +180,23 @@ pub(super) fn build(
         laminae: &laminae,
     };
     let complex = crate::complex::pipeline::complex_regions(&input, "partition")
-        .map_err(|d| declined("Complex", format!("{d:?}")))?;
+        .map_err(|d| BoolError::MergeFailed(MergeFault::Complex(ComplexFault(Box::new(d)))))?;
     let c = &complex.lift.complex;
     let mut out = Vec::new();
     let mut region_shells = Vec::new();
     for (si, shell) in c.shells.iter().enumerate() {
         let Some(membership) = shell.membership.as_ref() else {
-            return Err(declined(
-                "Complex",
-                format!("region {si} has no membership"),
-            ));
+            return Err(BoolError::MergeFailed(MergeFault::RegionWithoutBodies {
+                region: si,
+            }));
         };
         let bodies_in: Vec<usize> = membership.iter().collect();
         if bodies_in.is_empty() {
             continue;
         }
-        let interior_point = interior_point(c, bodies, linear, si)
-            .ok_or_else(|| declined("Complex", format!("region {si} has no interior point")))?;
+        let interior_point = interior_point(c, bodies, linear, si).ok_or(
+            BoolError::MergeFailed(MergeFault::RegionWithoutPoint { region: si }),
+        )?;
         out.push(RegionInfo {
             bodies: BodySet::of(&bodies_in),
             interior_point,

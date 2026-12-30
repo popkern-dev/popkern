@@ -224,7 +224,12 @@ pub(super) fn clear_of(curve: &CurveGeometry, window: (f64, f64), p: &Point3, re
             let (lo, hi) = (window.0.min(window.1), window.0.max(window.1));
             nurbs_clear_of(curve, (lo, hi), p, reach, 0)
         }
-        _ => distance_lower_bound(curve, p) >= reach,
+        CurveGeometry::Line { .. }
+        | CurveGeometry::Circle { .. }
+        | CurveGeometry::Arc { .. }
+        | CurveGeometry::Ellipse { .. }
+        | CurveGeometry::Parabola { .. }
+        | CurveGeometry::Hyperbola { .. } => distance_lower_bound(curve, p) >= reach,
     }
 }
 
@@ -295,7 +300,10 @@ fn distance_lower_bound(curve: &CurveGeometry, p: &Point3) -> f64 {
             let rho = (d.dot(&d) - h * h).max(0.0).sqrt();
             (h * h + (rho - radius) * (rho - radius)).sqrt()
         }
-        _ => 0.0,
+        CurveGeometry::Ellipse { .. }
+        | CurveGeometry::Parabola { .. }
+        | CurveGeometry::Hyperbola { .. }
+        | CurveGeometry::Nurbs(_) => 0.0,
     }
 }
 
@@ -331,13 +339,17 @@ pub(crate) fn is_t_junction(c: &CandidateVertex) -> bool {
 /// edge of tolerance 9.1e-4 pierced a cylinder at one point, a record
 /// ended at its clip's junction with the edge 4.9e-4 along, and the two
 /// stayed two vertices, a record dangling at each (1440).
+///
+/// A touch two crossings stand for is taken out first (`straddled_touches`),
+/// and their reaches are bounded by each other.
 pub(crate) fn add_crossing_zones(
-    cands: &mut [CandidateVertex],
+    cands: &mut Vec<CandidateVertex>,
     operands: super::operands::Operands<'_>,
     cap: f64,
 ) {
     use popkern_core::geometry::surface::SurfaceEval;
-    let crossings = super::crossing_stretch::edge_face_crossings(cands);
+    let mut crossings = super::straddled_touches::drop_straddled(cands, operands);
+    crossings.extend(super::crossing_stretch::edge_face_crossings(cands));
     for c in cands.iter_mut() {
         let mut zone = c.radius;
         for inc in &c.incidence {

@@ -28,25 +28,34 @@ use crate::topology::{BRep, FaceHandle};
 use crate::validation::FaceUvContainment;
 use popkern_math::PortableMath;
 
+/// What of a face and of a free-form curve an extent counts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Reach {
+    /// Every extreme point of its surface, trimmed or not.
+    Whole,
+    /// Those its trims hold; a free-form one by its control net.
+    Trimmed,
+    /// Those its trims hold; a free-form one by where a coordinate turns.
+    Turns,
+}
+
 impl BRep {
     /// The body's extent: a conservative axis-aligned box (see the
     /// module notes), `None` for an empty body.
     pub fn extent_box(&self) -> Option<Aabb> {
-        self.extent(true)
+        self.extent(Reach::Trimmed)
     }
 
-    /// The extent; `trimmed` tests whether each face reaches its
-    /// surface's extreme points, else every one of them counts (a wider
-    /// box, read without a trim test).
-    fn extent(&self, trimmed: bool) -> Option<Aabb> {
+    /// The extent, counting what `reach` says.
+    pub(super) fn extent(&self, reach: Reach) -> Option<Aabb> {
         let mut points: Vec<Point3> = self.vertices.values().map(|v| v.position).collect();
         for edge in self.edges.values() {
             if let Some(curve) = &edge.curve {
-                curve_extent(curve, &mut points);
+                curve_extent(curve, reach, &mut points);
             }
         }
         for face in self.faces.keys() {
-            self.beyond_boundary(face, trimmed, &mut points);
+            self.beyond_boundary(face, reach, &mut points);
         }
         Aabb::from_points(&points)
     }
@@ -57,7 +66,7 @@ impl BRep {
     pub fn face_extent_box(&self, face: FaceHandle) -> Option<Aabb> {
         self.faces.get(face)?;
         let mut points = self.face_boundary_points(face);
-        self.beyond_boundary(face, true, &mut points);
+        self.beyond_boundary(face, Reach::Trimmed, &mut points);
         Aabb::from_points(&points)
     }
 
@@ -78,7 +87,7 @@ impl BRep {
                 };
                 points.extend(self.vertices.get(fin.origin).map(|v| v.position));
                 if let Some(curve) = self.edges.get(fin.edge).and_then(|e| e.curve.as_ref()) {
-                    curve_extent(curve, &mut points);
+                    curve_extent(curve, Reach::Trimmed, &mut points);
                 }
                 cursor = fin.next;
                 if cursor == start {
@@ -91,19 +100,22 @@ impl BRep {
 
     /// Points whose box holds what `face` reaches beyond its boundary
     /// edges (see the module notes).
-    fn beyond_boundary(&self, face: FaceHandle, trimmed: bool, out: &mut Vec<Point3>) {
+    fn beyond_boundary(&self, face: FaceHandle, reach: Reach, out: &mut Vec<Point3>) {
         let Some(surface) = self.faces.get(face).and_then(|f| f.surface.as_ref()) else {
             return;
         };
         let surface = &surface.geometry;
         // No answer counts as on the face.
         let on_face = |p: &Point3| {
-            !trimmed
+            reach == Reach::Whole
                 || surface.closest_point(p).is_none_or(|(u, v)| {
                     self.face_uv_trim_containment(face, surface, u, v)
                         != Some(FaceUvContainment::Outside)
                 })
         };
+        if reach == Reach::Turns && surface.is_free_form() {
+            return self.face_turns(face, surface, out);
+        }
         match surface {
             SurfaceGeometry::Plane { .. } | SurfaceGeometry::Cylinder { .. } => {}
             SurfaceGeometry::Cone { apex, .. } => {
@@ -171,7 +183,7 @@ impl BRep {
         };
         // The untrimmed box holds the trimmed one: nearly every body
         // stops here, with no trim test run.
-        if !past(&self.extent(false)?) {
+        if !past(&self.extent(Reach::Whole)?) {
             return None;
         }
         self.extent_box().filter(past)
@@ -193,7 +205,7 @@ impl BRep {
 /// Points whose box holds the part of the curve its edge uses. Never the
 /// whole conic: a nearly straight edge is an arc of a circle hundreds of
 /// times the body's size.
-fn curve_extent(curve: &CurveOnEdge, out: &mut Vec<Point3>) {
+fn curve_extent(curve: &CurveOnEdge, reach: Reach, out: &mut Vec<Point3>) {
     let window = (
         curve.t_start.min(curve.t_end),
         curve.t_start.max(curve.t_end),
@@ -222,6 +234,9 @@ fn curve_extent(curve: &CurveOnEdge, out: &mut Vec<Point3>) {
             let (a, b) = (axis(*semi_major), axis(*semi_minor));
             (b.abs() < a.abs()).then(|| (-b / a).patanh())
         }),
+        CurveGeometry::Nurbs(n) if reach == Reach::Turns => {
+            super::brep_bounding_box::curve_turns(curve, n, window, out);
+        }
         CurveGeometry::Nurbs(n) => out.extend(n.control_points.iter().copied()),
     }
 }

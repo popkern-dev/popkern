@@ -35,7 +35,6 @@ use popkern_core::geometry::edge_triple::{EdgeAnchors, EdgeTripleOptions, comput
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle};
-use popkern_math::PortableMath;
 
 #[path = "edge_reconcile_fit.rs"]
 mod edge_reconcile_fit;
@@ -46,6 +45,8 @@ use edge_reconcile_fit::try_curved_fit;
 #[path = "edge_reconcile_direction.rs"]
 mod edge_reconcile_direction;
 use edge_reconcile_direction::half_edge_runs_backward;
+#[path = "edge_reconcile_side.rs"]
+mod edge_reconcile_side;
 pub(crate) use edge_reconcile_snap::snap_vertex_and_adjacent_chords;
 
 /// Walk every edge in `brep`. For each edge bordered on one side
@@ -120,41 +121,8 @@ fn try_reconcile_cyl_plane_edge(brep: &mut BRep, edge: EdgeHandle, tolerance: &T
         // runoff bisection lands ~1e-9; straight chord lines sag off
         // the cylinder by far more even on short edges and must
         // still be rewritten, pcurves included).
-        let gate = 1.0e-8;
-        let _ = tolerance;
-        let on_surface = |sfc: &SurfaceGeometry, p: &popkern_core::geometry::Point3| -> bool {
-            match sfc {
-                SurfaceGeometry::Plane { origin, normal, .. } => {
-                    let n = normal.length();
-                    n > 1e-300 && ((*p - *origin).dot(normal) / n).abs() < gate
-                }
-                SurfaceGeometry::Cylinder {
-                    origin,
-                    axis,
-                    radius,
-                } => {
-                    let d = *p - *origin;
-                    let along = d.dot(axis);
-                    let radial = d - *axis * along;
-                    (radial.length() - radius).abs() < gate
-                }
-                SurfaceGeometry::Cone {
-                    apex,
-                    axis,
-                    half_angle,
-                } => {
-                    let n = axis.length();
-                    if n < 1e-300 {
-                        return false;
-                    }
-                    let an = *axis * (1.0 / n);
-                    let d = *p - *apex;
-                    let station = d.dot(&an);
-                    let radial = (d - an * station).length();
-                    (radial - station.abs() * half_angle.ptan().abs()).abs() < gate
-                }
-                _ => false,
-            }
+        let on_surface = |sfc: &SurfaceGeometry, p: &popkern_core::geometry::Point3| {
+            edge_reconcile_side::off_simple_surface(sfc, p).is_some_and(|d| d < 1.0e-8)
         };
         let mut all_on = true;
         for i in 0..=4 {
@@ -378,6 +346,7 @@ fn try_reconcile_cyl_plane_edge(brep: &mut BRep, edge: EdgeHandle, tolerance: &T
     // the side whose midpoint lies nearer the two faces' material
     // (their boundary-sample centroid).
     let (mut pick_t0, mut pick_t1) = (triple.t_start, triple.t_end);
+    let side_flippable;
     {
         use popkern_core::geometry::CurveEval as _;
         // Angular geometries evaluate at ANY angle regardless of the
@@ -389,6 +358,7 @@ fn try_reconcile_cyl_plane_edge(brep: &mut BRep, edge: EdgeHandle, tolerance: &T
                 | popkern_core::geometry::CurveGeometry::Arc { .. }
                 | popkern_core::geometry::CurveGeometry::Ellipse { .. }
         );
+        side_flippable = angular;
         let period = std::f64::consts::TAU;
         let span = triple.t_end - triple.t_start;
         if popkern_core::trace::trace_enabled("edge-reconcile") {
@@ -436,6 +406,19 @@ fn try_reconcile_cyl_plane_edge(brep: &mut BRep, edge: EdgeHandle, tolerance: &T
                 }
             }
         }
+    }
+    if !side_flippable
+        && brep.edges.get(edge).is_some_and(|e| {
+            e.curve.as_ref().is_some_and(|prior| {
+                edge_reconcile_side::bends_the_other_way(
+                    prior,
+                    &triple.curve_3d,
+                    (pick_t0, pick_t1),
+                )
+            })
+        })
+    {
+        return false;
     }
     let side_flipped = (pick_t0, pick_t1) != (triple.t_start, triple.t_end);
     // Apply: 3D curve on edge (an arc declaring the side picked,

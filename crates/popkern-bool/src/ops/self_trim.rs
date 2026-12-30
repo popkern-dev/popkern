@@ -21,7 +21,7 @@ use popkern_core::geometry::Point3;
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle};
 
-use crate::error::BoolError;
+use crate::error::{BoolError, TrimFault};
 use crate::ops::self_intersect::SelfIntersectionScan;
 use crate::split::{Cut, Split};
 
@@ -98,15 +98,13 @@ pub fn trim_self_intersections(
         });
     }
     if dead.len() >= split_body.faces.len() {
-        return Err(BoolError::SelfTrimFailed(
-            "the whole body is unrealized — nothing would survive the trim".into(),
-        ));
+        return Err(BoolError::SelfTrimFailed(TrimFault::NothingLeft));
     }
 
     let removed_faces = dead.len();
     split_body
         .remove_face_region_to_boundary(&dead)
-        .map_err(|e| BoolError::SelfTrimFailed(format!("region removal failed: {e}")))?;
+        .map_err(|e| BoolError::SelfTrimFailed(TrimFault::Removal(Box::new(e))))?;
 
     // Re-close: the new boundary edges are the opposing copies of the
     // intersection curves (one per split side). Pair by opposed
@@ -140,9 +138,9 @@ pub fn trim_self_intersections(
             continue; // already welded as a partner
         }
         let Some((k0, k1, km)) = signature(&split_body, keep_edge) else {
-            return Err(BoolError::SelfTrimFailed(format!(
-                "rim edge {keep_edge:?} has no surviving half-edge"
-            )));
+            return Err(BoolError::SelfTrimFailed(TrimFault::RimLost {
+                edge: keep_edge,
+            }));
         };
         let partner = unpaired
             .iter()
@@ -156,17 +154,18 @@ pub fn trim_self_intersections(
                 })
             });
         let Some(kill_edge) = partner else {
-            return Err(BoolError::SelfTrimFailed(format!(
-                "rim edge {keep_edge:?} has no opposing weld partner — the trim region \
-                 does not close (start {k0:?}, end {k1:?})"
-            )));
+            return Err(BoolError::SelfTrimFailed(TrimFault::RimUnmatched {
+                edge: keep_edge,
+                from: k0,
+                to: k1,
+            }));
         };
         if trace {
             eprintln!("  [trim] weld {keep_edge:?} <- {kill_edge:?}");
         }
         split_body
             .weld_boundary_edge_pair(keep_edge, kill_edge, tolerance)
-            .map_err(|e| BoolError::SelfTrimFailed(format!("seam weld failed: {e}")))?;
+            .map_err(|e| BoolError::SelfTrimFailed(TrimFault::Weld(Box::new(e))))?;
         welded_seams += 1;
     }
 
@@ -224,23 +223,17 @@ pub fn trim_self_intersections(
     // legal mid-batch), and the boundary set is exactly what the
     // caller started with (open-sheet rims survive; nothing leaks).
     split_body.validate().map_err(|e| {
-        BoolError::SelfTrimFailed(format!(
-            "welded body failed validation: {e} (V={} E={} F={} L={} HE={} shells={} boundary={})",
-            split_body.vertices.len(),
-            split_body.edges.len(),
-            split_body.faces.len(),
-            split_body.loops.len(),
-            split_body.half_edges.len(),
-            split_body.back_shell_count(),
-            split_body.free_edges().len(),
-        ))
+        BoolError::SelfTrimFailed(TrimFault::Invalid {
+            error: Box::new(e),
+            faces: split_body.faces.len(),
+            open: split_body.free_edges().len(),
+        })
     })?;
     if split_body.free_edges().into_iter().collect::<BTreeSet<_>>() != pre_boundary {
-        return Err(BoolError::SelfTrimFailed(format!(
-            "trim changed the boundary set: {} before, {} after",
-            pre_boundary.len(),
-            split_body.free_edges().len()
-        )));
+        return Err(BoolError::SelfTrimFailed(TrimFault::BoundaryChanged {
+            before: pre_boundary.len(),
+            after: split_body.free_edges().len(),
+        }));
     }
 
     Ok(SelfTrimOutcome {

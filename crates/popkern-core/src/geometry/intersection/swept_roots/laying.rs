@@ -111,11 +111,23 @@ impl Laying<'_> {
             let curve = curve_through_samples(pair, &samples, (run.closed, curve_ends(run)))
                 .map_err(|_| SweepDeclined::Strays)?;
             let strays = strays(&curve, pair, &samples);
-            let worst = strays.iter().copied().fold(0.0, f64::max);
-            if worst <= allowed {
+            // Beside a tip or a pole the branch passes within the resolution
+            // of it and is taken through it: there it is held to that, not to
+            // a share of it. Held to the share, a crossing 5e-9 off a ball's
+            // pole was laid closer and closer until its roots were rounding,
+            // and the pair had no curve (corpus YS-V 381).
+            let there = |i: usize| on_swept(stations[i].point) || on_other(stations[i].point);
+            let limits: Vec<f64> = (0..strays.len())
+                .map(|i| match there(i) || there(i + 1) {
+                    true => allowed.max(reach),
+                    false => allowed,
+                })
+                .collect();
+            if strays.iter().zip(&limits).all(|(s, limit)| s <= limit) {
                 return Ok(Some(curve));
             }
-            let steps = to_split(&strays, &stations, allowed - 0.5 * share);
+            let limits: Vec<f64> = limits.iter().map(|l| l - 0.5 * share).collect();
+            let steps = to_split(&strays, &stations, &limits);
             stations = layout.closer(run, &stations, &steps);
             if stations.len() > MOST_POINTS {
                 break;
@@ -273,9 +285,9 @@ fn curve_ends(run: &Run) -> [CurveEnd; 2] {
 /// The steps to cut in two: those that stray (by half of what is allowed,
 /// so that no step is left at the limit by its neighbours), and a longer one beside, whose
 /// length the curve carries into them.
-fn to_split(strays: &[f64], stations: &[Station], allowed: f64) -> Vec<bool> {
+fn to_split(strays: &[f64], stations: &[Station], allowed: &[f64]) -> Vec<bool> {
     let long = |i: usize| stations[i].point.distance_to(&stations[i + 1].point);
-    let bad = |i: usize| strays.get(i).is_some_and(|&s| s > allowed);
+    let bad = |i: usize| strays.get(i).is_some_and(|&s| s > allowed[i]);
     let beside = |i: usize, j: usize| bad(j) && 4.0 * long(i) > 3.0 * long(j);
     (0..strays.len())
         .map(|i| bad(i) || beside(i, i + 1) || (i > 0 && beside(i, i - 1)))

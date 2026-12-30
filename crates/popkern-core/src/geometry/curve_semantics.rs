@@ -7,6 +7,7 @@
 //! rewriting the BRep's curve representation.
 
 use crate::geometry::curve::{CurveEval, CurveGeometry};
+use crate::geometry::nurbs_curve::NurbsCurve;
 use crate::geometry::{Point3, Vec3};
 
 /// A bounded straight-line curve span.
@@ -38,6 +39,35 @@ impl CurveGeometry {
             | CurveGeometry::Parabola { .. }
             | CurveGeometry::Hyperbola { .. }
             | CurveGeometry::Nurbs(_) => false,
+        }
+    }
+
+    /// Whether the curve may leave the straight line between its ends. A
+    /// NURBS curve says it does not only as one segment: a run of straight
+    /// pieces bends at each joint, however low its degree.
+    pub fn bends(&self) -> bool {
+        match self {
+            CurveGeometry::Line { .. } => false,
+            CurveGeometry::Nurbs(n) => n.degree > 1 || n.control_points.len() > 2,
+            CurveGeometry::Circle { .. }
+            | CurveGeometry::Arc { .. }
+            | CurveGeometry::Ellipse { .. }
+            | CurveGeometry::Parabola { .. }
+            | CurveGeometry::Hyperbola { .. } => true,
+        }
+    }
+
+    /// The curve's control points, knots and weights, where it is a NURBS
+    /// curve.
+    pub fn as_nurbs(&self) -> Option<&NurbsCurve> {
+        match self {
+            CurveGeometry::Nurbs(n) => Some(n),
+            CurveGeometry::Line { .. }
+            | CurveGeometry::Circle { .. }
+            | CurveGeometry::Arc { .. }
+            | CurveGeometry::Ellipse { .. }
+            | CurveGeometry::Parabola { .. }
+            | CurveGeometry::Hyperbola { .. } => None,
         }
     }
 

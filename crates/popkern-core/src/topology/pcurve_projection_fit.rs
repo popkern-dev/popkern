@@ -30,12 +30,18 @@
 //! halved, the rest graded 2:1, judged co-parameterized at quarter
 //! points, the better of the two fits kept (PK-1178).
 
-use crate::geometry::curve::{CurveEval, CurveGeometry, CurveOnEdge};
+use crate::geometry::curve::{CurveEval, CurveOnEdge};
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use crate::geometry::{NurbsCurve, Point3};
 
+#[path = "pcurve_projection_samples.rs"]
+mod pcurve_projection_samples;
 #[path = "pcurve_projection_turns.rs"]
 mod pcurve_projection_turns;
+use pcurve_projection_samples::{bending_fractions, dense_fractions, graded};
+pub(super) use pcurve_projection_samples::{
+    breakpoint_fractions, initial_spans, segment_fractions,
+};
 use pcurve_projection_turns::{turns_past_quarter, turns_sharply};
 
 /// Samples of the historical fixed recompute (the OCCT default); the
@@ -68,65 +74,6 @@ const NEAREST_NEWTON_STEPS: usize = 4;
 const PROJECTION_FIT_FRACTION: f64 = 0.1;
 /// uv distance two pieces meet within at a breakpoint (one shared sample).
 const JOIN_TOLERANCE: f64 = 1e-9;
-
-/// Curve fractions of the edge curve's parametric breakpoints inside
-/// `(t_lo, t_hi)`, ascending: knots of a NURBS edge curve whose
-/// multiplicity reaches its degree (C0 in the parameter).
-pub(super) fn breakpoint_fractions(
-    curve_on_edge: &CurveOnEdge,
-    (t_lo, t_hi): (f64, f64),
-) -> Vec<f64> {
-    let CurveGeometry::Nurbs(nurbs) = &curve_on_edge.geometry else {
-        return Vec::new();
-    };
-    let span = t_hi - t_lo;
-    if span == 0.0 || span.is_nan() {
-        return Vec::new();
-    }
-    let mut fractions = Vec::new();
-    let mut k = 0;
-    while k < nurbs.knots.len() {
-        let knot = nurbs.knots[k];
-        let multiplicity = nurbs.knots[k..].iter().take_while(|&&x| x == knot).count();
-        let f = (knot - t_lo) / span;
-        if multiplicity >= nurbs.degree && f > 1e-9 && f < 1.0 - 1e-9 {
-            fractions.push(f);
-        }
-        k += multiplicity;
-    }
-    fractions.sort_by(f64::total_cmp);
-    fractions
-}
-
-/// Sample fractions: `spans[i]` uniform steps in segment `i` of
-/// `[0, breaks..., 1]`, segment bounds shared once.
-pub(super) fn segment_fractions(breaks: &[f64], spans: &[usize]) -> Vec<f64> {
-    let bounds: Vec<f64> = std::iter::once(0.0)
-        .chain(breaks.iter().copied())
-        .chain(std::iter::once(1.0))
-        .collect();
-    let mut fractions = vec![0.0];
-    for (pair, &n) in bounds.windows(2).zip(spans) {
-        fractions.extend((1..=n).map(|i| pair[0] + (pair[1] - pair[0]) * i as f64 / n as f64));
-    }
-    fractions
-}
-
-/// Initial span count per segment: the historical sample budget spread
-/// by segment length, at least `MIN_SEGMENT_SPANS` each.
-pub(super) fn initial_spans(breaks: &[f64]) -> Vec<usize> {
-    let bounds: Vec<f64> = std::iter::once(0.0)
-        .chain(breaks.iter().copied())
-        .chain(std::iter::once(1.0))
-        .collect();
-    bounds
-        .windows(2)
-        .map(|w| {
-            let share = (PROJECTION_SAMPLES - 1) as f64 * (w[1] - w[0]);
-            (share.round() as usize).max(MIN_SEGMENT_SPANS)
-        })
-        .collect()
-}
 
 /// Interpolate `points` (one per fraction of `segment_fractions(breaks,
 /// spans)`) piecewise between the breakpoints, joined C0.
@@ -172,6 +119,25 @@ pub(super) fn measured_projection_interpolant(
     };
     let target = PROJECTION_FIT_FRACTION * linear_tolerance;
     let mut best_gap = image_gap(&best, surface, curve_on_edge, (t_lo, t_hi), &breaks, &spans);
+    // A curve fitted to a bend is judged and sampled where it bends.
+    let mut bent = None;
+    if let Some(start) = bending_fractions(curve_on_edge, (t_lo, t_hi)) {
+        let judge = dense_fractions(&start);
+        let range = (t_lo, t_hi);
+        let gap =
+            |f: &NurbsCurve| max_gap(&interval_gaps(f, surface, curve_on_edge, range, &judge));
+        if gap(&best) <= target {
+            return Some(best);
+        }
+        let how = (target, true);
+        let refined = locally_refined(surface, curve_on_edge, range, &breaks, start, how, sample);
+        if let Some((fit, _)) = refined {
+            if gap(&fit) <= target {
+                return Some(fit);
+            }
+            bent = Some((fit, judge));
+        }
+    }
     let extent = edge_extent(curve_on_edge, (t_lo, t_hi));
     let misfit_sized =
         best_gap > REFINABLE_GAP_FACTOR * target && best_gap > MISFIT_EXTENT_FRACTION * extent;
@@ -234,6 +200,14 @@ pub(super) fn measured_projection_interpolant(
             if gap(&fit) < gap(&best) {
                 best = fit;
             }
+        }
+    }
+    if let Some((fit, judge)) = bent {
+        let range = (t_lo, t_hi);
+        let gap =
+            |f: &NurbsCurve| max_gap(&interval_gaps(f, surface, curve_on_edge, range, &judge));
+        if gap(&fit) < gap(&best) {
+            best = fit;
         }
     }
     Some(best)
@@ -323,46 +297,6 @@ fn locally_refined(
         fractions = graded(next);
     }
     best.map(|(fit, _, fractions)| (fit, fractions))
-}
-
-/// `fractions` with every interval more than twice a neighbour's
-/// halved until none is: a cubic through samples graded more steeply
-/// rings between them.
-fn graded(mut fractions: Vec<f64>) -> Vec<f64> {
-    loop {
-        let len: Vec<f64> = fractions.windows(2).map(|w| w[1] - w[0]).collect();
-        let wide: Vec<usize> = (0..len.len())
-            .filter(|&i| {
-                let left = i.checked_sub(1).map(|j| len[j]);
-                let right = len.get(i + 1).copied();
-                [left, right]
-                    .into_iter()
-                    .flatten()
-                    .any(|n| len[i] > 2.0 * n)
-            })
-            .collect();
-        if wide.is_empty() || fractions.len() >= MAX_LOCAL_SAMPLES {
-            return fractions;
-        }
-        for &i in wide.iter().rev() {
-            let mid = 0.5 * (fractions[i] + fractions[i + 1]);
-            fractions.insert(i + 1, mid);
-        }
-    }
-}
-
-/// Each interval of `fractions` at its start and three quarter points,
-/// then the last fraction: gaps over the result's intervals come four
-/// to an interval of `fractions`.
-fn dense_fractions(fractions: &[f64]) -> Vec<f64> {
-    let mut out = Vec::with_capacity(4 * fractions.len());
-    for w in fractions.windows(2) {
-        for k in 0..4 {
-            out.push(w[0] + (w[1] - w[0]) * f64::from(k) / 4.0);
-        }
-    }
-    out.extend(fractions.last().copied());
-    out
 }
 
 /// The largest of `gaps` (nought for none).

@@ -21,6 +21,13 @@ use crate::geometry::surface::SurfaceGeometry;
 use crate::geometry::uv_projection;
 use crate::topology::{BRep, FaceHandle};
 
+use super::self_intersection_trim::{
+    OutlineRefine as Refine, UvPointForSense as UvPoint, chart_periods,
+};
+
+/// A box in a face's chart: its extent along u and along v.
+type UvWindow = ((f64, f64), (f64, f64));
+
 /// Samples per pcurve span when accumulating the window.
 const PCURVE_SAMPLES: usize = 8;
 
@@ -80,5 +87,49 @@ pub(crate) fn face_pcurve_uv_window(
             }
         }
     }
-    any.then_some(((lo.0, hi.0), (lo.1, hi.1)))
+    let raw = any.then_some(((lo.0, hi.0), (lo.1, hi.1)))?;
+    Some(joined_window(brep, fh, raw).unwrap_or(raw))
+}
+
+/// `raw`, the box of the face's pcurves each on the branch it was written on,
+/// widened where the outer loop, joined into one run, goes farther round a
+/// closed chart. A ball's piece whose loop runs a whole turn through a pole,
+/// its trims on three branches, had a box of 235 degrees: a third of it was
+/// never looked at, and the winding about the body came out no whole number
+/// (corpus SL-V 17043).
+fn joined_window(brep: &BRep, fh: FaceHandle, raw: UvWindow) -> Option<UvWindow> {
+    let face = brep.faces.get(fh)?;
+    let surface = &face.surface.as_ref()?.geometry;
+    let (period_u, period_v) = chart_periods(surface);
+    let short = |(lo, hi): (f64, f64), period: Option<f64>| period.is_some_and(|p| hi - lo < p);
+    if !short(raw.0, period_u) && !short(raw.1, period_v) {
+        return None;
+    }
+    // Its samples as they are: no chord is refined about any point.
+    let (query, refine) = (
+        UvPoint {
+            u: raw.0.0,
+            v: raw.1.0,
+        },
+        Refine {
+            band: f64::INFINITY,
+            reach: 0.0,
+        },
+    );
+    let ring = brep.loop_uv_polygon_refined(face.outer_loop, surface, query, refine)?;
+    let run = |of: fn(&UvPoint) -> f64| {
+        let ends = (f64::INFINITY, f64::NEG_INFINITY);
+        let at = ring.iter().map(of);
+        at.fold(ends, |(lo, hi), x| (lo.min(x), hi.max(x)))
+    };
+    let widest = |own: (f64, f64), joined: (f64, f64), period: Option<f64>| match period {
+        Some(p) if short(own, period) && joined.1 - joined.0 > own.1 - own.0 => {
+            (joined.0, joined.1.min(joined.0 + p))
+        }
+        _ => own,
+    };
+    Some((
+        widest(raw.0, run(|q| q.u), period_u),
+        widest(raw.1, run(|q| q.v), period_v),
+    ))
 }

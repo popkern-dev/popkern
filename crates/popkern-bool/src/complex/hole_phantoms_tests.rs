@@ -46,7 +46,7 @@ fn a_disc_over_a_faces_own_bore_bounds_nothing() {
             (Point3::new(0.0, 0.0, 5.0), false),
             (Point3::new(0.0, -20.0, 5.0), false),
         ] {
-            let got = crate::classify::point_in_solid_final(&p, &body, &boxes)
+            let got = crate::classify::point_in_solid(&p, &body, &boxes)
                 .known()
                 .expect("classifies");
             assert_eq!(

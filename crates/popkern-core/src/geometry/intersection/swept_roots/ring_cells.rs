@@ -10,7 +10,7 @@ use popkern_math::PortableMath;
 use popkern_math::interval::Interval;
 use popkern_math::periodic::angle_near;
 use popkern_math::roots::{Certainty, Roots as Found, derivative, real_roots};
-use std::f64::consts::{FRAC_PI_2, PI};
+use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
 /// The widest cell in which a place is solved for, and the narrowest ever
 /// cut.
@@ -256,11 +256,16 @@ pub(super) fn settle(
 
 /// The brackets, each that holds more than one root taken with those beside
 /// it and looked at again in small boxes.
+///
+/// No range looked at reaches past the middle of the gap to the next bracket,
+/// going round: one that did found the neighbour's roots as well, and one
+/// longer than a turn its own twice (a cone's section of a ring came out as
+/// the same loop twice over, corpus FT-X 1031).
 fn told_apart(boxes: &Boxes, span: (f64, f64), mut found: Vec<Bracket>) -> Vec<Bracket> {
     if span.1 - span.0 > BOXED {
         return found;
     }
-    found.sort_by(|a, b| a.lo.total_cmp(&b.lo));
+    from_the_widest_gap(&mut found);
     let mut out: Vec<Bracket> = Vec::with_capacity(found.len());
     let mut k = 0;
     while k < found.len() {
@@ -276,7 +281,12 @@ fn told_apart(boxes: &Boxes, span: (f64, f64), mut found: Vec<Bracket>) -> Vec<B
             next += 1;
         }
         let pad = 0.5 * (hi - lo) + (span.1 - span.0);
-        let again = doubt.then(|| boxes.roots(span, (lo - pad, hi + pad)));
+        let before = k.checked_sub(1).map(|j| found[j].hi);
+        let before = before.unwrap_or(found[found.len() - 1].hi - TAU);
+        let after = found.get(next).map_or(found[0].lo + TAU, |b| b.lo);
+        let (from, to) = (0.5 * (before + lo), 0.5 * (hi + after));
+        let range = (from.max(lo - pad), to.min(hi + pad));
+        let again = doubt.then(|| boxes.roots(span, range));
         match again.flatten() {
             Some(roots) => out.extend(roots),
             None => out.extend_from_slice(&found[k..next]),
@@ -284,6 +294,24 @@ fn told_apart(boxes: &Boxes, span: (f64, f64), mut found: Vec<Bracket>) -> Vec<B
         k = next;
     }
     out
+}
+
+/// The brackets in order round the circle, the widest gap between the last
+/// and the first.
+fn from_the_widest_gap(found: &mut [Bracket]) {
+    found.sort_by(|a, b| a.lo.total_cmp(&b.lo));
+    let n = found.len();
+    let gap = |k: &usize| match k {
+        0 => found[0].lo + TAU - found[n - 1].hi,
+        k => found[*k].lo - found[k - 1].hi,
+    };
+    let Some(first) = (0..n).max_by(|a, b| gap(a).total_cmp(&gap(b))) else {
+        return;
+    };
+    for b in &mut found[..first] {
+        (b.lo, b.hi) = (b.lo + TAU, b.hi + TAU);
+    }
+    found.rotate_left(first);
 }
 
 /// Where the roots in `bracket` meet, if the cell is narrow enough to say.

@@ -10,14 +10,15 @@
 //! A fallback is recorded (`PartitionFallback` shadow line), never
 //! silent; one that itself fails returns the partition's decline.
 
-use popkern_core::attempt::{Budget, Climb, Rung};
+use popkern_core::attempt::{Budget, Climb};
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
+use super::pairwise::{disjunctive, finished, fold};
 use super::{BodySet, SetExpr, partition};
 use crate::coincidence::fit::{Joined, close_gaps};
 use crate::decision::BoolDecision;
-use crate::error::{BoolError, BoolOperation, ContactKind, NonManifoldContact};
+use crate::error::{BoolError, ContactKind, NonManifoldContact};
 use crate::options::BoolOptions;
 use crate::split_serve::Pieces;
 use std::borrow::Cow;
@@ -193,16 +194,16 @@ fn general_operands(
 
 /// The bodies of one evaluation, the contacts each held
 /// (`held_contacts`), and how it is asked for.
-struct Work<'a> {
-    bodies: &'a [&'a BRep],
+pub(super) struct Work<'a> {
+    pub(super) bodies: &'a [&'a BRep],
     held: &'a [Vec<NonManifoldContact>],
-    tolerance: Tolerance,
-    options: &'a BoolOptions,
+    pub(super) tolerance: Tolerance,
+    pub(super) options: &'a BoolOptions,
 }
 
 impl Work<'_> {
     /// Body `k` as a fold operand, with the contacts it held.
-    fn operand(&self, k: usize) -> Pieces {
+    pub(super) fn operand(&self, k: usize) -> Pieces {
         Pieces {
             body: self.bodies[k].clone().as_result(),
             contacts: self.held.get(k).cloned().unwrap_or_default(),
@@ -252,7 +253,7 @@ fn evaluate(
             }
             NaryRung::Pairwise => {
                 let mut budget = work.budget();
-                match pairwise(&mut budget) {
+                match pairwise(&mut budget).map(|r| r.and_then(|p| finished(work, p))) {
                     None => climb.skipped("the selection has no pairwise form"),
                     Some(Ok(body)) => {
                         if let Some(declined) = declined.take() {
@@ -367,127 +368,6 @@ fn nary_where_pieces(
         },
     );
     of_the_given(served, given, &bodies).map(|pieces| pieces.stamped(&joined))
-}
-
-/// `a op b` with an empty body as the identity it is. The contacts
-/// the operands' pieces carried into the step stay where they still
-/// lie on the result's boundary, beside the step's own: a fold step's
-/// boolean reads only the touches of its two operands, never those
-/// between one operand's own pieces (the fold is the partition's
-/// fallback rung, W3e).
-fn combine(
-    work: &Work<'_>,
-    op: BoolOperation,
-    a: Pieces,
-    b: Pieces,
-    budget: &mut Budget,
-) -> Result<Pieces, BoolError> {
-    let empty = |x: &Pieces| x.body.faces.is_empty();
-    match (op, empty(&a), empty(&b)) {
-        (BoolOperation::Union, true, _) => Ok(b),
-        (BoolOperation::Union, _, true) => Ok(a),
-        (BoolOperation::Intersection, true, _) | (BoolOperation::Subtraction, true, _) => Ok(a),
-        (BoolOperation::Intersection, _, true) => Ok(b),
-        (BoolOperation::Subtraction, _, true) => Ok(a),
-        _ => {
-            budget.spend(NaryRung::LADDER)?;
-            let steps = [a.body.step(), b.body.step()];
-            let carried: Vec<_> = a.contacts.into_iter().chain(b.contacts).collect();
-            let mut out = crate::bool_api_core::boolean_under(
-                op,
-                a.body,
-                b.body,
-                work.tolerance,
-                None,
-                work.options.non_manifold,
-            )?;
-            for step in &steps {
-                out.body.follow_history(step);
-            }
-            if !carried.is_empty() && !out.body.faces.is_empty() {
-                let boxes = crate::intersect::compute_face_aabbs(&out.body);
-                out.contacts.extend(carried.into_iter().filter(|c| {
-                    crate::postprocess::zero_thickness::on_body_boundary(
-                        &c.location,
-                        &out.body,
-                        &boxes,
-                        &work.tolerance,
-                    )
-                }));
-            }
-            Ok(out)
-        }
-    }
-}
-
-/// `expr` by two-operand booleans; `None` when it cannot be expanded.
-fn fold(work: &Work<'_>, expr: &SetExpr, budget: &mut Budget) -> Option<Result<Pieces, BoolError>> {
-    let n = work.bodies.len();
-    let (op, x, y) = match expr {
-        SetExpr::Body(i) => return (*i < n).then(|| Ok(work.operand(*i))),
-        SetExpr::Any => return Some(all(work, BoolOperation::Union, budget)),
-        SetExpr::All => return Some(all(work, BoolOperation::Intersection, budget)),
-        SetExpr::And(x, y) => (BoolOperation::Intersection, x, y),
-        SetExpr::Or(x, y) => (BoolOperation::Union, x, y),
-        SetExpr::Minus(x, y) => (BoolOperation::Subtraction, x, y),
-        counting => {
-            return (n <= FALLBACK_COUNTING_LIMIT)
-                .then(|| disjunctive(work, |m| counting.holds(m, n), budget));
-        }
-    };
-    let a = fold(work, x, budget)?;
-    let b = fold(work, y, budget)?;
-    Some(a.and_then(|a| b.and_then(|b| combine(work, op, a, b, budget))))
-}
-
-/// Every body combined by `op`, in order.
-fn all(work: &Work<'_>, op: BoolOperation, budget: &mut Budget) -> Result<Pieces, BoolError> {
-    let mut acc = Pieces::whole(BRep::new());
-    for k in 0..work.bodies.len() {
-        acc = match k {
-            0 => work.operand(k),
-            _ => combine(work, op, acc, work.operand(k), budget)?,
-        };
-    }
-    Ok(acc)
-}
-
-/// ∪ over the membership subsets `keep` accepts of (∩ the subset − ∪
-/// the rest).
-fn disjunctive(
-    work: &Work<'_>,
-    keep: impl Fn(&BodySet) -> bool,
-    budget: &mut Budget,
-) -> Result<Pieces, BoolError> {
-    let n = work.bodies.len();
-    let mut acc = Pieces::whole(BRep::new());
-    for mask in 1u64..(1u64 << n) {
-        let inside: Vec<usize> = (0..n).filter(|&i| mask & (1 << i) != 0).collect();
-        if !keep(&BodySet::of(&inside)) {
-            continue;
-        }
-        let mut term = work.operand(inside[0]);
-        for &i in &inside[1..] {
-            term = combine(
-                work,
-                BoolOperation::Intersection,
-                term,
-                work.operand(i),
-                budget,
-            )?;
-        }
-        for i in (0..n).filter(|i| mask & (1 << i) == 0) {
-            term = combine(
-                work,
-                BoolOperation::Subtraction,
-                term,
-                work.operand(i),
-                budget,
-            )?;
-        }
-        acc = combine(work, BoolOperation::Union, acc, term, budget)?;
-    }
-    Ok(acc)
 }
 
 #[cfg(test)]

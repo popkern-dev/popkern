@@ -29,8 +29,7 @@ pub(super) enum HitGate {
 /// phantom half of the cylinder (measured: an arm-socket tool's
 /// discarded fragments sampled near a 180° arc front classified
 /// Inside and the assembly went non-manifold). Full closed rims have
-/// degenerate spans and keep the padded behavior; FINAL bodies only
-/// (the caller guards on `skip_hole_hits`).
+/// degenerate spans and keep the padded behavior.
 ///
 /// Parameter conventions differ between the solver window and the
 /// stored chart, so the gate is GEOMETRIC: the hit's 3D point (from
@@ -201,7 +200,12 @@ pub(super) fn axial_span_gate(
             origin: o, axis, ..
         } => Some((*o, *axis)),
         SurfaceGeometry::Cone { apex, axis, .. } => Some((*apex, *axis)),
-        _ => None,
+        SurfaceGeometry::Plane { .. }
+        | SurfaceGeometry::Sphere { .. }
+        | SurfaceGeometry::Torus { .. }
+        | SurfaceGeometry::Nurbs(_)
+        | SurfaceGeometry::Gregory(_)
+        | SurfaceGeometry::PolyhedralSpline(_) => None,
     };
     let Some((axis_origin, axis_dir)) = axis_frame else {
         return HitGate::Accept;
@@ -360,7 +364,11 @@ pub(super) fn multi_turn_band_hit(
             Some(p)
         }
         SurfaceGeometry::Nurbs(_) => None,
-        _ => return None,
+        SurfaceGeometry::Plane { .. }
+        | SurfaceGeometry::Sphere { .. }
+        | SurfaceGeometry::Torus { .. }
+        | SurfaceGeometry::Gregory(_)
+        | SurfaceGeometry::PolyhedralSpline(_) => return None,
     };
     let outer = crate::clip::face_uv_boundary(brep, face_handle)?;
     // Second signature for analytic charts: the OUTER loop must tile

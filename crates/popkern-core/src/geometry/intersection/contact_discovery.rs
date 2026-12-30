@@ -130,14 +130,14 @@ pub fn find_surface_contacts(
         let Some(slot) = slot_for(&out.contacts, (g0, scale.linear), same) else {
             continue;
         };
-        let Ok(classification) = classify_contact(s1, uv1, s2, uv2, scale) else {
+        let Some((classification, uv1, uv2)) = placed(s1, w1, &gap, (uv1, uv2), scale) else {
             continue;
         };
         admit(
             &mut out.contacts,
             slot,
             SurfaceContact {
-                point,
+                point: s1.point_at(uv1.0, uv1.1),
                 uv1,
                 uv2,
                 gap: g0,
@@ -220,14 +220,14 @@ fn one_sided(
         let Some(slot) = slot_for(&out.contacts, (g0, scale.linear), same) else {
             continue;
         };
-        let Ok(classification) = classify_contact(s1, uv1, s2, uv2, scale) else {
+        let Some((classification, uv1, uv2)) = placed(s1, w1, &gap, (uv1, uv2), scale) else {
             continue;
         };
         admit(
             &mut out.contacts,
             slot,
             SurfaceContact {
-                point,
+                point: s1.point_at(uv1.0, uv1.1),
                 uv1,
                 uv2,
                 gap: g0,
@@ -266,14 +266,7 @@ pub fn contact_from(
         return None;
     }
     let (_, uv2) = gap.at(s1, uv1)?;
-    let back = Gap { s2: s1, w2: w1 };
-    let (uv1, uv2) = singular::indistinct_row(s1, &gap, w1, uv1, scale)
-        .or_else(|| {
-            let (on2, on1) = singular::indistinct_row(s2, &back, w2, uv2, scale)?;
-            Some((on1, on2))
-        })
-        .unwrap_or((uv1, uv2));
-    let classification = classify_contact(s1, uv1, s2, uv2, scale).ok()?;
+    let (classification, uv1, uv2) = placed(s1, w1, &gap, (uv1, uv2), scale)?;
     Some(SurfaceContact {
         point: s1.point_at(uv1.0, uv1.1),
         uv1,
@@ -281,6 +274,40 @@ pub fn contact_from(
         gap: g0,
         classification,
     })
+}
+
+/// A contact read where it stands: what it is, and its parameters on each
+/// surface.
+type Placed = (ContactClassification, (f64, f64), (f64, f64));
+
+/// What the surfaces make of a critical point of their gap, and where the
+/// contact stands: on a pole of either chart it can't be told apart from,
+/// else where it was found. Every contact is placed here, so a trace that
+/// runs into one ends where the search says it is. (The search left one
+/// 2e-7 from a ball's pole, where the four arms ended, and a union the two
+/// did not part was refused for a pinch there: corpus ST-V 8874.)
+fn placed(
+    s1: &SurfaceGeometry,
+    w1: ParamWindow,
+    gap: &Gap<'_>,
+    (uv1, uv2): ((f64, f64), (f64, f64)),
+    scale: ContactScale,
+) -> Option<Placed> {
+    let (s2, w2) = (gap.s2, gap.w2);
+    let back = Gap { s2: s1, w2: w1 };
+    let row = singular::indistinct_row(s1, gap, w1, uv1, scale).or_else(|| {
+        let (on2, on1) = singular::indistinct_row(s2, &back, w2, uv2, scale)?;
+        Some((on1, on2))
+    });
+    // The pole stands for the contact where the two are parallel there too;
+    // where they are not, a hair off it, the contact stands where it is (a
+    // ball resting on a rod 1e-7 from its pole was no contact, and the march
+    // followed a curve across it: corpus BL-E 7364).
+    let read = |(uv1, uv2): ((f64, f64), (f64, f64))| {
+        let found = classify_contact(s1, uv1, s2, uv2, scale).ok()?;
+        Some((found, uv1, uv2))
+    };
+    row.and_then(read).or_else(|| read((uv1, uv2)))
 }
 
 /// Whether two contacts found at `a` and `b` on `s1` are one: the gap
@@ -383,14 +410,7 @@ impl Gap<'_> {
 /// The unit normal of `s` at `uv` in its evaluator's sense, exact at and
 /// beside a chart's pole.
 fn evaluated_normal(s: &SurfaceGeometry, uv: (f64, f64)) -> Option<crate::geometry::Vec3> {
-    let evaluated = s.normal_at(uv.0, uv.1).normalized();
-    let Some(n) = crate::geometry::chart::unit_normal(s, uv) else {
-        return evaluated;
-    };
-    Some(match evaluated {
-        Some(e) if e.dot(&n) < 0.0 => n * -1.0,
-        _ => n,
-    })
+    crate::geometry::chart::unit_normal(s, uv).or_else(|| s.normal_at(uv.0, uv.1).normalized())
 }
 
 /// `uv` moved by whole periods into `w`, padded by a hundredth of its

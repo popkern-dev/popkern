@@ -9,7 +9,7 @@ use popkern_core::geometry::intersection::surface_subdivision::Aabb;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
-use crate::classify::{point_in_solid_final, point_in_solid_final_on};
+use crate::classify::{point_in_solid, point_in_solid_on};
 use crate::error::PointClassification;
 use crate::merge::graph::IntersectionGraph;
 
@@ -33,7 +33,7 @@ pub(in crate::cellular) struct ClassifyCtx<'a> {
     pub rays_b: &'a crate::classify::RaySolid<'a>,
 }
 
-/// [`point_in_solid_final`] through `ctx`'s prepared operand when
+/// [`point_in_solid`] through `ctx`'s prepared operand when
 /// `solid` and `aabbs` are one of the two (the uncached path otherwise),
 /// read to a side of the boundary however near it
 /// ([`crate::classify::disputed::side_read`]).
@@ -48,8 +48,8 @@ pub(super) fn classify_against(
         .into_iter()
         .find(|r| std::ptr::eq(r.solid, solid) && std::ptr::eq(r.aabbs, aabbs));
     let class = match prepared {
-        Some(rays) => point_in_solid_final_on(point, rays, tolerance),
-        None => point_in_solid_final(point, solid, aabbs),
+        Some(rays) => point_in_solid_on(point, rays, tolerance),
+        None => point_in_solid(point, solid, aabbs),
     };
     crate::classify::disputed::side_read(class, point, solid, aabbs)
 }

@@ -53,6 +53,16 @@ impl SurfaceGeometry {
         }
     }
 
+    /// Whether the surface is flat: its chart is straight and has no end.
+    pub fn is_plane(&self) -> bool {
+        self.kind() == SurfaceKind::Plane
+    }
+
+    /// Whether the surface is a ring, closed both ways round.
+    pub fn is_torus(&self) -> bool {
+        self.kind() == SurfaceKind::Torus
+    }
+
     /// The surface's net, where it is a NURBS surface.
     pub fn as_nurbs(&self) -> Option<&NurbsSurface> {
         match self {

@@ -89,7 +89,7 @@ pub(crate) fn glue_result(
         },
         Err(e) => crate::decision::GeneralDeclineCause::GlueFailed(e),
     };
-    let reason = cause.to_string();
+    let reason = cause.clone();
     popkern_core::decision::emit(BoolDecision::GeneralDeclined { cause });
     Err(BoolError::GeneralBodyDeclined { reason })
 }

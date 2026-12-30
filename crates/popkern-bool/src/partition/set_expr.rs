@@ -73,7 +73,11 @@ impl SetExpr {
             SetExpr::And(a, b) | SetExpr::Or(a, b) | SetExpr::Minus(a, b) => {
                 a.max_body().max(b.max_body())
             }
-            _ => None,
+            SetExpr::Any
+            | SetExpr::All
+            | SetExpr::ExactlyOne
+            | SetExpr::Odd
+            | SetExpr::AtLeast(_) => None,
         }
     }
 }

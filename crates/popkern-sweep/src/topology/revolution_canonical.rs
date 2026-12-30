@@ -241,10 +241,9 @@ pub(crate) fn recognize_revolved_span(
             if !surface_agrees(nurbs, &geometry, gate) {
                 return None;
             }
-            let polar = |p: &Point3| {
-                let d = *p - center;
-                (d.dot(&sphere_axis) / radius).clamp(-1.0, 1.0).pacos()
-            };
+            // An arccosine stopped the seam 2e-8 short of the pole, which
+            // then was no pole to whoever read the face's trims.
+            let polar = |p: &Point3| (*p - center).angle_to(&sphere_axis);
             let basis = orthonormal_basis(sphere_axis);
             let phi0 = azimuth(&nurbs.point_at(0.5, 0.0), &center, &sphere_axis, basis);
             let sense = azimuth_sense(nurbs, &center, &sphere_axis, basis);

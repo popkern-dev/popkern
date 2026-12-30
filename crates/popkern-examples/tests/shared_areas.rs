@@ -37,9 +37,9 @@ fn without_the_shared_areas_ends_the_boxes_are_not() {
     assert!(failures(ROUNDED_BOXES, &[Mechanism::SharedAreaEnds]) > 0);
 }
 
+/// The domes need it no longer: the curves they meet in, and pieces with
+/// nothing between them, answer alone.
 #[test]
-fn without_the_same_places_they_are_not() {
-    for scene in [ROUNDED_BOXES, DOMES] {
-        assert!(failures(scene, &[Mechanism::SamePlaces]) > 0);
-    }
+fn without_the_same_places_the_boxes_are_not() {
+    assert!(failures(ROUNDED_BOXES, &[Mechanism::SamePlaces]) > 0);
 }

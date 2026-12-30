@@ -3,6 +3,7 @@
 //! Covers Gap 1 (error path coverage) and Gap 4 (boolean_ref / naming).
 
 #[cfg(test)]
+use crate::error::{InputFault, MergeFault, ResultFault};
 use popkern_core::{
     geometry::Vec3,
     naming::{Minting, OperationId},
@@ -53,30 +54,6 @@ fn a_failed_pair_names_its_faces_and_why() {
 }
 
 #[test]
-fn classification_failed_error_formats_correctly() {
-    let err = BoolError::ClassificationFailed {
-        face: FaceHandle::default(),
-        reason: "all rays inconclusive".to_string(),
-    };
-    let msg = format!("{err}");
-    assert!(
-        msg.contains("classification failed"),
-        "unexpected message: {msg}"
-    );
-    assert!(msg.contains("all rays inconclusive"));
-}
-
-#[test]
-fn classification_failed_matches_pattern() {
-    let fh = FaceHandle::default();
-    let err = BoolError::ClassificationFailed {
-        face: fh,
-        reason: "no rays".to_string(),
-    };
-    assert!(matches!(err, BoolError::ClassificationFailed { face, .. } if face == fh));
-}
-
-#[test]
 fn split_failed_error_formats_correctly() {
     let err = BoolError::SplitFailed {
         face: FaceHandle::default(),
@@ -91,32 +68,29 @@ fn split_failed_error_formats_correctly() {
 
 #[test]
 fn merge_failed_error_formats_correctly() {
-    let err = BoolError::MergeFailed {
-        stage: "loop_walk".to_string(),
-        reason: "non-manifold edge".to_string(),
-    };
+    let err = BoolError::MergeFailed(MergeFault::Vanished);
     let msg = format!("{err}");
     assert!(msg.contains("merge failed"), "unexpected: {msg}");
-    assert!(msg.contains("non-manifold edge"));
+    assert!(msg.contains("an empty result"));
 }
 
 #[test]
 fn validation_failed_error_formats_correctly() {
-    let err = BoolError::ValidationFailed("open shell".to_string());
+    let err = BoolError::ValidationFailed(ResultFault::Open { sides: 3 });
     let msg = format!("{err}");
     assert!(
         msg.contains("result validation failed"),
         "unexpected: {msg}"
     );
-    assert!(msg.contains("open shell"));
+    assert!(msg.contains("3 free half-edge"));
 }
 
 #[test]
 fn degenerate_input_error_formats_correctly() {
-    let err = BoolError::DegenerateInput("zero-volume solid".to_string());
+    let err = BoolError::DegenerateInput(InputFault::NoFaces);
     let msg = format!("{err}");
     assert!(msg.contains("degenerate input"), "unexpected: {msg}");
-    assert!(msg.contains("zero-volume solid"));
+    assert!(msg.contains("no faces"));
 }
 
 #[test]

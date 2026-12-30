@@ -9,20 +9,10 @@ use popkern_core::{
 };
 
 use crate::complex::links::Links;
-use crate::merge::graph::IntersectionGraph;
+use crate::error::{BoolError, MergeFault};
+use crate::merge::graph::{EdgeSource, IntersectionGraph};
+use crate::tolerance_zone::table::GROWTH_CAP_FACTOR;
 
-/// Attach curve geometry to a freshly created edge.
-///
-/// For shared (intersection) edges and self-loops: the graph's actual
-/// intersection curve, aligned to the canonical edge direction (na→nb)
-/// — both incident faces share the exact same [`CurveOnEdge`],
-/// enforcing the shared-geometry principle (spec §4.5, §9.2) for
-/// watertightness. For original/split edges: adopt the stored curve
-/// when its endpoints coincide with this edge's nodes — an untouched
-/// curved boundary edge synthesized as a line degraded arcs to their
-/// chords (a cylinder wall's bottom arc and the wedge ellipse both
-/// flattened; the chord then generated phantom edge-face hits and the
-/// mesher's boundary-first pass bailed on the off-surface curve).
 /// Widen `body`'s imprecision ceiling to its operands': a body scaled a
 /// thousandfold carries a ceiling a thousandfold wider (`refit` scales
 /// it), and the bare default stamped on its boolean declined a piece of
@@ -36,9 +26,40 @@ pub(crate) fn carry_imprecision_ceiling(
     }
 }
 
-/// Fragments of a SPLIT curved edge whose stored curve spans the whole
-/// original go through subrange + end-heal; otherwise a line from the
-/// endpoints.
+/// How far from `node` a curve that ends there may stop: what the vertex
+/// table may move a vertex by, and the ball its operand's vertex carries (a
+/// face brought onto another over a loose fit leaves the bent edges beside it
+/// where they were, and the ball holds the way).
+fn end_reach(graph: &IntersectionGraph, node: usize) -> f64 {
+    let ball = graph.vertex_balls.get(&node).copied().unwrap_or(0.0);
+    ball + GROWTH_CAP_FACTOR * graph.linear
+}
+
+/// Attach curve geometry to a freshly created edge.
+///
+/// For shared (intersection) edges and self-loops: the graph's actual
+/// intersection curve, aligned to the canonical edge direction (na→nb)
+/// — both incident faces share the exact same [`CurveOnEdge`],
+/// enforcing the shared-geometry principle (spec §4.5, §9.2) for
+/// watertightness. For original/split edges: adopt the stored curve
+/// when its endpoints coincide with this edge's nodes — an untouched
+/// curved boundary edge synthesized as a line degraded arcs to their
+/// chords (a cylinder wall's bottom arc and the wedge ellipse both
+/// flattened; the chord then generated phantom edge-face hits and the
+/// mesher's boundary-first pass bailed on the off-surface curve).
+///
+/// Where there is no curve to follow, or one that runs past these ends, the
+/// edge is the straight line between them (an operand's edge may have none,
+/// between two planes); where there is one and the line leaves it, no edge
+/// can be drawn. (Such a curve was once cut and fitted again onto ends up to
+/// 1e-2 off it: every curve is cut at its vertices before now, and in 20,567
+/// scenes none came here uncut.)
+///
+/// # Errors
+///
+/// [`MergeFault::EdgeOffItsCurve`]: a straight line in place of the curve
+/// was served, 4.4e-4 off both faces, and found only by the checks after
+/// (PK-1310).
 pub(super) fn attach_edge_curve(
     builder: &mut BRepBuilder,
     graph: &IntersectionGraph,
@@ -46,24 +67,27 @@ pub(super) fn attach_edge_curve(
     edge_h: EdgeHandle,
     na: usize,
     nb: usize,
-) {
+) -> Result<(), BoolError> {
     // An operand edge's pieces keep the accuracy its curve was built to
     // where that is coarser than the boolean's (`edge_tolerances`), and
     // the body's imprecision bound admits it as the operand's did.
-    if let crate::merge::graph::EdgeSource::Original(o, e)
-    | crate::merge::graph::EdgeSource::Split {
-        operand: o,
-        original: e,
-    } = graph.half_edges[sample_ghe].source
-        && let Some(&t) = graph.edge_tolerances.get(&(o, e))
-        && t > graph.linear
-    {
+    let own = match graph.half_edges[sample_ghe].source {
+        EdgeSource::Original(operand, original) | EdgeSource::Split { operand, original } => graph
+            .edge_tolerances
+            .get(&(operand, original))
+            .copied()
+            .filter(|t| *t > graph.linear),
+        EdgeSource::Shared { .. } => None,
+    };
+    if let Some(t) = own {
         let body = builder.brep_mut();
         if body.edges.contains_key(edge_h) {
             body.carry_edge_tolerance(edge_h, t);
             body.max_imprecision = body.max_imprecision.max(t);
         }
     }
+    // A place anywhere in the edge's tube is on the edge.
+    let own = own.unwrap_or(0.0);
     let is_shared = matches!(
         graph.half_edges[sample_ghe].source,
         crate::merge::graph::EdgeSource::Shared { .. }
@@ -107,15 +131,16 @@ pub(super) fn attach_edge_curve(
             use popkern_core::geometry::curve::CurveEval;
             let c0 = c.geometry.point_at(c.t_start);
             let c1 = c.geometry.point_at(c.t_end);
-            let tol = 1.0e-6;
-            if c0.distance_to(&p_start) < tol && c1.distance_to(&p_end) < tol {
+            let at_start = |p: &Point3| p.distance_to(&p_start) <= end_reach(graph, na) + own;
+            let at_end = |p: &Point3| p.distance_to(&p_end) <= end_reach(graph, nb) + own;
+            if at_start(&c0) && at_end(&c1) {
                 Some(c.clone())
-            } else if c0.distance_to(&p_end) < tol && c1.distance_to(&p_start) < tol {
+            } else if at_end(&c0) && at_start(&c1) {
                 let mut rev = c.clone();
                 std::mem::swap(&mut rev.t_start, &mut rev.t_end);
                 Some(rev)
             } else {
-                super::assemble_curve_adopt::subrange_healed_curve(c, &p_start, &p_end)
+                None
             }
         });
         if let Some(curve) = adopted {
@@ -123,6 +148,16 @@ pub(super) fn attach_edge_curve(
         } else {
             let dir = p_end - p_start;
             let len = dir.length();
+            if let Some(c) = stored {
+                let middle = p_start + dir * 0.5;
+                let (_, off) = crate::merge::graph_split::nearest_param_on_curve(c, &middle);
+                if off > popkern_core::tolerance::Tolerance::default().linear_reach() {
+                    return Err(BoolError::MergeFailed(MergeFault::EdgeOffItsCurve {
+                        at: middle,
+                        off,
+                    }));
+                }
+            }
             if len > 1e-12 {
                 let line = CurveOnEdge {
                     geometry: CurveGeometry::Line {
@@ -136,6 +171,7 @@ pub(super) fn attach_edge_curve(
             }
         }
     }
+    Ok(())
 }
 
 /// The stored pcurve for traversal direction `ghe` in `face_ref`'s
@@ -267,11 +303,10 @@ pub(super) fn install_fragment_pcurve(
     frag: &crate::merge::walk::Fragment,
     surface: Option<&popkern_core::geometry::surface::SurfaceGeometry>,
 ) {
-    use popkern_core::geometry::surface::SurfaceGeometry;
     let gh = &graph.half_edges[ghe];
     let open_original =
         gh.source.is_unsplit_original() && gh.origin != graph.half_edges[gh.twin].origin;
-    let nurbs_chart = matches!(surface, Some(SurfaceGeometry::Nurbs(_)));
+    let nurbs_chart = surface.is_some_and(|s| s.as_nurbs().is_some());
     let Some(surface) = surface.filter(|_| nurbs_chart || open_original) else {
         return; // analytic chart — the recompute authors exact pcurves
     };
@@ -292,7 +327,17 @@ pub(super) fn install_fragment_pcurve(
 /// cone's seam from the crossing). At the resolution the sliver is one
 /// place (PK-1131), and the fragments on either side meet across the
 /// edge.
+///
+/// An edge whose own two sides the ring takes is no sliver's: up its seam and
+/// back is a whole ball's outline, and retired so, a ball no cut came near was
+/// lost from the result, and a hole of its shape filled.
 fn ring_runs_out_and_back(graph: &IntersectionGraph, links: &Links, ring: &[usize]) -> bool {
+    if ring
+        .iter()
+        .all(|&h| ring.contains(&graph.half_edges[h].twin))
+    {
+        return false;
+    }
     let mut uses: popkern_math::hash::FastHashMap<usize, i32> = Default::default();
     for (edge, along) in ring.iter().filter_map(|&h| links.edge(graph, h)) {
         // The edge's two directions count against each other.
@@ -318,3 +363,7 @@ pub(super) fn encloses_nothing(
     }
     empty
 }
+
+#[cfg(test)]
+#[path = "assemble_edge_geometry_tests.rs"]
+mod tests;

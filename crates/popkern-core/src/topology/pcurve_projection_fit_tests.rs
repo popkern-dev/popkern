@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::geometry::Vec3;
+use crate::geometry::curve::CurveGeometry;
 
 fn plane() -> SurfaceGeometry {
     SurfaceGeometry::Plane {
@@ -92,4 +93,35 @@ fn the_interpolant_follows_a_kinked_edge_within_the_target() {
         })
         .fold(0.0_f64, f64::max);
     assert!(historical > 1e3 * linear, "historical error {historical:e}");
+}
+
+/// Tracks that run straight and turn hard just before their end, their knots
+/// crowded there. Even samples see nothing of the turn, nor does doubling
+/// them once, so the refinement gave up at 23 samples, 3e-3 to 5e-3 off.
+#[test]
+fn a_turn_hidden_beside_the_end_is_followed() {
+    let linear = 1.0e-8;
+    let xs: Vec<f64> = (0..=320).map(|k| (f64::from(k) / 320.0).powi(4)).collect();
+    for (turn, waves) in [(1.0e-3, 3.0), (1.0e-4, 0.0), (1.0e-4, 3.0), (1.0e-6, 0.0)] {
+        let at = |x: f64| {
+            let height = 5.0e-3 * (-x / turn).exp();
+            Point3::new(x, height * (waves * x / turn).cos(), 0.0)
+        };
+        let points: Vec<Point3> = xs.iter().map(|&x| at(x)).collect();
+        let curve =
+            crate::geometry::fitting::fit_curve(&points, &xs, 3, points.len()).expect("curve");
+        let curve = CurveOnEdge {
+            geometry: CurveGeometry::Nurbs(curve),
+            t_start: 0.0,
+            t_end: 1.0,
+        };
+        let fit =
+            measured_projection_interpolant(&plane(), &curve, (0.0, 1.0), linear, &sampler(&curve))
+                .expect("fit");
+        for k in 0..=4000 {
+            let f = (f64::from(k) / 4000.0).powi(4);
+            let off = fit.point_at(f).distance_to(&curve.geometry.point_at(f));
+            assert!(off <= 0.2 * linear, "turn {turn:e}, {off:e} off at {f}");
+        }
+    }
 }

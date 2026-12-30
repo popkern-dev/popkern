@@ -64,7 +64,7 @@ pub(crate) fn select_pieces(
             for (i, piece) in pieces.iter().enumerate() {
                 let boxes = popkern_bool::face_boxes::body_face_aabbs(piece);
                 let lies =
-                    popkern_bool::point_in_solid_final(&p, piece, &boxes).or_decline(|reason| {
+                    popkern_bool::point_in_solid(&p, piece, &boxes).or_decline(|reason| {
                         FeatureFailure::InvalidParameter {
                             parameter: "rule".into(),
                             value: format!("{rule:?}"),

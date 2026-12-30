@@ -13,6 +13,7 @@ mod build;
 mod identity;
 mod lamina_part;
 mod nary;
+mod pairwise;
 mod region_nesting;
 mod region_solids;
 mod select;
@@ -31,7 +32,7 @@ use popkern_core::geometry::Point3;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, BodyKind};
 
-use crate::error::BoolError;
+use crate::error::{BoolError, InputFault};
 
 /// The most bodies one partition holds in this stage.
 pub const MAX_BODIES: usize = 64;
@@ -142,9 +143,10 @@ pub fn partition(bodies: &[&BRep]) -> Result<Partition, BoolError> {
             &[BodyKind::Solid, BodyKind::Sheet],
         )?;
         if let Some((face, _)) = body.faces.iter().find(|(_, f)| f.surface.is_none()) {
-            return Err(BoolError::DegenerateInput(format!(
-                "body {operand} face {face:?} has no surface"
-            )));
+            return Err(BoolError::DegenerateInput(InputFault::FaceWithoutSurface {
+                body: operand,
+                face,
+            }));
         }
     }
     // Sheets enter as laminae: their free-boundary mirror loops are no

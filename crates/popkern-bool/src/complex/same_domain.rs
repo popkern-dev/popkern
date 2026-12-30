@@ -44,12 +44,14 @@ fn coincident(overlaps: &BTreeSet<FacePair>, x: FaceRef, y: FaceRef) -> bool {
 /// fragment is its primary (its loops become the complex face's).
 /// Groups follow their lowest fragment index; within a directly
 /// matched group, operand A's fragment leads (the cellular rules keep
-/// A's copy of a shared skin).
+/// A's copy of a shared skin). Pieces of faces that are no pair of
+/// `overlaps` group where `one_patch` says they lie on each other.
 pub(crate) fn same_domain_groups(
     graph: &IntersectionGraph,
     fragments: &[Fragment],
     reps: &BTreeMap<usize, SpanRep>,
     overlaps: &[FacePair],
+    one_patch: &dyn Fn(&Fragment, &Fragment) -> bool,
 ) -> Vec<Vec<usize>> {
     let overlap_set: BTreeSet<FacePair> = overlaps.iter().copied().collect();
     let sigs: Vec<Vec<usize>> = fragments
@@ -75,7 +77,9 @@ pub(crate) fn same_domain_groups(
                     continue;
                 }
                 let (fa, fb) = (fragments[i].face, fragments[j].face);
-                if fa.operand != fb.operand && coincident(&overlap_set, fa, fb) {
+                if fa.operand != fb.operand
+                    && (coincident(&overlap_set, fa, fb) || one_patch(&fragments[i], &fragments[j]))
+                {
                     group.push(j);
                     group_of[j] = gi;
                 }

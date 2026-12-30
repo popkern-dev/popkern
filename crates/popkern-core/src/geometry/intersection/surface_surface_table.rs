@@ -321,3 +321,7 @@ fn shared_axis(
 #[cfg(test)]
 #[path = "surface_surface_table_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "exact_claims_tests.rs"]
+mod exact_claims;

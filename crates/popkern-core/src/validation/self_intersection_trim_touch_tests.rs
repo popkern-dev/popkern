@@ -107,3 +107,40 @@ fn inside_by_less_than_the_resolution_is_on_the_edge() {
     assert_eq!(read(0.6), Some(Boundary));
     assert_eq!(read(3.0), Some(Interior));
 }
+
+/// Asked by a point of the crossing alone, as the free-form readers know it:
+/// the top's plane and the ball meet in a circle that touches the top's edge
+/// from outside, or goes in over it. Recorded failing state: there was no such
+/// question, and one sample on an edge and inside the other face was a
+/// crossing (corpus CW-V 11140, WW-E 10049).
+#[test]
+fn a_crossing_known_by_a_point_tells_a_touch_from_an_entry() {
+    use crate::geometry::Point3;
+    use crate::geometry::surface::SurfaceGeometry;
+    let linear = Tolerance::default().linear();
+    let cube = BRep::unit_cube().expect("cube");
+    let on_top = |p: &Point3| (p.z - 1.0).abs() < 1e-12;
+    let top = cube
+        .faces
+        .keys()
+        .find(|&f| cube.face_outer_loop_positions(f).iter().all(on_top))
+        .expect("a top");
+    // A circle of radius 0.3 in the top's plane, its nearest point `beyond`
+    // the edge x = 1.
+    let touches = |beyond: f64, at: Point3| {
+        let ball = SurfaceGeometry::Sphere {
+            center: Point3::new(1.0 + 0.3 + beyond, 0.5, 1.4),
+            radius: 0.5,
+            axis: crate::geometry::Vec3::new(0.0, 0.0, 1.0),
+        };
+        let plane = &cube.faces[top].surface.as_ref().expect("a plane").geometry;
+        cube.meets_boundary_from_outside((top, plane), &ball, &at, linear)
+    };
+    let edge = Point3::new(1.0, 0.5, 1.0);
+    assert!(touches(0.0, edge), "tangent to the edge");
+    assert!(touches(-0.3 * linear, edge), "a third of a resolution in");
+    assert!(!touches(
+        -1.0e-3,
+        Point3::new(1.0, 0.5 + 0.024_474_476, 1.0)
+    ));
+}

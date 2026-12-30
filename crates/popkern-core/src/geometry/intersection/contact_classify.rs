@@ -137,6 +137,17 @@ impl SurfaceContactKind {
             | Self::Undecided { .. } => false,
         }
     }
+
+    /// Whether they cross there along two branches.
+    pub(crate) fn is_crossing(&self) -> bool {
+        match self {
+            Self::CrossingPoint { .. } => true,
+            Self::TangentPoint { .. }
+            | Self::TangentCurve { .. }
+            | Self::Coincident
+            | Self::Undecided { .. } => false,
+        }
+    }
 }
 
 /// The classification and the evidence behind it.
@@ -200,22 +211,10 @@ fn classify_contact_at(
             scale.linear
         )));
     }
-    // At a pole of a chart its evaluated normal (a sphere's, exact),
-    // where the chart's own is none: else the parallel test below was
-    // skipped there and a ball's pole lying on a cylinder it crosses
-    // read as a contact (PK-1179).
-    let normal = |s: &SurfaceGeometry, uv: (f64, f64)| {
-        unit_normal(s, uv)
-            .or_else(|| s.normal_at(uv.0, uv.1).normalized())
-            .or_else(|| {
-                beside_degenerate_jacobian(s, uv, 1e-9)
-                    .and_then(|w| s.normal_at(w.0, w.1).normalized())
-            })
-    };
-    let n = normal(s1, uv1)
-        .or_else(|| normal(s2, uv2))
+    let n = normal_there(s1, uv1)
+        .or_else(|| normal_there(s2, uv2))
         .ok_or_else(|| CoreError::PreconditionFailed("no normal at the contact".into()))?;
-    if let Some(n2) = normal(s2, uv2) {
+    if let Some(n2) = normal_there(s2, uv2) {
         // Parallel within the angle a gap of ε subtends over the extent.
         let sin = n.cross(&n2).length();
         if sin > 4.0 * scale.linear / scale.extent + 1e-9 {
@@ -226,23 +225,8 @@ fn classify_contact_at(
     }
     let (e1, e2) = frame(s1, uv1, n);
     let floor = scale.curvature_floor();
-    // Beside the contact, heights along the surface's own normal there:
-    // along the contact's, a ball a thousandth from its pole bends half as
-    // much as it does, its circle's bending lying in the circle's plane.
-    let form_at = |s: &SurfaceGeometry, w: (f64, f64)| {
-        let own = unit_normal(s, w)?;
-        frame_form(
-            s,
-            w,
-            if own.dot(&n) < 0.0 { own * -1.0 } else { own },
-            e1,
-            e2,
-        )
-    };
-    // At a pole the chart has no form of its own: the one across it.
-    let form = |s: &SurfaceGeometry, uv: (f64, f64)| {
-        frame_form(s, uv, n, e1, e2).or_else(|| ring::form_across(s, uv, &|w| form_at(s, w)))
-    };
+    let form_at = |s: &SurfaceGeometry, w: (f64, f64)| form_beside(s, w, (n, e1, e2));
+    let form = |s: &SurfaceGeometry, uv: (f64, f64)| form_there(s, uv, (n, e1, e2));
     let (form1, form2) = (form(s1, uv1), form(s2, uv2));
     // The surfaces' own sharpest bending there: a ring wider than a
     // quarter of its radius leaves the surface's neighbourhood (a ball
@@ -357,21 +341,13 @@ fn classify_contact_at(
 }
 
 fn unit_normal(s: &SurfaceGeometry, uv: (f64, f64)) -> Option<Vec3> {
-    let su = s.partial_u(uv.0, uv.1);
-    let sv = s.partial_v(uv.0, uv.1);
-    let n = su.cross(&sv);
-    let evaluated = s.normal_at(uv.0, uv.1);
-    if !regular(s, uv) {
-        // At or beside a chart's pole, the pole's normal; else (an apex,
-        // a collapsed net) the evaluator's own.
-        return crate::geometry::chart::unit_normal(s, uv)
-            .map(|n| if n.dot(&evaluated) < 0.0 { n * -1.0 } else { n })
-            .or_else(|| evaluated.normalized());
+    let evaluated = s.normal_at(uv.0, uv.1).normalized();
+    if regular(s, uv) {
+        return evaluated;
     }
-    // The cross product is the precise direction; its sense is the
-    // evaluator's (a chart's S_u × S_v may point inward).
-    let n = n.normalized()?;
-    Some(if n.dot(&evaluated) < 0.0 { n * -1.0 } else { n })
+    // At or beside a chart's pole, the pole's normal; else (an apex, a
+    // collapsed net) the evaluator's own.
+    crate::geometry::chart::unit_normal(s, uv).or(evaluated)
 }
 
 /// An orthonormal frame of the tangent plane normal to `n`, its first
@@ -404,21 +380,57 @@ const STEEPEST: f64 = 0.5;
 
 /// How the gap between two surfaces bends at a place where they are near
 /// parallel, along its two principal directions: the eigenvalues of
-/// `D = II₁ − II₂`, ascending. `None` where a chart is singular there, or
-/// the two stand steeper than sixty degrees: no tangent plane is near both.
+/// `D = II₁ − II₂`, ascending; at a chart's pole read across it. `None`
+/// where a surface has no tangent plane there, or the two stand steeper than
+/// sixty degrees: no plane is near both.
 pub fn relative_bending(
     (s1, uv1): (&SurfaceGeometry, (f64, f64)),
     (s2, uv2): (&SurfaceGeometry, (f64, f64)),
 ) -> Option<[f64; 2]> {
-    let n = unit_normal(s1, uv1)?;
-    if unit_normal(s2, uv2)?.dot(&n).abs() < STEEPEST {
+    let n = normal_there(s1, uv1)?;
+    if normal_there(s2, uv2)?.dot(&n).abs() < STEEPEST {
         return None;
     }
     let (e1, e2) = frame(s1, uv1, n);
-    let f1 = frame_form(s1, uv1, n, e1, e2)?;
-    let f2 = frame_form(s2, uv2, n, e1, e2)?;
+    let f1 = form_there(s1, uv1, (n, e1, e2))?;
+    let f2 = form_there(s2, uv2, (n, e1, e2))?;
     let gap = [0, 1].map(|i| [0, 1].map(|j| f1[i][j] - f2[i][j]));
     Some(symmetric_eigen(gap).0)
+}
+
+/// The unit normal at a place; at a pole of a chart its evaluated normal (a
+/// sphere's, exact), where the chart's own is none: else a ball's pole lying
+/// on a cylinder it crosses read as a contact (PK-1179).
+fn normal_there(s: &SurfaceGeometry, uv: (f64, f64)) -> Option<Vec3> {
+    unit_normal(s, uv)
+        .or_else(|| s.normal_at(uv.0, uv.1).normalized())
+        .or_else(|| {
+            beside_degenerate_jacobian(s, uv, 1e-9).and_then(|w| s.normal_at(w.0, w.1).normalized())
+        })
+}
+
+/// [`frame_form`]; at a pole, where the chart has none, the one across it.
+fn form_there(
+    s: &SurfaceGeometry,
+    uv: (f64, f64),
+    (n, e1, e2): (Vec3, Vec3, Vec3),
+) -> Option<[[f64; 2]; 2]> {
+    let beside = |w| form_beside(s, w, (n, e1, e2));
+    frame_form(s, uv, n, e1, e2).or_else(|| ring::form_across(s, uv, &beside))
+}
+
+/// The height form at `w` beside a contact of normal `n`, along the surface's
+/// own normal there: along the contact's, a ball a thousandth from its pole
+/// bends half as much as it does, its circle's bending lying in the circle's
+/// plane.
+fn form_beside(
+    s: &SurfaceGeometry,
+    w: (f64, f64),
+    (n, e1, e2): (Vec3, Vec3, Vec3),
+) -> Option<[[f64; 2]; 2]> {
+    let own = unit_normal(s, w)?;
+    let own = if own.dot(&n) < 0.0 { own * -1.0 } else { own };
+    frame_form(s, w, own, e1, e2)
 }
 
 /// Surface `s`'s height form `½ tᵀ II t` over the tangent plane, in the

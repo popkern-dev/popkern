@@ -133,7 +133,7 @@ fn into_error_fallback_when_no_error_set() {
     };
     let err = diag.into_error();
     assert!(
-        matches!(err, BoolError::MergeFailed { .. }),
+        matches!(err, BoolError::MergeFailed(_)),
         "expected MergeFailed fallback"
     );
 }
@@ -236,7 +236,7 @@ fn a_hollow_solids_void_faces_are_winding_honest_and_face_the_void() {
     let dishonest = result.validate_winding_honesty_all();
     assert!(dishonest.is_empty(), "{dishonest:?}");
     let boxes = crate::face_boxes::body_face_aabbs(&result);
-    let class = |p: Point3| crate::classify::point_in_solid_final(&p, &result, &boxes).known();
+    let class = |p: Point3| crate::classify::point_in_solid(&p, &result, &boxes).known();
     assert_eq!(
         class(Point3::new(1.5, 1.5, 1.5)),
         Some(PointClassification::Outside)

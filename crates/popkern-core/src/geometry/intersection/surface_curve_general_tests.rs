@@ -1,5 +1,6 @@
 use super::*;
 use crate::geometry::curve::CurveGeometry;
+use crate::geometry::nurbs_curve::NurbsCurve;
 use crate::geometry::surface::SurfaceEval;
 use crate::geometry::surface::SurfaceGeometry;
 use crate::geometry::{Point3, Vec3};

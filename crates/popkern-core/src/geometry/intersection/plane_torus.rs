@@ -17,6 +17,7 @@ use crate::geometry::curve::CurveEval;
 use crate::geometry::intersection::circle_of_revolution::{
     circle_curve_on, station_in_window, torus_tube_station,
 };
+use crate::geometry::intersection::cylinder_cylinder::STRAIGHT;
 use crate::geometry::intersection::surface_surface::SurfaceSurfaceIntersection;
 use crate::geometry::surface::SurfaceGeometry;
 use crate::geometry::{Point3, Vec3};
@@ -113,12 +114,19 @@ fn intersect_impl(
     // arm handles those planes exactly. A configuration snaps only
     // when the snap's worst-case geometric error stays within the
     // linear tolerance.
-    let sin_ax = (1.0 - cos_ax * cos_ax).max(0.0).sqrt();
+    let sin_ax = n_hat.cross(&axis_n).length();
 
     // ── Axis-perpendicular plane: circles at fixed tube stations ──
-    if sin_ax * (big_r.abs() + r) <= lin {
-        // Axial offset of the plane from the torus centre.
-        let h = -dc / cos_ax;
+    // Axial offset of the plane from the torus centre.
+    let h = -dc / cos_ax;
+    // A circle leaves the section by the tilt's rise over the sine they cross
+    // at (half the tube's chord over its radius).
+    let rise = sin_ax * (big_r.abs() + r);
+    let is_flat = match half_chord(r, h) {
+        Some(s) => rise == 0.0 || rise * r <= STRAIGHT * lin * s,
+        None => rise <= lin,
+    };
+    if is_flat {
         if (h.abs() - r).abs() <= lin {
             return Some(Vec::new()); // tangent at tube extreme: silent
         }
@@ -153,7 +161,7 @@ fn intersect_impl(
     }
 
     // ── Axis-containing plane: two exact tube circles ──
-    if cos_ax.abs() * r <= lin && dc.abs() <= lin {
+    if cos_ax.abs() * r + dc.abs() <= lin {
         let m_hat = axis_n.cross(&n_hat).normalized()?;
         let mut curves = Vec::new();
         for sign in [1.0f64, -1.0] {

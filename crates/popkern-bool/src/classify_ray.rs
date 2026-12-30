@@ -27,7 +27,6 @@ pub(super) fn ray_crossing_count(
     brep: &BRep,
     face_aabbs: &[(FaceHandle, Aabb)],
     tolerance: &Tolerance,
-    skip_hole_hits: bool,
     rays: Option<&super::RaySolid<'_>>,
 ) -> Result<usize, ()> {
     let ray_curve = CurveGeometry::Line {
@@ -73,10 +72,7 @@ pub(super) fn ray_crossing_count(
         // honestly assigned to either face; the vote loop's other
         // directions decide instead. Analytic faces keep their tuned
         // trim gates (below) untouched.
-        let is_nurbs = matches!(
-            surface,
-            popkern_core::geometry::surface::SurfaceGeometry::Nurbs(_)
-        );
+        let is_nurbs = surface.as_nurbs().is_some();
         let band = 0.05;
         let (qu, qv) = if is_nurbs {
             let (du, dv) = (u_max - u_min, v_max - v_min);
@@ -149,7 +145,17 @@ pub(super) fn ray_crossing_count(
                                 (0.005 * dv)
                                     .min(0.25 * chart_window::knot_span_width(&n.knots_v, *v)),
                             ),
-                            _ => (0.005 * du, 0.005 * dv),
+                            popkern_core::geometry::surface::SurfaceGeometry::Plane { .. }
+                            | popkern_core::geometry::surface::SurfaceGeometry::Cylinder {
+                                ..
+                            }
+                            | popkern_core::geometry::surface::SurfaceGeometry::Cone { .. }
+                            | popkern_core::geometry::surface::SurfaceGeometry::Sphere { .. }
+                            | popkern_core::geometry::surface::SurfaceGeometry::Torus { .. }
+                            | popkern_core::geometry::surface::SurfaceGeometry::Gregory(_)
+                            | popkern_core::geometry::surface::SurfaceGeometry::PolyhedralSpline(
+                                _,
+                            ) => (0.005 * du, 0.005 * dv),
                         };
                         let near_edge = (*u - u_min).abs() < band_u
                             || (*u - u_max).abs() < band_u
@@ -248,19 +254,16 @@ pub(super) fn ray_crossing_count(
                     // gate was measured to break simple cube CSG, and
                     // holes on periodic charts have unresolved seam
                     // branches.
-                    let is_plane = matches!(
-                        surface,
-                        popkern_core::geometry::surface::SurfaceGeometry::Plane { .. }
-                    );
+                    let is_plane = surface.is_plane();
                     // Boundary-derived geometric gates (classify_ray_gates.rs):
                     // cylinder angular span, sphere cap, cylinder/cone axial
-                    // span (FINAL bodies only), and the plane in-plane box
-                    // (both modes). Evaluated in the original order with the
+                    // span, and the plane in-plane
+                    // box. Evaluated in the original order with the
                     // original short-circuits: a SkipHit stops the chain (the
                     // hit is discarded before later gates run), PoisonRay
                     // aborts the ray. Each gate returns Accept immediately
                     // for non-matching surface types.
-                    let verdict = if skip_hole_hits {
+                    let verdict = {
                         let mut gate = gates::cylinder_angular_gate(
                             brep,
                             *face_handle,
@@ -302,8 +305,6 @@ pub(super) fn ray_crossing_count(
                             );
                         }
                         gate
-                    } else {
-                        HitGate::Accept
                     };
                     let verdict = if matches!(verdict, HitGate::Accept) {
                         gates::plane_box_gate(
@@ -336,10 +337,7 @@ pub(super) fn ray_crossing_count(
                     // the cell border is ambiguous (it belongs to the
                     // neighbouring patch as much as this one) and
                     // poisons the ray like a near-tangent hit.
-                    if matches!(
-                        surface,
-                        popkern_core::geometry::surface::SurfaceGeometry::Torus { .. }
-                    ) {
+                    if surface.is_torus() {
                         match chart_trim::torus_cell_gate(
                             brep,
                             *face_handle,
@@ -393,13 +391,10 @@ pub(super) fn ray_crossing_count(
                     // padded box and a buried tool fragment classified
                     // Outside, dropping two pocket walls). Scoped to
                     // PLANE charts (affine pcurves, no seam branches)
-                    // and to FINAL bodies (`skip_hole_hits`): mid-split
-                    // states carry STALE pcurves — recompute runs at
-                    // the end of the operation — and a stale polygon
-                    // rejects hits that ARE on the face (measured:
-                    // cube ∩ cube misclassified during the stage
-                    // classification).
-                    if skip_hole_hits && is_plane {
+                    // and to whole bodies: a half-split one carries
+                    // stale pcurves, whose polygon rejects hits that
+                    // are on the face, and is never asked about.
+                    if is_plane {
                         match hit_inside_outer_loop(brep, *face_handle, *u, *v) {
                             Some(true) => {}
                             Some(false) => {
@@ -414,20 +409,13 @@ pub(super) fn ray_crossing_count(
                             None => return Err(()),
                         }
                     }
-                    // INNER-loop (hole) hits are dropped in BOTH
-                    // modes: a plane face's inner loops are its
-                    // brought-in holes, whose pcurves are the
-                    // operand's originals and survive splits intact —
-                    // only new/split edges carry the mid-split
-                    // staleness that scopes the OUTER gate above.
-                    // Counting a hole-covered plane hit flipped the
+                    // INNER-loop (hole) hits are dropped. Counting a hole-covered plane hit flipped the
                     // parity of every ray rising through the nut's
                     // open thread bottom (a below-body sample read
                     // Inside and the void cylinder was kept, PK-464).
-                    // Curved FINAL faces drop hits in their holes too
+                    // Curved faces drop hits in their holes too
                     // (a web's notch through a ring wall, PK-758).
                     let curved_hole = !is_plane
-                        && skip_hole_hits
                         && crate::classify_uv_loops::hit_in_periodic_hole(
                             brep,
                             *face_handle,

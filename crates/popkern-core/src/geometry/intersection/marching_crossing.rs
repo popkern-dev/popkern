@@ -22,6 +22,7 @@ use super::marching_crossing_contact::{
 use super::marching_newton::march_project_with_iters;
 use super::marching_rebranch::march_periods;
 use super::marching_rules::Holds;
+use super::marching_settle::settled;
 use super::marching_step::on_windows;
 use super::{MarchEnd, MarchSample};
 use crate::geometry::Vec3;
@@ -33,9 +34,9 @@ use crate::tolerance::Tolerance;
 
 /// One march's surfaces, windows and tolerance.
 pub(super) struct Crossing<'a> {
-    s1: (&'a SurfaceGeometry, Window),
-    s2: (&'a SurfaceGeometry, Window),
-    tolerance: &'a Tolerance,
+    pub(super) s1: (&'a SurfaceGeometry, Window),
+    pub(super) s2: (&'a SurfaceGeometry, Window),
+    pub(super) tolerance: &'a Tolerance,
     /// The way left to travel before a crossing is searched for again: to
     /// the reach of the contact the last search found.
     wait: std::cell::Cell<f64>,
@@ -74,6 +75,13 @@ impl<'a> Crossing<'a> {
     /// toward zero within reach (`approaching`): the search is a Newton
     /// over closest points, and run at every near-tangent step it held
     /// a ball and a NURBS sheet past ten minutes.
+    ///
+    /// A step may be longer than the way there: past the crossing the sine
+    /// rises again and nothing lies ahead. The normals' cross product then
+    /// runs the other way along it, and the crossing is looked for from where
+    /// the step set out. Unseen, a march back from a departure went over onto
+    /// the arm across, turned there and came back, and the arms had a loop two
+    /// zones long between them (corpus SR-V 14331).
     pub(super) fn push(
         &self,
         samples: &mut Vec<MarchSample>,
@@ -81,6 +89,15 @@ impl<'a> Crossing<'a> {
         fallback: Vec3,
         step: f64,
     ) -> Option<MarchEnd> {
+        if let Some(prev) = samples.last()
+            && self.passed_over(prev, &sample)
+            && let Some(travel) = (sample.point - prev.point).normalized()
+            && let far = 0.25 * sample.point.distance_to(&prev.point)
+            && let Some((at, zone)) = self.crossing_ahead(prev, travel, far.max(step))
+        {
+            self.arrive(samples, at, zone, step);
+            return Some(MarchEnd::Node);
+        }
         let ahead = match samples.last() {
             Some(prev) if self.waited(prev, &sample) && self.approaching(prev, &sample, step) => {
                 let travel = (sample.point - prev.point).normalized().unwrap_or(fallback);
@@ -102,44 +119,6 @@ impl<'a> Crossing<'a> {
         }
     }
 
-    /// Whether `samples`, a whole trace, never left the zone of a touch
-    /// beside their first: a point, however the trace ended.
-    pub(super) fn round_a_touch(&self, samples: &[MarchSample]) -> bool {
-        let Some(first) = samples.first() else {
-            return false;
-        };
-        // Read at the scale of the faces, not of a trace gone nowhere, nor
-        // of a chart's row beside its pole: a face is as wide there as it is
-        // across its middle (BB-I 7271, a touch on a ball's pole).
-        let middle = |(lo, hi): (f64, f64)| 0.5 * (lo + hi);
-        let across = |(s, w): (&SurfaceGeometry, Window), (u, v): (f64, f64)| {
-            let speeds = |u: f64, v: f64| {
-                let (du, dv) = s.first_partials(u, v);
-                [du.length(), dv.length()].map(|x| if x.is_finite() { x } else { 0.0 })
-            };
-            let here = speeds(u, v);
-            let (along, over) = (speeds(u, middle(w.1))[0], speeds(middle(w.0), v)[1]);
-            let widths = [
-                (w.0.1 - w.0.0) * here[0].max(along),
-                (w.1.1 - w.1.0) * here[1].max(over),
-            ];
-            let finite = widths.into_iter().filter(|x| x.is_finite() && *x > 0.0);
-            finite.fold(f64::INFINITY, f64::min)
-        };
-        let faces =
-            across(self.s1, (first.u1, first.v1)).min(across(self.s2, (first.u2, first.v2)));
-        if !faces.is_finite() {
-            return false;
-        }
-        let scales = (faces / 16.0, NEAR_TANGENT);
-        let touch = contact_near(self.s1, self.s2, first, scales, self.tolerance)
-            .filter(|c| c.classification.kind.is_touch());
-        let zone = touch
-            .as_ref()
-            .and_then(|c| Some((c.point, touch_zone(c, self.tolerance)?)));
-        zone.is_some_and(|(at, zone)| samples.iter().all(|s| s.point.distance_to(&at) <= zone))
-    }
-
     /// Whether the march, stepping from `prev` to `sample`, has covered the
     /// way to the last contact found. Searched again at every step on the
     /// way, one crossing met by hundreds of traces cost a scene its whole
@@ -148,6 +127,20 @@ impl<'a> Crossing<'a> {
         let left = self.wait.get() - sample.point.distance_to(&prev.point);
         self.wait.set(left.max(0.0));
         left <= 0.0
+    }
+
+    /// Whether a step from `prev` to `sample`, near tangent all the way, went
+    /// over a crossing: the normals' cross product, which runs along a curve
+    /// one way until it passes one, turned round.
+    fn passed_over(&self, prev: &MarchSample, sample: &MarchSample) -> bool {
+        let across = |s: &MarchSample| {
+            let n1 = self.s1.0.normal_at(s.u1, s.v1).normalized()?;
+            let n2 = self.s2.0.normal_at(s.u2, s.v2).normalized()?;
+            Some(n1.cross(&n2)).filter(|c| c.length() < NEAR_TANGENT)
+        };
+        let travel = sample.point - prev.point;
+        let along = |s: &MarchSample| across(s).map(|c| c.dot(&travel));
+        matches!((along(prev), along(sample)), (Some(a), Some(b)) if a * b < 0.0)
     }
 
     /// The crossing `ahead` finds, its sample and zone.
@@ -333,41 +326,61 @@ impl Crossing<'_> {
     /// last sample its record ran the chord between, off both surfaces
     /// (a cylinder and a frustum crossing at their touch, the branch
     /// arriving 0.24 short of it: the record strayed 0.16 off both, its
-    /// end dangled in the walk). Outside the zone each station is
-    /// projected onto the intersection; inside it, where the surfaces lie
-    /// within the tolerance of each other and the intersection's
-    /// projection is singular, onto the first surface, kept where it lies
-    /// on the second within the tolerance. A station that fails is
-    /// skipped.
-    fn approach(&self, samples: &mut Vec<MarchSample>, at: &MarchSample, zone: f64, step: f64) {
+    /// end dangled in the walk). Each station is projected onto the
+    /// intersection until it is [`STRAIGHT_IN`] zones off; from the last of
+    /// them the way is straight, projected onto the first surface and kept
+    /// where it lies on the second within the tolerance. A station that fails
+    /// is skipped.
+    ///
+    /// Where the surfaces stand a gap apart at the crossing the branches pass
+    /// it by, bending away from its arms the nearer they come: the way in has
+    /// to leave them. Straight from a point of a branch the gap goes from
+    /// nothing to the crossing's own. Followed on to the zone and set on an
+    /// older chord there, an arm jumped 14e-6 aside, over the seam it ran
+    /// beside, back, and over it again (corpus BG-V 17776).
+    pub(super) fn approach(
+        &self,
+        samples: &mut Vec<MarchSample>,
+        at: &MarchSample,
+        zone: f64,
+        step: f64,
+    ) {
         let Some(start) = samples.last().cloned() else {
             return;
         };
-        let chord = at.point - start.point;
-        let length = chord.length();
-        let Some(dir) = chord.normalized() else {
-            return;
-        };
-        let stations = (length / step.max(self.tolerance.linear())).ceil() as usize;
         let (s1, s2) = (self.s1.0, self.s2.0);
-        let mut prev = start.clone();
-        for k in 1..stations.min(MAX_APPROACH) {
-            let target = start.point + chord * (k as f64 / stations as f64);
-            let station = if target.distance_to(&at.point) > zone {
-                project_pair(s1, s2, &prev, &target, &dir, self.tolerance)
-            } else {
-                None
-            }
-            .or_else(|| project_first(s1, s2, &prev, &target, self.tolerance));
-            if let Some(q) = station
-                .filter(|q| q.point.distance_to(&at.point) < prev.point.distance_to(&at.point))
-            {
-                samples.push(q.clone());
-                prev = q;
+        let mut prev = start;
+        for along in [true, false] {
+            let from = prev.point;
+            let chord = at.point - from;
+            let Some(dir) = chord.normalized() else {
+                return;
+            };
+            let stations = (chord.length() / step.max(self.tolerance.linear())).ceil() as usize;
+            for k in 1..stations.min(MAX_APPROACH) {
+                let target = from + chord * (k as f64 / stations as f64);
+                if along && target.distance_to(&at.point) <= STRAIGHT_IN * zone {
+                    break;
+                }
+                let on_both = along
+                    .then(|| project_pair(s1, s2, &prev, &target, &dir, self.tolerance))
+                    .flatten();
+                let station =
+                    on_both.or_else(|| project_first(s1, s2, &prev, &target, self.tolerance));
+                let nearer = |q: &MarchSample| {
+                    q.point.distance_to(&at.point) < prev.point.distance_to(&at.point)
+                };
+                if let Some(q) = station.filter(nearer) {
+                    samples.push(q.clone());
+                    prev = q;
+                }
             }
         }
     }
 }
+
+/// The zones off a crossing its arms come straight in from.
+const STRAIGHT_IN: f64 = 2.0;
 
 /// Drops `samples`' last where it stepped past the crossing `at` its trace
 /// ends in: the crossing pushed after it lay behind, and the record ran past
@@ -384,7 +397,11 @@ fn drop_overshoot(samples: &mut Vec<MarchSample>, at: &MarchSample) {
 /// Most stations an approach to a crossing places.
 const MAX_APPROACH: usize = 256;
 
-/// `target` projected onto the intersection from `prev`'s parameters.
+/// `target` projected onto the intersection from `prev`'s parameters, and
+/// settled on it: where the surfaces cross at a shallow angle the chord to the
+/// crossing lies within the tolerance of both, and left on it an arm was cut
+/// across its own bend, 1.2e-4 beside where it runs. The arm's seed was then
+/// on no curve yet and it was followed twice (corpus SW-V 6477, SR-V 14331).
 fn project_pair(
     s1: &SurfaceGeometry,
     s2: &SurfaceGeometry,
@@ -397,6 +414,7 @@ fn project_pair(
     let uv2 = project_point_to_uv_near(s2, target, prev.u2, prev.v2)?;
     let (q, _) =
         march_project_with_iters(s1, uv1.0, uv1.1, s2, uv2.0, uv2.1, target, dir, tolerance)?;
+    let q = settled((s1, s2), q, dir, tolerance.linear());
     // A projection that ran off along the other branch is no station.
     (q.point.distance_to(target) <= target.distance_to(&prev.point)).then_some(q)
 }
@@ -426,4 +444,4 @@ fn project_first(
 
 #[cfg(test)]
 #[path = "marching_crossing_tests.rs"]
-mod tests;
+pub(super) mod tests;

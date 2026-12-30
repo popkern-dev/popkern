@@ -27,6 +27,12 @@ pub trait CurveEval {
     /// Returns `None` if projection fails to converge.
     fn closest_point(&self, point: &Point3) -> Option<f64>;
 
+    /// The parameter in `window`, given low end first, nearest `point`, where
+    /// the kind of curve can find it without reading the window at samples.
+    fn closest_point_between(&self, _point: &Point3, _window: (f64, f64)) -> Option<f64> {
+        None
+    }
+
     /// Compute an axis-aligned bounding box over the given parameter range.
     fn curve_bounding_box(&self, t_range: (f64, f64)) -> Aabb;
 }

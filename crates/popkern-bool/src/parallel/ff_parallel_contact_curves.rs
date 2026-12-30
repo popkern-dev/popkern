@@ -123,7 +123,11 @@ fn parameter_of(geometry: &CurveGeometry, q: Point3, near: f64) -> Option<f64> {
             let a = circle_angle(*center, *normal, &q);
             Some(a + tau * ((near - a) / tau).round())
         }
-        _ => None,
+        CurveGeometry::Arc { .. }
+        | CurveGeometry::Ellipse { .. }
+        | CurveGeometry::Parabola { .. }
+        | CurveGeometry::Hyperbola { .. }
+        | CurveGeometry::Nurbs(_) => None,
     }
 }
 

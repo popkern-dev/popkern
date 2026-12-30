@@ -27,6 +27,8 @@ const ROUNDS: usize = 64;
 /// How many times the way to the new surface a point may go to stay on the
 /// surfaces beside it too.
 const ASIDE: f64 = 4.0;
+/// Steps along a curve to the point of it nearest a place beside it.
+const NEWTON_STEPS: usize = 8;
 /// Spans a bent edge is fitted over, doubled until it holds.
 const SPANS: [usize; 4] = [16, 32, 64, 128];
 
@@ -139,6 +141,9 @@ impl BRep {
         let mut touched = Touched::since(self, &mark);
         touched.past_ceiling = PastCeiling::Admit;
         touched.growth_bound = Some(ASIDE * farthest);
+        // A bent edge beside a face keeps its end: how far its vertex went is
+        // the vertex's to hold, however far past the ceiling.
+        touched.gap_allowance = Some(ASIDE * farthest);
         self.settle_tolerances(&touched);
         Ok(Brought {
             edges: brought,
@@ -217,7 +222,9 @@ impl BRep {
         if let Some((by, scale)) = moved_and_scaled(&along, 2.0 * within) {
             let mut moved = curve.clone();
             transform_curve_on_edge(&mut moved, &by, scale);
-            return Ok(Some(moved));
+            if run_to(&mut moved, [from, to]) {
+                return Ok(Some(moved));
+            }
         }
         if straight {
             return Ok(CurveOnEdge::line_segment(from, to, 0.0));
@@ -286,6 +293,59 @@ impl BRep {
         }
         round
     }
+}
+
+/// Runs `curve`, moved and scaled whole, on to `ends`, which stand along it:
+/// a rim grows round its axis while its corner slides along a channel's
+/// straight side, and stops short of it by a share of the growth. Whether it
+/// reaches both; a free-form curve has nothing past its ends to run on to.
+fn run_to(curve: &mut CurveOnEdge, ends: [Point3; 2]) -> bool {
+    let geometry = &curve.geometry;
+    let runs_on = match geometry {
+        CurveGeometry::Line { .. }
+        | CurveGeometry::Circle { .. }
+        | CurveGeometry::Arc { .. }
+        | CurveGeometry::Ellipse { .. }
+        | CurveGeometry::Parabola { .. }
+        | CurveGeometry::Hyperbola { .. } => true,
+        CurveGeometry::Nurbs(_) => false,
+    };
+    let reach = Tolerance::default().linear_reach();
+    let reached = |mut t: f64, end: &Point3| {
+        for _ in 0..NEWTON_STEPS {
+            let way = *end - geometry.point_at(t);
+            if way.length() <= reach {
+                return Some(t);
+            }
+            if !runs_on {
+                break;
+            }
+            let along = geometry.derivative_at(t, 1);
+            t += way.dot(&along) / along.dot(&along).max(f64::MIN_POSITIVE);
+        }
+        None
+    };
+    let run = reached(curve.t_start, &ends[0]).zip(reached(curve.t_end, &ends[1]));
+    if let Some((t0, t1)) = run {
+        (curve.t_start, curve.t_end) = (t0, t1);
+        match &mut curve.geometry {
+            CurveGeometry::Arc {
+                start_angle,
+                end_angle,
+                ..
+            } => {
+                *start_angle = start_angle.min(t0.min(t1));
+                *end_angle = end_angle.max(t0.max(t1));
+            }
+            CurveGeometry::Line { .. }
+            | CurveGeometry::Circle { .. }
+            | CurveGeometry::Ellipse { .. }
+            | CurveGeometry::Parabola { .. }
+            | CurveGeometry::Hyperbola { .. }
+            | CurveGeometry::Nurbs(_) => {}
+        }
+    }
+    run.is_some()
 }
 
 /// The one move and change of size that takes the first of each pair to the

@@ -50,8 +50,8 @@ pub(super) fn push_implicit_grid_seeds(
 ) {
     let s1_analytic = analytic_signed_distance(surface1, &surface1.point_at(0.0, 0.0)).is_some();
     let s2_analytic = analytic_signed_distance(surface2, &surface2.point_at(0.0, 0.0)).is_some();
-    let s1_nurbs = matches!(surface1, SurfaceGeometry::Nurbs(_));
-    let s2_nurbs = matches!(surface2, SurfaceGeometry::Nurbs(_));
+    let s1_nurbs = surface1.as_nurbs().is_some();
+    let s2_nurbs = surface2.as_nurbs().is_some();
     let (analytic_is_1, analytic, nurbs, n_ur, n_vr) = if s1_analytic && s2_nurbs {
         (true, surface1, surface2, u2_range, v2_range)
     } else if s2_analytic && s1_nurbs {

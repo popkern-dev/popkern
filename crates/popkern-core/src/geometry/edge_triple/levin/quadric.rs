@@ -107,7 +107,10 @@ pub(crate) fn surface_to_quadric(surf: &SurfaceGeometry) -> Option<Mat4Sym> {
             axis,
             half_angle,
         } => Some(cone_quadric(*apex, *axis, *half_angle)),
-        _ => None,
+        SurfaceGeometry::Torus { .. }
+        | SurfaceGeometry::Nurbs(_)
+        | SurfaceGeometry::Gregory(_)
+        | SurfaceGeometry::PolyhedralSpline(_) => None,
     }
 }
 

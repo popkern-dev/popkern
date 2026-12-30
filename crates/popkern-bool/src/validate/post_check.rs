@@ -11,7 +11,7 @@ use crate::error::Severity;
 use crate::imprint::shared_geometry;
 
 /// A single finding from post-check validation.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct PostCheckFinding {
     /// Severity of the finding.
     pub severity: Severity,

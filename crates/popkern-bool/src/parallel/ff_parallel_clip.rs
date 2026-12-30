@@ -27,7 +27,7 @@ pub(super) fn clip_and_classify(
     trace: TraceFlags,
 ) -> Result<Vec<IntersectionRecord>, ChainDeclined> {
     let FacePairTask { face_a, face_b, .. } = *task;
-    let mut cutter = PairCutter::new((a, face_a), (b, face_b), tolerance);
+    let cutter = PairCutter::new((a, face_a), (b, face_b), tolerance);
     // A curve clear of either face is on neither: it is not cut.
     let pad = super::ff_parallel_reach::REACH_TOLERANCES * tolerance.linear();
     let clear = |curve: &CurveOnSurface| {
@@ -35,16 +35,14 @@ pub(super) fn clip_and_classify(
             .into_iter()
             .any(|(s, b)| super::ff_parallel_reach::curve_clear_of_face(&curve.curve_3d, s, b, pad))
     };
+    // Faces that lie on each other are the coincidence engine's.
+    let curves = result.intersections.iter().filter_map(|met| match met {
+        SurfaceSurfaceIntersection::Curve(curve) => Some(&**curve),
+        SurfaceSurfaceIntersection::CoincidentRegion { .. } => None,
+    });
+    let curves: Vec<&CurveOnSurface> = curves.filter(|c| !clear(c)).collect();
     let mut records = Vec::new();
-    for isect in &result.intersections {
-        // Faces that lie on each other are the coincidence engine's.
-        let SurfaceSurfaceIntersection::Curve(curve) = isect else {
-            continue;
-        };
-        if clear(curve) {
-            continue;
-        }
-        let cut = cutter.cut(curve)?;
+    for (curve, cut) in curves.iter().zip(cutter.cut(&curves)?) {
         if trace.clip {
             let faces = (face_a, face_b);
             trace_clip_input(

@@ -29,6 +29,24 @@ pub(super) fn signed_distance(
     Some((*p - surface.point_at(u, v)).dot(&n))
 }
 
+/// Whether the body runs on smoothly over `edge` at `p` on it: a seam, or two
+/// faces tangent there. `None` where a face has no normal.
+pub(crate) fn is_smooth_at(brep: &BRep, edge: EdgeHandle, p: &Point3) -> Option<bool> {
+    let (f1, f2) = crate::intersect_edge_face::faces_of_edge(brep, edge)?;
+    let outward = |f| {
+        let s = brep.faces.get(f)?.surface.as_ref()?;
+        let (u, v) = s.geometry.closest_point(p)?;
+        let n = s.geometry.normal_at(u, v).normalized()?;
+        Some(if s.orientation { n } else { -n })
+    };
+    Some(run_on(outward(f1)?, outward(f2)?))
+}
+
+/// Whether two faces of these outward normals run on into each other.
+fn run_on(n1: Vec3, n2: Vec3) -> bool {
+    n1.dot(&n2) > 0.0 && n1.cross(&n2).length() <= SMOOTH
+}
+
 /// Whether `edge` of `brep` is smooth at its parameter `t` and the surface
 /// under it runs there from one side of `other` (read near its chart point
 /// `near`) to the other: stepping off the edge both ways across it, both
@@ -63,7 +81,7 @@ fn through(
     };
     let sides = [under(f1)?, under(f2)?];
     let (n1, n2) = (sides[0].2, sides[1].2);
-    if n1.dot(&n2) <= 0.0 || n1.cross(&n2).length() > SMOOTH {
+    if !run_on(n1, n2) {
         return Some(false);
     }
     let length = curve

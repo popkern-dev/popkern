@@ -139,7 +139,7 @@ pub(crate) fn rebranch_out_of_window(
         // every span box can never re-branch — reject it without the
         // multi-start projection (phantom seeds on a thread wall's
         // extended basis paid one each, ~18k per chamfer cut).
-        if let SurfaceGeometry::Nurbs(ns) = surface
+        if let Some(ns) = surface.as_nurbs()
             && let Some(field) = ns.projection_seed_field()
             && !field.may_reach(p, tolerance.linear() * 10.0)
         {
@@ -212,7 +212,7 @@ pub(crate) fn rebranch_out_of_window(
 /// carried on, wrapped to 0.767, a place 2.7e-5 from the seed's at 0.849:
 /// the march from there ran onto another of the balls' curves and over the
 /// pole, and the curve came back three times (corpus BB-O 1009).
-pub(super) fn named_again(
+pub(crate) fn named_again(
     surface: &SurfaceGeometry,
     uv: (f64, f64),
     p: &Point3,

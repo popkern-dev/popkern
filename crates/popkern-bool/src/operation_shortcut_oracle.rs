@@ -129,7 +129,7 @@ fn membership(body: &BRep, boxes: &[(FaceHandle, Aabb)], p: &Point3) -> Option<b
     if body.faces.is_empty() {
         return Some(false);
     }
-    match crate::classify::point_in_solid_final(p, body, boxes) {
+    match crate::classify::point_in_solid(p, body, boxes) {
         Answer::Known(PointClassification::Inside) => Some(true),
         Answer::Known(PointClassification::Outside) => Some(false),
         _ => None,

@@ -390,8 +390,15 @@ impl CurveEval for NurbsCurve {
     }
 
     fn closest_point(&self, point: &Point3) -> Option<f64> {
-        use crate::geometry::curve::closest_point_on_curve;
-        closest_point_on_curve(self, point)
+        Some(self.nearest_between(point, self.parameter_range()))
+    }
+
+    fn closest_point_between(&self, point: &Point3, window: (f64, f64)) -> Option<f64> {
+        let (t0, t1) = self.parameter_range();
+        // An edge's window ends on the curve's range but for rounding.
+        let slack = 1e-12 * (t1 - t0);
+        (window.0 >= t0 - slack && window.1 <= t1 + slack)
+            .then(|| self.nearest_between(point, (window.0.max(t0), window.1.min(t1))))
     }
 
     fn curve_bounding_box(
@@ -408,6 +415,8 @@ mod tests;
 
 #[cfg(test)]
 mod derivative_tests;
+
+mod nearest;
 
 #[path = "clamped.rs"]
 mod clamped;

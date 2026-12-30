@@ -31,10 +31,7 @@ impl ToolInstance {
     /// Transforms the tool body and recomputes AABBs from the transformed
     /// positions. The original tool is not modified.
     pub fn at_transform(&self, transform: &Transform3) -> Result<ToolInstance, BoolError> {
-        let transformed = self
-            .tool
-            .transform(transform)
-            .map_err(BoolError::CoreError)?;
+        let transformed = self.tool.transform(transform).map_err(BoolError::from)?;
         Ok(ToolInstance::new(transformed))
     }
 }

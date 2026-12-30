@@ -241,8 +241,8 @@ pub(super) fn fit_sphere_uv_curve(
     let gate = tolerance.linear_at_least(1.0e-9);
     let chart = |p: Point3, prev_u: Option<f64>| -> (f64, f64) {
         let d = sphere_to_local(&sphere_axis, p - sphere_center) * (1.0 / sphere_radius);
-        let v = d.z.clamp(-1.0, 1.0).pacos();
         let planar = (d.x * d.x + d.y * d.y).sqrt();
+        let v = crate::geometry::sphere_eval::colatitude(planar, d.z);
         let mut u = if planar < 1.0e-12 {
             prev_u.unwrap_or(0.0)
         } else {

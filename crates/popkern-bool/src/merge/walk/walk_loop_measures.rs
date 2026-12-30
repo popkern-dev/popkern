@@ -36,11 +36,7 @@ pub(crate) fn loop_newell(graph: &IntersectionGraph, loop_hes: &[usize]) -> Vec3
             .curve
             .as_ref()
             .or_else(|| graph.half_edges[he.twin].curve.as_ref());
-        let curved_curve = curve.filter(|c| match &c.geometry {
-            popkern_core::geometry::curve::CurveGeometry::Line { .. } => false,
-            popkern_core::geometry::curve::CurveGeometry::Nurbs(n) => n.degree > 1,
-            _ => true,
-        });
+        let curved_curve = curve.filter(|c| c.geometry.bends());
         if let Some(c) = curved_curve {
             use popkern_core::geometry::curve::CurveEval;
             let (t0, t1) = (c.t_start, c.t_end);
@@ -189,11 +185,7 @@ pub(super) fn loop_outside_outer(
             .curve
             .as_ref()
             .or_else(|| graph.half_edges[he.twin].curve.as_ref());
-        let curved_curve = curve.filter(|c| match &c.geometry {
-            popkern_core::geometry::curve::CurveGeometry::Line { .. } => false,
-            popkern_core::geometry::curve::CurveGeometry::Nurbs(nc) => nc.degree > 1,
-            _ => true,
-        });
+        let curved_curve = curve.filter(|c| c.geometry.bends());
         if let Some(c) = curved_curve {
             use popkern_core::geometry::curve::CurveEval;
             let (t0, t1) = (c.t_start, c.t_end);

@@ -16,6 +16,7 @@ use popkern_core::constructors::builder::BRepBuilder;
 use popkern_core::topology::{HalfEdgeHandle, VertexHandle};
 
 use crate::complex::split_plan::SplitPlan;
+use crate::error::BoolError;
 use crate::merge::graph::IntersectionGraph;
 
 /// The planned edges, built.
@@ -28,6 +29,10 @@ pub(super) struct SplitBuild<'a> {
 impl<'a> SplitBuild<'a> {
     /// Create the plan's vertex copies and edges (copy 0 of a node is
     /// its default vertex).
+    ///
+    /// # Errors
+    ///
+    /// An edge no curve could be given.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn new(
         plan: Option<&'a SplitPlan>,
@@ -37,7 +42,7 @@ impl<'a> SplitBuild<'a> {
         carry: &mut super::assemble_far_carry::Carry<'_>,
         carried: &mut crate::serve_region::Carried,
         origins: &super::assemble_origins::GraphOrigins<'_>,
-    ) -> Self {
+    ) -> Result<Self, BoolError> {
         let mut edges = Vec::new();
         if let Some(plan) = plan {
             let mut copies: BTreeMap<(usize, usize), VertexHandle> = BTreeMap::new();
@@ -69,11 +74,11 @@ impl<'a> SplitBuild<'a> {
                     edge_h,
                     e.start.0,
                     e.end.0,
-                );
+                )?;
                 edges.push((fwd, twin));
             }
         }
-        Self { plan, edges }
+        Ok(Self { plan, edges })
     }
 
     /// The planned half-edge wiring `fragment`'s loop half-edge

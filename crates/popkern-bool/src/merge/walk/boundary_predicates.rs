@@ -34,12 +34,7 @@ pub(super) fn node_on_face_boundary(
         let he = &graph.half_edges[h];
         let a = graph.nodes[he.origin].position;
         let b = graph.nodes[graph.half_edges[he.twin].origin].position;
-        let curved = he.curve.as_ref().map(|c| {
-            !matches!(
-                c.geometry,
-                popkern_core::geometry::curve::CurveGeometry::Line { .. }
-            )
-        });
+        let curved = he.curve.as_ref().map(|c| !c.geometry.is_line());
         if curved == Some(true)
             && let Some(c) = he.curve.as_ref()
         {

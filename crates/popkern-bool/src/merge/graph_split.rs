@@ -389,11 +389,7 @@ pub(super) fn point_on_graph_edge_curve(
         .curve
         .as_ref()
         .or_else(|| graph.half_edges[he.twin].curve.as_ref());
-    let curved_curve = curve.filter(|c| match &c.geometry {
-        popkern_core::geometry::curve::CurveGeometry::Line { .. } => false,
-        popkern_core::geometry::curve::CurveGeometry::Nurbs(n) => n.degree > 1,
-        _ => true,
-    });
+    let curved_curve = curve.filter(|c| c.geometry.bends());
     use popkern_core::geometry::curve::CurveEval;
     let Some(c) = curved_curve else {
         return true;

@@ -85,3 +85,26 @@ fn a_curve_that_strays_in_one_span_is_refused() {
     assert!(reached > 1.0e-7 && reached < 1.0e-5, "{reached:e}");
     assert!((at - place).abs() < 0.05, "{at}");
 }
+
+/// Asked again a bound comes from memory, the same to the bit; a curve, a
+/// surface or a bound not the same is asked anew.
+#[test]
+fn a_bound_is_remembered_for_the_same_curve_only() {
+    use super::super::curve_bound_memo::{answered, bound_curve_once};
+    let (a, b, mut curves) = two_rings();
+    let c = &mut curves[0];
+    let within = Tolerance::default().linear();
+    let fresh = bound_curve(c, (&a, &b), within);
+    // Already asked by the intersection itself, for half as much.
+    let before = answered();
+    assert_eq!(bound_curve_once(c, (&a, &b), within), fresh);
+    assert_eq!(answered(), before);
+    assert_eq!(bound_curve_once(c, (&a, &b), within), fresh);
+    assert_eq!(answered(), before + 1);
+    let k = c.curve_3d.control_points.len() / 3;
+    c.curve_3d.control_points[k].z += 1.0e-6;
+    let strayed = bound_curve_once(c, (&a, &b), within);
+    assert!(strayed.is_err() && fresh.is_ok(), "{strayed:?}");
+    assert_eq!(bound_curve_once(c, (&a, &b), within), strayed);
+    assert_eq!(answered(), before + 2);
+}

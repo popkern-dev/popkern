@@ -12,25 +12,11 @@ pub(super) fn trace_pair_surfaces(
     ((u1_min, u1_max), (v1_min, v1_max)): ((f64, f64), (f64, f64)),
     ((u2_min, u2_max), (v2_min, v2_max)): ((f64, f64), (f64, f64)),
 ) {
-    let kind = |s: &popkern_core::geometry::surface::SurfaceGeometry| match s {
-        popkern_core::geometry::surface::SurfaceGeometry::Plane { .. } => "Plane",
-        popkern_core::geometry::surface::SurfaceGeometry::Cylinder { .. } => "Cylinder",
-        popkern_core::geometry::surface::SurfaceGeometry::Sphere { .. } => "Sphere",
-        popkern_core::geometry::surface::SurfaceGeometry::Cone { .. } => "Cone",
-        popkern_core::geometry::surface::SurfaceGeometry::Torus { .. } => "Torus",
-        _ => "Nurbs/other",
-    };
     eprintln!(
-        "  [pair-surf] {face_a:?}({}) u[{u1_min:.1},{u1_max:.1}] v[{v1_min:.1},{v1_max:.1}] x {face_b:?}({}) u[{u2_min:.1},{u2_max:.1}] v[{v2_min:.1},{v2_max:.1}]",
-        kind(surf_a),
-        kind(surf_b)
+        "  [pair-surf] {face_a:?}({:?}) u[{u1_min:.1},{u1_max:.1}] v[{v1_min:.1},{v1_max:.1}] x {face_b:?}({:?}) u[{u2_min:.1},{u2_max:.1}] v[{v2_min:.1},{v2_max:.1}]",
+        surf_a.kind(),
+        surf_b.kind()
     );
-    if let popkern_core::geometry::surface::SurfaceGeometry::Plane { u_axis, v_axis, .. } = surf_a {
-        eprintln!(
-            "    [pair-axes] A ua=({:.2},{:.2},{:.2}) va=({:.2},{:.2},{:.2})",
-            u_axis.x, u_axis.y, u_axis.z, v_axis.x, v_axis.y, v_axis.z
-        );
-    }
 }
 
 pub(super) fn trace_clip_input(
@@ -54,7 +40,13 @@ pub(super) fn trace_clip_input(
                     + (p.z - origin.z) * normal.z)
                     .abs()
             }
-            _ => f64::NAN,
+            popkern_core::geometry::surface::SurfaceGeometry::Cylinder { .. }
+            | popkern_core::geometry::surface::SurfaceGeometry::Cone { .. }
+            | popkern_core::geometry::surface::SurfaceGeometry::Sphere { .. }
+            | popkern_core::geometry::surface::SurfaceGeometry::Torus { .. }
+            | popkern_core::geometry::surface::SurfaceGeometry::Nurbs(_)
+            | popkern_core::geometry::surface::SurfaceGeometry::Gregory(_)
+            | popkern_core::geometry::surface::SurfaceGeometry::PolyhedralSpline(_) => f64::NAN,
         }
     };
     eprintln!(

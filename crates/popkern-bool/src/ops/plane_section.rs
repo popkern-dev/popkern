@@ -15,7 +15,7 @@ use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{Point3, Vec3};
 use popkern_core::topology::{BRep, FaceHandle, HalfEdgeHandle, LoopHandle};
 
-use crate::error::BoolError;
+use crate::error::{BoolError, InputFault};
 
 /// A section plane: through `origin`, with unit `normal`, and the 2-D
 /// frame `(u_axis, normal x u_axis)` its loops are written in.
@@ -183,7 +183,7 @@ pub fn plane_section(
 
 /// The half-edges of loop `lh`, in order.
 fn loop_half_edges(brep: &BRep, lh: LoopHandle) -> Result<Vec<HalfEdgeHandle>, BoolError> {
-    let bad = || BoolError::DegenerateInput("section loop does not close".into());
+    let bad = || BoolError::DegenerateInput(InputFault::OpenSectionLoop);
     let start = brep.loops.get(lh).ok_or_else(bad)?.half_edge;
     let mut out = Vec::new();
     let mut he = start;

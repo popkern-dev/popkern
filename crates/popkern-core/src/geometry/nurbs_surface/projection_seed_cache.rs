@@ -45,6 +45,9 @@ pub struct ProjectionSeedField {
     /// positive weights the surface lies in their union; empty when a
     /// weight is not positive (no containment claim).
     pub span_boxes: Vec<(Point3, Point3)>,
+    /// Its points on a lattice through its spans, laid when first asked for
+    /// (`nearest`).
+    pub(super) lattice: std::cell::OnceCell<super::nearest::Lattice>,
 }
 
 impl ProjectionSeedField {
@@ -67,7 +70,7 @@ impl ProjectionSeedField {
 }
 
 /// The control-net box of every live knot span (u-major storage:
-/// grid position `(i_u, i_v)` is `i_u * num_v + i_v`).
+/// grid position `(i_u, i_v)` is `i_u * num_v + i_v`), along v first.
 fn span_boxes(s: &NurbsSurface) -> Vec<(Point3, Point3)> {
     let (p, q) = (s.degree_u, s.degree_v);
     if !s.weights.iter().all(|w| *w > 0.0)
@@ -205,6 +208,7 @@ impl NurbsSurface {
                 seeds,
                 points,
                 span_boxes: span_boxes(self),
+                lattice: std::cell::OnceCell::new(),
             })
         });
         CACHE.with(|c| {

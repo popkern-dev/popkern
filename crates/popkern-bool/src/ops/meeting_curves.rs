@@ -14,7 +14,7 @@ use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
-use crate::chains::cut_to_faces;
+use crate::chains::PairCutter;
 use crate::coincidence::detect::detect_coincidences;
 use crate::error::BoolError;
 use crate::intersect::{bounded_parameter_range, compute_face_aabbs};
@@ -57,21 +57,22 @@ pub(super) fn pair_curves(
             reason: Box::new(reason),
         }
     })?;
-    let mut found = PairCurves::default();
-    for met in met.intersections {
-        let SurfaceSurfaceIntersection::Curve(curve) = met else {
-            found.areas += 1;
-            continue;
-        };
-        let pieces = cut_to_faces((a, face_a), (b, face_b), &curve, tolerance);
-        found
-            .curves
-            .extend(pieces.map_err(|why| BoolError::CurveNotCut {
-                faces: (face_a, face_b),
-                why,
-            })?);
+    let mut curves = Vec::new();
+    for met in &met.intersections {
+        match met {
+            SurfaceSurfaceIntersection::Curve(curve) => curves.push(&**curve),
+            SurfaceSurfaceIntersection::CoincidentRegion { .. } => {}
+        }
     }
-    Ok(found)
+    let cut = PairCutter::new((a, face_a), (b, face_b), tolerance).cut(&curves);
+    let cut = cut.map_err(|why| BoolError::CurveNotCut {
+        faces: (face_a, face_b),
+        why,
+    })?;
+    Ok(PairCurves {
+        areas: met.intersections.len() - curves.len(),
+        curves: cut.into_iter().flat_map(|c| c.kept).collect(),
+    })
 }
 
 /// Every curve bodies `a` and `b` meet in, and how many pairs of faces were

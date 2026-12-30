@@ -7,7 +7,7 @@ use popkern_core::topology::{BRep, FaceHandle};
 
 use super::{BodySet, Partition, SetExpr};
 use crate::complex::model::SideIndex;
-use crate::error::BoolError;
+use crate::error::{BoolError, InputFault};
 use crate::options::NonManifoldPolicy;
 
 /// One region as a solid.
@@ -62,10 +62,10 @@ impl Partition {
         if let Some(i) = expr.max_body()
             && i >= self.body_count
         {
-            return Err(BoolError::DegenerateInput(format!(
-                "the expression names body {i}, but the partition holds {}",
-                self.body_count
-            )));
+            return Err(BoolError::DegenerateInput(InputFault::NoSuchBody {
+                named: i,
+                held: self.body_count,
+            }));
         }
         let lift = &self.built.complex.lift;
         let c = &lift.complex;

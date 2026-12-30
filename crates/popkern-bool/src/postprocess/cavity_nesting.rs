@@ -3,7 +3,7 @@
 //!
 //! The cellular assembly splits its result's faces into edge-connected
 //! components and makes each its own solid
-//! (`cellular::assemble_cleanup::partition_shells`). It once nested them
+//! ([`BRep::separate_pieces`]). It once nested them
 //! there too, by ray parity before the faces' trims and orientation were
 //! final: a sphere piece bounded by one circle takes its side from its
 //! loop's winding, so mid-assembly a void cut from two crossing balls by a
@@ -28,8 +28,23 @@ use popkern_core::geometry::Point3;
 use popkern_core::geometry::surface::SurfaceEval;
 use popkern_core::topology::{BRep, FaceHandle, RegionHandle, RegionKind};
 
-use crate::classify::point_in_solid_final;
+use crate::classify::point_in_solid;
 use crate::error::{BoolError, PointClassification};
+
+/// Sort the pieces of the finished `brep`, whatever regions its maker filed
+/// them under, into solids: one for each lump, its cavities in it, a lump
+/// standing in a cavity a solid of its own there.
+///
+/// # Errors
+///
+/// [`BoolError::MembershipUndecided`] where nothing says whether a solid
+/// holds a cavity.
+pub fn sort_into_solids(brep: &mut BRep) -> Result<(), BoolError> {
+    if brep.separate_pieces() > 1 {
+        nest_inverted_solid_shells(brep)?;
+    }
+    Ok(())
+}
 
 /// One solid region read by its outer shell.
 struct SolidCell {
@@ -73,7 +88,7 @@ pub(crate) fn nest_inverted_solid_shells(brep: &mut BRep) -> Result<usize, BoolE
             .collect()
     };
     let inside = |q: &Point3, faces: &[FaceHandle]| {
-        point_in_solid_final(q, brep, &boxes_of(faces)).map(|c| c == PointClassification::Inside)
+        point_in_solid(q, brep, &boxes_of(faces)).map(|c| c == PointClassification::Inside)
     };
     let mut moves: Vec<(&SolidCell, RegionHandle)> = Vec::new();
     for cell in cells.iter().filter(|c| c.volume < 0.0) {
@@ -82,12 +97,19 @@ pub(crate) fn nest_inverted_solid_shells(brep: &mut BRep) -> Result<usize, BoolE
         }) else {
             continue;
         };
+        // A solid standing in the void may hold that point of it, but none
+        // of the void's own boundary.
+        let rim = crate::classify::pick_sample_point(brep, cell.faces[0]);
         let mut host: Option<&SolidCell> = None;
         for h in cells
             .iter()
             .filter(|h| h.volume > 0.0 && h.region != cell.region)
             .filter(|h| !h.faces.iter().any(|f| cell.faces.contains(f)))
         {
+            let reaches = point_in_solid(&rim, brep, &boxes_of(&h.faces));
+            if reaches == Answer::Known(PointClassification::Outside) {
+                continue;
+            }
             let holds = inside(&q, &h.faces)
                 .or_decline(|reason| BoolError::MembershipUndecided { point: q, reason })?;
             if holds && host.is_none_or(|smallest| h.volume < smallest.volume) {

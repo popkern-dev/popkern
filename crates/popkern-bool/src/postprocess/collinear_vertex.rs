@@ -36,7 +36,7 @@ fn is_straight(brep: &BRep, eh: EdgeHandle, tol: f64) -> bool {
     match brep.edges.get(eh).and_then(|e| e.curve.as_ref()) {
         None => true,
         Some(c) => {
-            if matches!(c.geometry, CurveGeometry::Line { .. }) {
+            if c.geometry.is_line() {
                 return true;
             }
             let p0 = c.geometry.point_at(c.t_start);

@@ -13,7 +13,7 @@ use popkern_core::attempt::Climb;
 
 use super::execute_boolean_pipeline;
 use crate::cancellation::CancellationToken;
-use crate::error::{BoolError, BoolOperation, PhaseMetric};
+use crate::error::{BoolError, BoolOperation, MergeFault, PhaseMetric};
 use crate::options::NonManifoldPolicy;
 use crate::progress::ProgressReporter;
 
@@ -281,12 +281,12 @@ pub(crate) fn marked_with<'a>(
         }
     }
     for &p in &touches.points {
-        marked
-            .mark_contact_point(p)
-            .map_err(|e| BoolError::MergeFailed {
-                stage: "contact vertex".into(),
-                reason: format!("the touch at {p:?}: {e}"),
-            })?;
+        marked.mark_contact_point(p).map_err(|e| {
+            BoolError::MergeFailed(MergeFault::Touch {
+                at: p,
+                why: Box::new(e),
+            })
+        })?;
     }
     Ok(std::borrow::Cow::Owned(marked))
 }
@@ -306,10 +306,9 @@ pub(crate) fn validate_no_missed_contact(served: &BRep, tolerance: &Tolerance) {
     }
     let shell = crate::postprocess::shell_contact::shell_contacts(served, tolerance);
     let (search, contacts) = if shell.is_empty() {
-        (
-            crate::decision::MissedContactSearch::SelfContact,
-            crate::postprocess::self_contact::self_contacts(served, tolerance),
-        )
+        let mut own = crate::postprocess::self_contact::self_contacts(served, tolerance);
+        own.retain(|c| !served.is_one_neighbourhood_at(&c.location));
+        (crate::decision::MissedContactSearch::SelfContact, own)
     } else {
         (crate::decision::MissedContactSearch::Shell, shell)
     };

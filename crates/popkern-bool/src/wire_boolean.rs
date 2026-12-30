@@ -20,7 +20,7 @@
 //! splits a piece whose halves lie alike; they join again. Each piece between consecutive cuts takes the
 //! classification of its midpoint, which the cuts make uniform along
 //! the piece: on the boundary when it lies on a face within the
-//! tolerance (inside the trim), else `point_in_solid_final`'s verdict. The kept pieces keep the wire's
+//! tolerance (inside the trim), else `point_in_solid`'s verdict. The kept pieces keep the wire's
 //! curves (trimmed ranges of the same geometry) and its connectivity: a
 //! piece reaching an original vertex reuses one vertex for it, so two
 //! wire edges kept up to their shared vertex stay joined. Cuts closer
@@ -38,7 +38,7 @@ use popkern_core::geometry::uv_projection::bounded_parameter_range;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, BodyKind, VertexHandle};
 
-use crate::error::{BoolError, BoolOperation, PointClassification};
+use crate::error::{BoolError, BoolOperation, MergeFault, PointClassification};
 
 /// Where a piece of wire lies against the solid.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -93,13 +93,6 @@ pub fn boolean_with_wire(op: BoolOperation, a: &BRep, b: &BRep) -> Result<BRep, 
     })
 }
 
-fn declined(reason: String) -> BoolError {
-    BoolError::MergeFailed {
-        stage: "Classification".to_string(),
-        reason: format!("wire boolean: {reason}"),
-    }
-}
-
 /// The parameters in `(lo, hi)` where `curve` crosses or starts or ends
 /// lying on a face of `solid`.
 fn cuts(
@@ -123,7 +116,12 @@ fn cuts(
             (lo, hi),
             tolerance,
         )
-        .map_err(|e| declined(format!("curve against face {fh:?}: {e}")))?;
+        .map_err(|e| {
+            BoolError::MergeFailed(MergeFault::WireNotMet {
+                face: fh,
+                why: Box::new(e),
+            })
+        })?;
         for hit in hits.intersections {
             match hit {
                 // Every crossing of the face's surface cuts, trimmed or
@@ -213,8 +211,7 @@ fn wire_part(
         if on_boundary(&p).or_decline(undecided)? {
             return Ok(Lies::On);
         }
-        let lies =
-            crate::classify::point_in_solid_final(&p, solid, &boxes).or_decline(undecided)?;
+        let lies = crate::classify::point_in_solid(&p, solid, &boxes).or_decline(undecided)?;
         Ok(match lies {
             PointClassification::Inside => Lies::Inside,
             PointClassification::Outside => Lies::Outside,
@@ -227,10 +224,14 @@ fn wire_part(
         popkern_math::hash::FastHashMap::default();
     for (eh, edge) in &wire.edges {
         let Some(curve) = edge.curve.as_ref() else {
-            return Err(declined("a wire edge has no curve".to_string()));
+            return Err(BoolError::MergeFailed(MergeFault::WireEdgeBare {
+                edge: eh,
+            }));
         };
         let Some((start_vertex, end_vertex)) = wire.edge_vertices(eh) else {
-            return Err(declined(format!("wire edge {eh:?} has no vertices")));
+            return Err(BoolError::MergeFailed(MergeFault::WireEdgeBare {
+                edge: eh,
+            }));
         };
         let (lo, hi) = (
             curve.t_start.min(curve.t_end),

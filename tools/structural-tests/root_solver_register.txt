@@ -12,8 +12,6 @@ popkern-core/src/geometry/intersection/adaptive_step.rs 1 the length of a differ
 popkern-core/src/healing/curvature/fundamental_forms.rs 2 principal curvatures; an area from the first fundamental form
 popkern-measure/src/face.rs 1 principal curvatures
 popkern-measure/src/surface_curvature.rs 1 principal curvatures
-# Singular values of a two by two matrix, always real.
-popkern-core/src/geometry/edge_triple/analytic_trig_helpers.rs 2 singular values
 # A sine from its cosine, or the other way, or what is left of a unit vector.
 popkern-blend/src/apex_construction/exact_boundary_cap/facade_multipatch_support_reauthor.rs 1 a sine from a cosine
 popkern-blend/src/apex_construction/exact_boundary_cap/multipatch_strip_support.rs 1 a sine from a cosine
@@ -23,9 +21,6 @@ popkern-blend/src/construct/kp20_polar_support_cell_leg_direction.rs 1 a cosine 
 popkern-blend/src/highlight_line.rs 1 a half angle from a cosine
 popkern-bool/src/postprocess/self_contact.rs 1 a sine from a cosine
 popkern-core/src/geometry/edge_triple/analytic_trig_plane_torus_villarceau.rs 1 a sine from a cosine
-popkern-core/src/geometry/intersection/plane_cone.rs 1 a sine from a cosine
-popkern-core/src/geometry/intersection/plane_cylinder.rs 1 a sine from a cosine
-popkern-core/src/geometry/intersection/plane_torus.rs 1 a sine from a cosine
 popkern-fastener/src/entry_ring.rs 1 a sine from a cosine
 # The part of a vector across a direction.
 popkern-bool/src/tolerance_zone/incidence.rs 1 a point's distance from an axis

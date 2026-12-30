@@ -1,5 +1,6 @@
 use super::*;
 use crate::geometry::PortableMath;
+use std::f64::consts::PI;
 
 /// Two planes crossing along the x axis, whose curve's heading is the axis.
 fn planes() -> (SurfaceGeometry, SurfaceGeometry) {
@@ -137,25 +138,38 @@ fn a_marched_seed_is_consumed() {
 
 /// A ball of radius 10 and a rod of radius 5 through its middle touch at
 /// (10, 0, 0), where their curve crosses itself. The normals are parallel
-/// there and tell no heading; the first arc bends as its other end says.
+/// there and tell no heading; the first arc bends as its other end says. So
+/// too where the ball has a pole there and its chart tells no bending, the one
+/// across the pole read (corpus SW-V 6477: a heading of rounding was taken,
+/// the arc bulged off the arm, and the next arm's seed was on no trace).
 #[test]
 fn a_trace_leaves_a_tangent_crossing_along_its_curve() {
+    for poles in [(0.0, 1.0), (1.0, 0.0), (-1.0, 0.0)] {
+        let poles = Vec3::new(poles.0, 0.0, poles.1);
+        for thick in [5.0, 2.0] {
+            leaves_along_its_curve(poles, thick);
+        }
+    }
+}
+
+/// The ball with `poles`, the rod `thick` in radius.
+fn leaves_along_its_curve(poles: Vec3, thick: f64) {
     let axis = Vec3::new(0.0, 0.0, 1.0);
     let ball = SurfaceGeometry::Sphere {
         center: Point3::new(0.0, 0.0, 0.0),
         radius: 10.0,
-        axis,
+        axis: poles,
     };
     let rod = SurfaceGeometry::Cylinder {
-        origin: Point3::new(5.0, 0.0, 0.0),
+        origin: Point3::new(10.0 - thick, 0.0, 0.0),
         axis,
-        radius: 5.0,
+        radius: thick,
     };
     let at = |turn: f64| {
         let point = Point3::new(
-            5.0 + 5.0 * turn.pcos(),
-            5.0 * turn.psin(),
-            10.0 * (0.5 * turn).psin(),
+            10.0 - thick + thick * turn.pcos(),
+            thick * turn.psin(),
+            2.0 * ((10.0 - thick) * thick).sqrt() * (0.5 * turn).psin(),
         );
         let ((u1, v1), (u2, v2)) = (
             ball.closest_point(&point).expect("on the ball"),
@@ -172,12 +186,22 @@ fn a_trace_leaves_a_tangent_crossing_along_its_curve() {
     // An end as a march finds it: the crossing to within the tolerance, its
     // normals' cross product some way between the two branches.
     let tolerance = Tolerance::default();
-    let mut end = at(0.0);
-    end.u1 += 1.0e-9;
-    end.v1 += 3.0e-9;
-    let line = [end, at(0.05), at(0.1)];
-    let trace = ConsumedTrace::through((&ball, &rod), &line, false, &tolerance);
-    for turn in [0.01, 0.02, 0.03, 0.04] {
-        assert!(trace.passes(&at(turn).point, 1e-5), "{turn}");
+    for (du, dv) in [(1.0e-9, 3.0e-9), (0.0, 0.0), (1.0e-9, -2.0e-9)] {
+        let mut end = at(0.0);
+        // The pole itself, as a march ends there. Past the half turn of the
+        // far one its sine is rounding, and the chart tells a normal by it.
+        if poles.x != 0.0 {
+            end.v1 = if poles.x > 0.0 { 0.0 } else { PI };
+        }
+        end.u2 += du;
+        end.v2 += dv;
+        let line = [end, at(0.05), at(0.1)];
+        let trace = ConsumedTrace::through((&ball, &rod), &line, false, &tolerance);
+        for turn in [0.01, 0.02, 0.03, 0.04] {
+            assert!(
+                trace.passes(&at(turn).point, 1e-5),
+                "{poles:?} {thick} {turn}"
+            );
+        }
     }
 }

@@ -1,5 +1,5 @@
 use super::*;
-use popkern_bool::{PointClassification, face_bounding_boxes, point_in_solid_final};
+use popkern_bool::{PointClassification, face_bounding_boxes, point_in_solid};
 
 fn tol() -> Tolerance {
     Tolerance::default()
@@ -18,7 +18,7 @@ fn params(d: &str, head: HeadStyle, drive: HeadDrive) -> ScrewParams {
 }
 
 fn classify(body: &BRep, p: Point3) -> PointClassification {
-    point_in_solid_final(&p, body, &face_bounding_boxes(body))
+    point_in_solid(&p, body, &face_bounding_boxes(body))
         .known()
         .expect("classification")
 }

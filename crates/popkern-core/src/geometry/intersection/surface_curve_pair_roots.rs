@@ -33,9 +33,11 @@
 use std::f64::consts::TAU;
 
 use crate::geometry::Point3;
+use crate::geometry::chart::ChartDescriptor;
 use crate::geometry::curve::{CurveEval, CurveGeometry};
+use crate::geometry::intersection::marching::marching_rebranch::named_again;
 use crate::geometry::intersection::surface_curve_newton::newton_surface_curve;
-use crate::geometry::surface::SurfaceGeometry;
+use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use crate::tolerance::Tolerance;
 
 /// A polished root: curve parameter, surface parameters, point.
@@ -49,11 +51,53 @@ const PIECE_SAMPLES: usize = 8;
 
 /// The parameter period of a periodic conic (2π in its angle).
 pub(super) fn curve_period(curve: &CurveGeometry) -> Option<f64> {
-    matches!(
-        curve,
-        CurveGeometry::Circle { .. } | CurveGeometry::Arc { .. } | CurveGeometry::Ellipse { .. }
-    )
-    .then_some(TAU)
+    match curve {
+        CurveGeometry::Circle { .. }
+        | CurveGeometry::Arc { .. }
+        | CurveGeometry::Ellipse { .. } => Some(TAU),
+        CurveGeometry::Line { .. }
+        | CurveGeometry::Parabola { .. }
+        | CurveGeometry::Hyperbola { .. }
+        | CurveGeometry::Nurbs(_) => None,
+    }
+}
+
+/// A root's `(u, v)` in the surface's windows, by whole periods where the
+/// evaluation is periodic. Past the seam of a net that only closes in space
+/// the end span runs on, on the surface or off it, and a period back is
+/// another place: such a root is found again from the seam's other side, or
+/// is none (corpus BL-X3 20357: an edge's crossing of a ball, polished to
+/// u = -0.0083 where the ball names it 0.99189, was dropped).
+pub(super) fn named_in_windows(
+    surface: &SurfaceGeometry,
+    (u, v, point): (f64, f64, &Point3),
+    (u_range, v_range): ((f64, f64), (f64, f64)),
+    tolerance: &Tolerance,
+) -> Option<(f64, f64)> {
+    let slack = tolerance.parametric_base();
+    let lifted = |(u, v): (f64, f64), (pu, pv): (Option<f64>, Option<f64>)| {
+        let u = lift_into_window(u, u_range, slack, pu)?;
+        Some((u, lift_into_window(v, v_range, slack, pv)?))
+    };
+    let evaluated = ChartDescriptor::evaluation_periods_of(surface);
+    if let Some(named) = lifted((u, v), evaluated) {
+        return Some(named);
+    }
+    let closed = ChartDescriptor::periods_of(surface);
+    if closed == evaluated {
+        return None;
+    }
+    // Less than a turn past its end: farther out is no place of the net's.
+    let (ends_u, ends_v) = surface.parameter_range();
+    let beside = |x: f64, (lo, hi): (f64, f64)| x > 2.0 * lo - hi && x < 2.0 * hi - lo;
+    if !beside(u, ends_u) || !beside(v, ends_v) {
+        return None;
+    }
+    let linear = tolerance.linear();
+    let again = named_again(surface, lifted((u, v), closed)?, point, linear);
+    let off = surface.point_at(again.0, again.1).distance_to(point);
+    (off <= linear).then_some(())?;
+    lifted(again, evaluated)
 }
 
 /// `x` moved into `window` (with `slack`), by whole periods when the

@@ -5,7 +5,7 @@
 //! edge, where the chamfer cone's extension lies a hair outside the
 //! hex (the phantom cone hit counted a second crossing).
 
-use popkern_bool::{PointClassification, point_in_solid_final};
+use popkern_bool::{PointClassification, point_in_solid};
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::intersection::surface_subdivision::Aabb;
 use popkern_core::tolerance::Tolerance;
@@ -49,7 +49,7 @@ fn chamfered_nut_workpiece_classifies_void_and_wall_points() {
             for k in 0..16 {
                 let a = std::f64::consts::TAU * k as f64 / 16.0;
                 let p = Point3::new(r * a.cos(), r * a.sin(), z);
-                let got = point_in_solid_final(&p, &body, &aabbs)
+                let got = point_in_solid(&p, &body, &aabbs)
                     .known()
                     .expect("classifies");
                 if got != expected {

@@ -4,14 +4,13 @@ use popkern_core::geometry::curve_on_surface::CurveOnSurface;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
+use super::lenses::drop_shallow_lenses;
 use super::trimmed::{Trimmed, trimmed};
-use super::{ChainDeclined, PairTrims, Side};
+use super::{Chain, ChainDeclined, PairTrims, Side};
 
-/// Two faces their curves are cut to; their boundaries are read at the first
-/// curve and kept for the rest.
+/// Two faces their curves are cut to.
 pub(crate) struct PairCutter<'a> {
     faces: [(&'a BRep, FaceHandle); 2],
-    trims: Option<PairTrims>,
     tolerance: Tolerance,
 }
 
@@ -23,31 +22,36 @@ impl<'a> PairCutter<'a> {
     ) -> Self {
         Self {
             faces: [a, b],
-            trims: None,
             tolerance: *tolerance,
         }
     }
 
-    /// Cuts `curve`, on the surfaces of both faces.
-    pub fn cut(&mut self, curve: &CurveOnSurface) -> Result<Trimmed, ChainDeclined> {
+    /// Cuts `curves`, all the two surfaces meet in: what each keeps, in order.
+    pub fn cut(&self, curves: &[&CurveOnSurface]) -> Result<Vec<Trimmed>, ChainDeclined> {
+        if curves.is_empty() {
+            return Ok(Vec::new());
+        }
         let [a, b] = self.faces.map(|(brep, face)| Side::of(brep, face));
         let (Some(a), Some(b)) = (a, b) else {
             return Err(ChainDeclined::NoBoundary);
         };
-        let trims = match self.trims.take() {
-            Some(trims) => trims,
-            None => PairTrims::of([a, b], &self.tolerance).ok_or(ChainDeclined::NoBoundary)?,
+        let sides = [a, b];
+        let trims = PairTrims::of(sides, &self.tolerance);
+        let mut trims = trims.ok_or(ChainDeclined::NoBoundary)?;
+        trims.touch_at_ends(curves, sides, self.tolerance.linear_reach());
+        let cut = |trims: &PairTrims| -> Result<Vec<Chain>, ChainDeclined> {
+            let chain = |c: &&CurveOnSurface| Chain::of(c, sides, trims, &self.tolerance);
+            curves.iter().map(chain).collect()
         };
-        trimmed(curve, [a, b], self.trims.insert(trims), &self.tolerance)
+        let mut chains = cut(&trims)?;
+        // Each round shares one place more of the few the curves end at.
+        while trims.share_places((curves, &chains), sides, &self.tolerance) {
+            chains = cut(&trims)?;
+        }
+        let kept =
+            |(curve, chain): (&&CurveOnSurface, &Chain)| trimmed(curve, chain, sides, &trims);
+        let mut kept: Vec<Trimmed> = curves.iter().zip(&chains).map(kept).collect();
+        drop_shallow_lenses((&mut kept, curves), sides, self.tolerance.linear_reach());
+        Ok(kept)
     }
-}
-
-/// The pieces of one curve both faces keep.
-pub(crate) fn cut_to_faces(
-    a: (&BRep, FaceHandle),
-    b: (&BRep, FaceHandle),
-    curve: &CurveOnSurface,
-    tolerance: &Tolerance,
-) -> Result<Vec<CurveOnSurface>, ChainDeclined> {
-    Ok(PairCutter::new(a, b, tolerance).cut(curve)?.kept)
 }

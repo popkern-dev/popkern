@@ -14,6 +14,7 @@ pub mod bernstein;
 mod boundary_surrogate;
 pub mod chord;
 pub mod curve_bound;
+mod curve_bound_memo;
 pub mod interval_vec;
 pub mod nurbs_jet;
 mod pcurve_affine;
@@ -28,6 +29,7 @@ pub mod surface_jet;
 pub mod taylor;
 
 pub use curve_bound::{CurveBoundDecline, bound_curve};
+pub(crate) use curve_bound_memo::bound_curve_once;
 pub use interval_vec::{IntervalVec2, IntervalVec3};
 pub use pcurve_jet::{PcurveJet, PcurveJetSource};
 pub use popkern_math::interval::Interval;

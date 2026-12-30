@@ -152,6 +152,9 @@ pub(crate) struct IntersectionGraph {
     /// keep (a dome block's rim fitted to 9e-7 and scaled a thousandfold
     /// carries 9e-4; stamped with the bare linear it failed validation).
     pub edge_tolerances: BTreeMap<(Operand, popkern_core::topology::EdgeHandle), f64>,
+    /// The ball of each node's operand vertex where it carries one: how far
+    /// from it an edge there may end.
+    pub vertex_balls: BTreeMap<usize, f64>,
     /// Each node's zone where the vertex table grew it past the linear
     /// tolerance: the reach its members lie within. Inside it a run's
     /// direction is the zone's, not the curve's (`chart_embedding_zone`).
@@ -190,6 +193,7 @@ impl IntersectionGraph {
             duplicate_of: std::collections::BTreeMap::new(),
             lamina_boundary_nodes: std::collections::BTreeSet::new(),
             edge_tolerances: BTreeMap::new(),
+            vertex_balls: BTreeMap::new(),
             node_zones: BTreeMap::new(),
             node_index: BTreeMap::new(),
             node_vertices: BTreeMap::new(),

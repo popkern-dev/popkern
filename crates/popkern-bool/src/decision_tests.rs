@@ -15,7 +15,7 @@ use popkern_core::topology::FaceHandle;
 mod same_place_tests;
 
 fn error() -> BoolError {
-    BoolError::ValidationFailed("open shell".into())
+    BoolError::ValidationFailed(crate::error::ResultFault::Open { sides: 1 })
 }
 
 fn contact(x: f64) -> NonManifoldContact {

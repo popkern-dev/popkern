@@ -241,7 +241,7 @@ pub(crate) fn run_trim_stage(
             return Ok(outcome);
         }
         Err(popkern_bool::BoolError::SelfTrimFailed(
-            "nothing of the offset skin stands its distance from the body".into(),
+            popkern_bool::error::TrimFault::NoSkinLeft,
         ))
     });
     match trimmed {

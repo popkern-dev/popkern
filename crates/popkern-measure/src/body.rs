@@ -53,7 +53,7 @@ impl BoundingBox {
 // Internal helpers
 // ---------------------------------------------------------------------------
 
-/// Fine-tessellation chord as a fraction of the body's vertex-box
+/// Fine-tessellation chord as a fraction of the body's extent box's
 /// diagonal (PK-843), at every size: an absolute chord was the whole of a
 /// millimetre part, and a body measured 128 times larger under one took
 /// forty times as long to read the same volume (FD3).
@@ -69,32 +69,11 @@ pub(crate) fn tessellate_fine(brep: &BRep) -> Result<popkern_mesh::TriMesh, Meas
     if brep.faces.values().any(|f| f.surface.is_none()) {
         return Err(MeasureError::MissingSurface);
     }
-    let (lo, hi) = brep.vertices.values().fold(
-        (
-            Point3::new(f64::MAX, f64::MAX, f64::MAX),
-            Point3::new(f64::MIN, f64::MIN, f64::MIN),
-        ),
-        |(lo, hi), v| {
-            let p = v.position;
-            (
-                Point3::new(lo.x.min(p.x), lo.y.min(p.y), lo.z.min(p.z)),
-                Point3::new(hi.x.max(p.x), hi.y.max(p.y), hi.z.max(p.z)),
-            )
-        },
-    );
-    let vertices = if lo.x <= hi.x {
-        lo.distance_to(&hi)
-    } else {
-        0.0
-    };
-    let diagonal = if vertices > 0.0 {
-        vertices
-    } else {
-        brep.extent_box().map_or(1.0, |b| b.min.distance_to(&b.max))
-    };
+    // The body's extent, never its vertices': a ball and a sheet cut at a
+    // touch have theirs beside each other, and a chord by those asked for
+    // two hundred thousand points a face (corpus SB-V 16908).
+    let diagonal = brep.extent_box().map_or(1.0, |b| b.min.distance_to(&b.max));
     let opts = popkern_mesh::TessellationOptions {
-        // A body all of whose vertices coincide (nothing to size it by)
-        // is bounded by its extent.
         chord_height: FINE_CHORD_PER_DIAGONAL * diagonal,
         min_subdivisions: 8,
         max_subdivisions: 128,
@@ -255,49 +234,19 @@ pub fn body_centroid(brep: &BRep) -> Result<Point3, MeasureError> {
     Ok(Point3::new(cx / vol, cy / vol, cz / vol))
 }
 
-/// Compute the axis-aligned bounding box of a BRep solid.
+/// The least box along the axes that holds the body: its vertices, and
+/// whatever its edges and faces bulge past them.
 ///
-/// Iterates all vertex positions and records the per-axis min/max values.
+/// # Errors
+///
+/// [`MeasureError::DegenerateGeometry`] for an empty body.
 pub fn body_bounding_box(brep: &BRep) -> Result<BoundingBox, MeasureError> {
-    let mut vertices = brep.vertices.values();
-
-    let first = vertices
-        .next()
+    let held = brep
+        .bounding_box()
         .ok_or_else(|| MeasureError::DegenerateGeometry("BRep has no vertices".into()))?;
-
-    let p0 = first.position;
-    let mut min_x = p0.x;
-    let mut min_y = p0.y;
-    let mut min_z = p0.z;
-    let mut max_x = p0.x;
-    let mut max_y = p0.y;
-    let mut max_z = p0.z;
-
-    for v in vertices {
-        let p = v.position;
-        if p.x < min_x {
-            min_x = p.x;
-        }
-        if p.y < min_y {
-            min_y = p.y;
-        }
-        if p.z < min_z {
-            min_z = p.z;
-        }
-        if p.x > max_x {
-            max_x = p.x;
-        }
-        if p.y > max_y {
-            max_y = p.y;
-        }
-        if p.z > max_z {
-            max_z = p.z;
-        }
-    }
-
     Ok(BoundingBox {
-        min: Point3::new(min_x, min_y, min_z),
-        max: Point3::new(max_x, max_y, max_z),
+        min: held.min,
+        max: held.max,
     })
 }
 

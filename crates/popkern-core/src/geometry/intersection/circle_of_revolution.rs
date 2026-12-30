@@ -74,7 +74,13 @@ pub(crate) fn pcurve_on(
             v_axis,
             ..
         } => Some(plane_uv_of_curve(curve_3d, *origin, *u_axis, *v_axis)),
-        _ => {
+        SurfaceGeometry::Cylinder { .. }
+        | SurfaceGeometry::Cone { .. }
+        | SurfaceGeometry::Sphere { .. }
+        | SurfaceGeometry::Torus { .. }
+        | SurfaceGeometry::Nurbs(_)
+        | SurfaceGeometry::Gregory(_)
+        | SurfaceGeometry::PolyhedralSpline(_) => {
             let mut pcurve = fit_chart_uv_curve(surface, curve_3d, tolerance)?;
             let (period_u, period_v) =
                 crate::geometry::chart::ChartDescriptor::evaluation_periods_of(surface);

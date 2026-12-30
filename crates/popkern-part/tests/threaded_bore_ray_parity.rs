@@ -12,7 +12,7 @@
 //! chamfer's void-side tool wall into the cut, and the cellular
 //! assembly went non-manifold.
 
-use popkern_bool::{PointClassification, point_in_solid_final};
+use popkern_bool::{PointClassification, point_in_solid};
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::intersection::surface_subdivision::Aabb;
 use popkern_core::topology::{BRep, FaceHandle};
@@ -65,9 +65,7 @@ fn threaded_bore_void_and_wall_points_classify_correctly() {
             for k in 0..16 {
                 let a = std::f64::consts::TAU * k as f64 / 16.0;
                 let p = Point3::new(r * a.cos(), r * a.sin(), z);
-                let got = point_in_solid_final(&p, nut, &aabbs)
-                    .known()
-                    .expect("classifies");
+                let got = point_in_solid(&p, nut, &aabbs).known().expect("classifies");
                 if got != expected {
                     wrong.push(format!("r={r} z={z} k={k}: {got:?}"));
                 }
@@ -86,9 +84,7 @@ fn threaded_bore_void_and_wall_points_classify_correctly() {
             for k in 0..16 {
                 let a = std::f64::consts::TAU * (k as f64 + 0.5) / 16.0;
                 let p = Point3::new(r * a.cos(), r * a.sin(), z);
-                let got = point_in_solid_final(&p, nut, &aabbs)
-                    .known()
-                    .expect("classifies");
+                let got = point_in_solid(&p, nut, &aabbs).known().expect("classifies");
                 if got != PointClassification::Outside {
                     wrong.push(format!("end-plane r={r} z={z} k={k}: {got:?}"));
                 }

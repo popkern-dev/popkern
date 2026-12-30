@@ -1,4 +1,5 @@
-use super::super::tests::{Make, agrees_everywhere_by, ball, cone, cylinder, ring};
+use super::super::super::pair_oracle::Draw;
+use super::super::tests::{Make, agrees_everywhere_by, ball, cone, cylinder, given_twice, ring};
 use super::*;
 use crate::geometry::Vec3;
 use crate::geometry::curve::CurveEval;
@@ -81,4 +82,62 @@ fn branches_within_the_resolution_of_crossing_cross() {
             assert_eq!(met, arms, "{off} {swapped}: {} curves", found.len());
         }
     }
+}
+
+/// A cone through a ring's side meets it in two loops. Over some cells all of
+/// a circle's roots stand in one doubtful run of brackets, which was looked at
+/// over more than a turn and gave its roots twice: one loop came out twice and
+/// the other three times round (corpus FT-X 1031).
+#[test]
+fn roots_are_told_apart_once_round_the_circle() {
+    let unit = |x, y, z| {
+        let along = Vec3::new(x, y, z);
+        along * (1.0 / along.length())
+    };
+    let cone = SurfaceGeometry::Cone {
+        apex: Point3::new(-3.096044, -2.440820, 0.232181),
+        axis: unit(0.900289, 0.138501, 0.412668),
+        half_angle: 0.305878,
+    };
+    let ring = SurfaceGeometry::Torus {
+        center: Point3::new(0.263923, -1.924453, 1.771296),
+        axis: unit(-0.747146, -0.449067, -0.490010),
+        major_radius: 1.6,
+        minor_radius: 0.6,
+    };
+    let turn = (0.0, TAU);
+    let (a, b) = ((&ring, (turn, turn)), (&cone, (turn, (0.0, 6.0))));
+    let found = sweep_ring(a, b, &Tolerance::default()).expect("swept");
+    let closed = |i: &SurfaceSurfaceIntersection| matches!(i, SurfaceSurfaceIntersection::Curve(c) if c.is_closed);
+    assert_eq!((found.len(), given_twice(&found)), (2, 0));
+    assert!(found.iter().all(closed));
+}
+
+/// The circles round the tube and those about the axis find the same curves.
+#[test]
+fn either_family_of_circles_finds_the_curves() {
+    let tolerance = Tolerance::default();
+    let (mut both, mut met) = (0, 0);
+    for other in [cylinder as Make, cone, ball] {
+        let mut draw = Draw::new(31);
+        for i in 0..60 {
+            let (a, b) = (ring(&mut draw), other(&mut draw));
+            let by = |family: Family| {
+                let circles = Circles::of(family, &a.0, &b.0).expect("circles");
+                curves(circles, (&a.0, a.1), (&b.0, b.1), &tolerance, false)
+            };
+            let (Ok(one), Ok(two)) = (by(Family::RoundTheTube), by(Family::AboutTheAxis)) else {
+                continue;
+            };
+            both += 1;
+            met += usize::from(!one.is_empty());
+            assert_eq!(one.len(), two.len(), "pair {i}\n{:?}\n{:?}", a.0, b.0);
+            assert_eq!(given_twice(&two), 0, "pair {i}\n{:?}\n{:?}", a.0, b.0);
+        }
+    }
+    println!("{both} {met}");
+    assert!(
+        both > 150 && met > 80,
+        "{both} answered by both, {met} meet"
+    );
 }

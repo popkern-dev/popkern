@@ -74,7 +74,12 @@ impl AxisymmetricFrame {
                     slope: half_angle.ptan(),
                 }
             }
-            _ => return None,
+            SurfaceGeometry::Plane { .. }
+            | SurfaceGeometry::Sphere { .. }
+            | SurfaceGeometry::Torus { .. }
+            | SurfaceGeometry::Nurbs(_)
+            | SurfaceGeometry::Gregory(_)
+            | SurfaceGeometry::PolyhedralSpline(_) => return None,
         };
         Some(frame)
     }

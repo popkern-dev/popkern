@@ -6,7 +6,7 @@ use popkern_core::naming::Minting;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, BodyKind};
 
-use popkern_bool::{PointClassification, face_bounding_boxes, point_in_solid_final};
+use popkern_bool::{PointClassification, face_bounding_boxes, point_in_solid};
 
 use super::bit::{Prong, default_depth, footprint_radius, prongs};
 use super::spec::{DriveSpec, positive};
@@ -162,7 +162,7 @@ fn decline_buried(
         .chain([Point3::new(cx, cy, -0.99 * up)]);
     for p in top {
         let p = placement.apply_point(&p);
-        let lies = point_in_solid_final(&p, body, &boxes).or_decline(|reason| {
+        let lies = point_in_solid(&p, body, &boxes).or_decline(|reason| {
             FastenerError::DrivePlacement {
                 detail: format!("whether the recess opens under material is undecided: {reason}"),
             }

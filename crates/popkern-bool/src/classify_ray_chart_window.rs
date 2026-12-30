@@ -21,7 +21,7 @@ pub(super) fn whole_periods(
     surface: &SurfaceGeometry,
     (u, v): ((f64, f64), (f64, f64)),
 ) -> (Option<f64>, Option<f64>) {
-    if !matches!(surface, SurfaceGeometry::Nurbs(_)) {
+    if !surface.as_nurbs().is_some() {
         return (None, None);
     }
     let (pu, pv) = ChartDescriptor::periods_of(surface);

@@ -21,12 +21,11 @@ impl BRep {
             };
 
             // Get face parameter range
-            let positions = self.face_outer_loop_positions(fh);
-            if positions.is_empty() {
+            if self.face_outer_loop_positions(fh).is_empty() {
                 continue;
             }
             let ((u_min, u_max), (v_min, v_max)) =
-                crate::geometry::uv_projection::tight_bounded_parameter_range(&positions, surface);
+                crate::validation::face_uv_window::face_trim_uv_window(self, fh, surface);
 
             // Sample normals on a 4x4 grid
             let n = 4;

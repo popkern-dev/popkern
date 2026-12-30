@@ -182,7 +182,9 @@ fn in_plane_extremes(
             }
         }
         CurveGeometry::Nurbs(n) => points.extend(n.control_points.iter().copied()),
-        _ => crate::intersect::conservative_curve_extent(c, points),
+        CurveGeometry::Line { .. }
+        | CurveGeometry::Parabola { .. }
+        | CurveGeometry::Hyperbola { .. } => crate::intersect::conservative_curve_extent(c, points),
     }
 }
 

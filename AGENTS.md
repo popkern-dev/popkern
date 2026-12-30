@@ -326,6 +326,59 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   that is checked and dropped if it fails; a sliver beside a sliver is left
   and said (`SliverLeft`, a skip row in the feature's report). Controls:
   `Mechanism::TinyEdges`, `Mechanism::SliverCures`.
+- **Kinds asked by name, errors as data (PK-1428)** — in popkern-bool and
+  core's intersection code (`geometry/intersection`, `geometry/edge_triple`) a
+  place that tests one kind of surface, curve or answer by hand is on
+  `tools/structural-tests/kind_tests_kept.txt` with its reason, or the
+  structural test fails. One question about a kind has a name on the kind
+  (`SurfaceGeometry::is_plane`, `is_torus`, `as_nurbs`, `is_free_form`,
+  `CurveGeometry::bends`, `is_line`, `angular_span`); anything else is a whole
+  `match`. A `_ => false` hid balls and rings from the blend's test for a
+  stale curve, and a chamfer on a domed pin laid one half of the dome's rim
+  over the other. popkern-bool's errors carry what went wrong as data
+  (`error_faults.rs`, `error_scope.rs`), never as text.
+- **Measures that lost digits (PK-1428)** — a NURBS curve's nearest point is
+  found by its control boxes; an outline is sampled at its knots and where it
+  bends; and a circle seen on a turned plane takes its two radii from half
+  sums and half differences (`decompose_2x2`), never from the root of a
+  difference of squares, which put a rim 1.2e-8 off itself.
+- **Touches, and what stands beside them (PK-1428)** — the arms of one touch
+  end on one place (`chains/touch_ends.rs`), and an edge that dips through a
+  surface and back within the resolution is cut at the top of its bulge
+  (`chains/bulge.rs`). A touch that two crossings of the edge stand for is no
+  place (`straddled_touches.rs`). Two arms with nothing between them part
+  nothing, one of two copies of a curve stays, and a wedge that opens past a
+  seam is no lens (`chains/lenses.rs`). A trace that never leaves a tangent
+  crossing's zone is the crossing (`marching_crossing_round.rs`). Two pieces
+  with nothing between them are one patch, the gap read from both surfaces
+  (`complex/thin_patch.rs`): from one alone half a ball was its own disc.
+- **Seams and poles, again (PK-1428)** — a face's chart window is its loop's
+  joined run. Faces are not joined across a piece of a seam one of them keeps
+  (`postprocess/seam_piece.rs`). A crossing cut by seams is ordered once,
+  where it is longest (`complex/radial_arms.rs`). A normal's sense and a
+  bending at a pole are read beside it, never from the raw product there. A
+  many-turn face with no seam edge is cut at its chart's zero
+  (`chains/turns.rs`). A ring that takes both sides of its own edges is a
+  whole ball's outline up its seam and back, not an empty ring
+  (`ring_runs_out_and_back`): an untouched ball was dropped by that.
+- **Coincident faces go to the arrangement (PK-1428)** — the whole-body
+  relation (apart, A in B, B in A) answers only where no curve is met and no
+  faces lie on each other (`as_wholes` in `operation.rs`).
+- **Free-form nearest points (PK-1428)** — found by span boxes, then a
+  lattice laid a span at a time with a bound on how far the surface bends
+  between its places (`nurbs_surface/nearest.rs`). A walk starts only where
+  that bound lets the surface come nearer; without it an arm assembly made
+  6.8 million walks for nothing.
+- **Curves proved once (PK-1428)** — a curve's proof against its two surfaces
+  is remembered by content (`certify/curve_bound_memo.rs`), and a curve is
+  never refitted onto its vertices. A plane leaning a hair off a cylinder's
+  axis is met by the arcs beside the face (`plane_cylinder_arcs.rs`); lines
+  and circles stand for such a section only while nobody can tell them apart.
+- **Pieces and boxes (PK-1428)** — what a body falls into is
+  `separate_pieces` (`topology/brep_pieces.rs`), each piece with a region of
+  its own. A body's tight box is `BRep::bounding_box`; `extent_box` answers
+  a safety question and may be larger. An angle or a latitude never comes
+  from an arccosine without a row in its register.
 - **Nudging (PK-1428)** — `nudge::boolean_with_nudge`, an opt-in, runs a
   boolean that declined between two named faces again with the smaller of
   them a few resolutions along its normal. Only that face and what hangs off
@@ -549,7 +602,7 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   body where its curves cross the solid's faces and keeps pieces by
   midpoint (∩ keeps inside and on-face pieces, − the outside, solid −
   wire is the solid, ∪ a mixed body); on-face pieces are tested by
-  face distance first, because `point_in_solid_final` calls a point on
+  face distance first, because `point_in_solid` calls a point on
   a face outside. A partition `Interface` carries `patch`, the shared
   surface as a one-face sheet: region extraction merges co-surfacial
   faces, so `faces` may reach past the patch, and contact or bonded

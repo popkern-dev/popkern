@@ -67,16 +67,8 @@ pub(super) fn push_rescue_seeds(
 /// ones too, are searched by the typed entry, which seeds the loops round
 /// overlaps no curve met: `surface_surface_typed::unmet_overlap_seeds`.)
 fn contact_search_affordable(s1: &SurfaceGeometry, s2: &SurfaceGeometry) -> bool {
-    let patch = |s: &SurfaceGeometry| {
-        matches!(
-            s,
-            SurfaceGeometry::Gregory(_) | SurfaceGeometry::PolyhedralSpline(_)
-        )
-    };
-    let both_nurbs = matches!(
-        (s1, s2),
-        (SurfaceGeometry::Nurbs(_), SurfaceGeometry::Nurbs(_))
-    );
+    let patch = |s: &SurfaceGeometry| s.is_free_form() && s.as_nurbs().is_none();
+    let both_nurbs = s1.as_nurbs().is_some() && s2.as_nurbs().is_some();
     !(both_nurbs || patch(s1) || patch(s2))
 }
 

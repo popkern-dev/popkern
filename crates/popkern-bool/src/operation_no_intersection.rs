@@ -10,8 +10,10 @@ use popkern_core::topology::BRep;
 use crate::error::{BoolError, BoolOperation, PointClassification};
 use crate::intersect::IntersectionResult;
 use crate::operation::helpers::{combine_breps, copy_brep_into};
-use crate::operation::{contact_sides, relation_faces, relation_probes};
+use crate::operation::{contact_sides, relation_probes};
 
+/// The operation on two bodies meeting in no curve, no face of one lying on
+/// a face of the other.
 pub(super) fn handle_no_intersection(
     op: BoolOperation,
     a: BRep,
@@ -20,7 +22,6 @@ pub(super) fn handle_no_intersection(
     tolerance: &Tolerance,
 ) -> Result<BRep, BoolError> {
     let (aabbs_a, aabbs_b) = (&intersection.aabbs_a[..], &intersection.aabbs_b[..]);
-    let coincident = !intersection.coincidence.face_overlaps.is_empty();
     // The touches decide how the bodies lie, the probes confirming
     // (W3d, `contact_sides`); without a touch read the probes decide.
     // Probes classify each body's points against the other. A SINGLE
@@ -73,12 +74,6 @@ pub(super) fn handle_no_intersection(
             _ => Err(reverse.map_or_else(|| forward.undecided(0), |r| r.undecided(1))),
         },
     };
-    let relation = relation.and_then(|r| {
-        if coincident {
-            relation_faces::confirm(r, (&a, aabbs_a), (&b, aabbs_b), tolerance)?;
-        }
-        Ok(r)
-    });
     let result = relation.and_then(|r| match r {
         contact_sides::Relation::AInB => handle_containment(op, a, b),
         contact_sides::Relation::BInA => handle_reverse_containment(op, a, b),

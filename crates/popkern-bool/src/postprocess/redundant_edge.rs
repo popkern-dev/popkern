@@ -97,6 +97,11 @@ pub(crate) fn edge_redundant_now(brep: &BRep, eh: EdgeHandle, tolerance: &Tolera
             return Some(false);
         }
 
+        let faces = [face_a, face_b];
+        if super::seam_piece::carries_on_a_seam(brep, eh, faces, tolerance.linear_reach()) {
+            return Some(false);
+        }
+
         if merge_leaves_slit(brep, edge.half_edge) {
             return Some(false);
         }

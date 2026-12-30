@@ -47,9 +47,11 @@ use marching_rules::{Holds, Rules, Until};
 mod marching_crossing_departures;
 #[path = "marching_crossing_ring.rs"]
 mod marching_crossing_ring;
-pub(crate) use marching_crossing_departures::departures_at_ends;
+#[path = "marching_crossing_round.rs"]
+mod marching_crossing_round;
+pub(crate) use marching_crossing_departures::{cut_within_zone, departures_at_ends};
 #[path = "marching_rebranch.rs"]
-mod marching_rebranch;
+pub(crate) mod marching_rebranch;
 pub(crate) use marching_helpers::{window_covers_period, wrap_parameter};
 pub(crate) use marching_rebranch::march_periods;
 pub(crate) use marching_rebranch::rebranch_sample_pub;

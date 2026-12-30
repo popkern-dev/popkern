@@ -36,6 +36,51 @@ fn left_step(surface: &SurfaceGeometry, uv: (f64, f64), (du, dv): (f64, f64)) ->
     }
 }
 
+/// The reference's step off its segment, as a share of the segment's length.
+const ASIDE: f64 = 1e-3;
+/// A segment met nearer than this share is the segment itself: a seam's other
+/// side is the same line a period on.
+const ITSELF: f64 = 1e-9;
+
+/// The way off a ring's segment into the face.
+struct Aside {
+    /// The segment's middle, and the step square to it as long as it is.
+    from: (f64, f64),
+    way: (f64, f64),
+    /// The ring, and the segment on it.
+    segment: (usize, usize),
+    /// The segment's length in space.
+    length: f64,
+}
+
+impl Aside {
+    /// How far along the way, in steps of it, another segment is first met. A
+    /// thousandth of a segment 6 mm long went across a face 5 microns wide, two
+    /// arcs either side of a ball's seam, and the rest of the ball was meshed
+    /// in its place (corpus SB-V 16901).
+    fn first_across(&self, cut: &Cut, rings: &[Unfolded]) -> f64 {
+        let cross = |a: (f64, f64), b: (f64, f64)| a.0 * b.1 - a.1 * b.0;
+        let (m, way) = (self.from, self.way);
+        let mut first = f64::INFINITY;
+        for (ring, (uv, _)) in rings.iter().enumerate() {
+            for i in (0..uv.len()).filter(|&i| (ring, i) != self.segment) {
+                let a = along_step(cut, m, uv[i]);
+                let b = along_step(cut, a, uv[(i + 1) % uv.len()]);
+                let (run, off) = ((b.0 - a.0, b.1 - a.1), (a.0 - m.0, a.1 - m.1));
+                let area = cross(way, run);
+                if area == 0.0 {
+                    continue;
+                }
+                let (t, s) = (cross(off, run) / area, cross(off, way) / area);
+                if t > ITSELF && (0.0..=1.0).contains(&s) {
+                    first = first.min(t);
+                }
+            }
+        }
+        first
+    }
+}
+
 /// Whether `cut`'s row lies in the face, by parity in the band chart (see
 /// the call site): a reference point a hair to the face side of a ring
 /// sample lying in the band (the face lies left of its loops when the
@@ -68,8 +113,8 @@ pub(super) fn row_in_face_by_parity(
     // in the cap serves (the path from it to the row runs away from the
     // pole, so parity reads the same).
     let reference = |admits: &dyn Fn(f64) -> bool| {
-        let mut best: Option<((f64, f64), f64)> = None;
-        for (uv, pos) in &unfolded {
+        let mut best: Option<Aside> = None;
+        for (ring, (uv, pos)) in unfolded.iter().enumerate() {
             let n = uv.len();
             for i in 0..n {
                 // The step on one branch: across the seam a raw step runs
@@ -80,14 +125,19 @@ pub(super) fn row_in_face_by_parity(
                 let in_space = pos[i].distance_to(&pos[(i + 1) % n]);
                 if len > 0.0
                     && in_space > 0.0
-                    && best.is_none_or(|(_, l)| in_space > l)
+                    && best.as_ref().is_none_or(|b| in_space > b.length)
                     && admits(coordinate_of(a, &pos[i]))
                     && admits(coordinate_of(b, &pos[(i + 1) % n]))
                 {
                     let m = (0.5 * (a.0 + b.0), 0.5 * (a.1 + b.1));
                     let (du, dv) = left_step(surface, m, (b.0 - a.0, b.1 - a.1));
-                    let side = if orientation { 1e-3 } else { -1e-3 };
-                    best = Some(((m.0 + side * du, m.1 + side * dv), in_space));
+                    let way = if orientation { (du, dv) } else { (-du, -dv) };
+                    best = Some(Aside {
+                        from: m,
+                        way,
+                        segment: (ring, i),
+                        length: in_space,
+                    });
                 }
             }
         }
@@ -100,9 +150,12 @@ pub(super) fn row_in_face_by_parity(
         (c - cut.cap.singular.at) / span > 1e-9
     };
     let reference = reference(&in_band).or_else(|| reference(&off_singular_row));
-    let Some((r, _)) = reference else {
+    let Some(aside) = reference else {
         return false;
     };
+    let step = ASIDE.min(aside.first_across(cut, &unfolded) / 2.0);
+    let ((mu, mv), (du, dv)) = (aside.from, aside.way);
+    let r = (mu + step * du, mv + step * dv);
     // The vertical segment from r to the row, in (along, coordinate).
     let (ra, rc) = (cut.along(r), cut.coordinate(r));
     let (lo, hi) = (rc.min(cut.cap.at), rc.max(cut.cap.at));

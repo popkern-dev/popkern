@@ -1,0 +1,15 @@
+# Where surfaces are met, cut or made and an arccosine or an arcsine is still
+# taken: <file> <how many> <why its lost digits near zero and a half turn do
+# not count>.
+# Held to the code by structural_one_arccosine.
+popkern-core/src/geometry/apex_blend/sphere_fit.rs 1 where a sine wave round an axis reaches a value; a touch is decided before it by distance
+popkern-core/src/geometry/chart/descriptor.rs 1 the tube angle where a spindle torus meets its axis, a place well inside the arccosine's range or a horn's single point
+popkern-core/src/geometry/chart/sphere_axis.rs 4 a clearance compared with a margin of degrees
+popkern-core/src/geometry/edge_triple/analytic_trig_cone_torus_axial.rs 1 the tube angle at which a circle meets the partner; a touch is declined before it
+popkern-core/src/geometry/edge_triple/analytic_trig_plane_torus.rs 1 the tube angle at which a circle meets the partner; a touch is declined before it
+popkern-core/src/geometry/edge_triple/analytic_trig_plane_torus_oblique.rs 1 the tube angle at which a circle meets the partner; a touch is declined before it
+popkern-core/src/geometry/edge_triple/analytic_trig_sphere_torus_axial.rs 1 the tube angle at which a circle meets the partner; a touch is declined before it
+popkern-core/src/geometry/intersection/plane_circle.rs 1 where a sine wave round an axis reaches a value; a touch is decided before it by distance
+popkern-core/src/geometry/intersection/plane_cone_apex.rs 1 where a sine wave round an axis reaches a value; a touch is decided before it by distance
+popkern-core/src/geometry/intersection/plane_cylinder.rs 1 where a sine wave round an axis reaches a value; a touch is decided before it by distance
+popkern-bool/src/contact_curves.rs 1 an arcsine of a cross product's length, exact where the normals agree, which is what it asks

@@ -42,7 +42,10 @@ fn reach(s: &SurfaceGeometry) -> Option<f64> {
             let (big, small) = (major_radius.abs(), minor_radius.abs());
             (big > small).then(|| small.min(big - small))
         }
-        _ => None,
+        SurfaceGeometry::Cone { .. }
+        | SurfaceGeometry::Nurbs(_)
+        | SurfaceGeometry::Gregory(_)
+        | SurfaceGeometry::PolyhedralSpline(_) => None,
     }
 }
 

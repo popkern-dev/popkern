@@ -4,7 +4,7 @@
 //! cellular boolean then kept a 300-long piano hinge leaf's bore disc
 //! and fell back; popkern-hinge's tests/piano.rs pins that case).
 
-use popkern_bool::{PointClassification, point_in_solid_final};
+use popkern_bool::{PointClassification, point_in_solid};
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::intersection::surface_subdivision::Aabb;
 use popkern_core::topology::BRep;
@@ -17,7 +17,7 @@ fn classify(p: Point3, body: &BRep) -> PointClassification {
             Aabb::from_points(&body.face_boundary_sample_points(fh, 32)).map(|a| (fh, a))
         })
         .collect();
-    point_in_solid_final(&p, body, &aabbs)
+    point_in_solid(&p, body, &aabbs)
         .known()
         .expect("classifies")
 }

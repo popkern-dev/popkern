@@ -13,7 +13,7 @@
 
 use popkern_core::topology::BRep;
 
-use crate::error::{BoolError, NonManifoldContact};
+use crate::error::{BoolError, InputFault, NonManifoldContact};
 use crate::options::NonManifoldPolicy;
 
 /// The pipeline's answer: the body (under the serving policies its
@@ -88,7 +88,7 @@ pub(crate) fn serve_bodies(
                 return Ok(vec![body]);
             }
             body.piece_bodies()
-                .map_err(|e| BoolError::DegenerateInput(e.to_string()))
+                .map_err(|e| BoolError::DegenerateInput(InputFault::PiecesShare(e)))
         }
         _ => serve_one(pieces, policy).map(|b| vec![b]),
     }

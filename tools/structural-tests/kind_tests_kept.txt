@@ -3,18 +3,40 @@
 # every stage converts the tests in the code it touches or lists them here,
 # and in the end nothing in popkern-bool or core's intersection code is
 # left out (docs/architecture/booleans-and-intersection-curves.md).
-crates/popkern-bool/src/intersect_edge_in_face.rs 1 A curve whose control polygon does not bound it is boxed by its samples, whatever its kind.
-crates/popkern-core/src/geometry/edge_triple/analytic.rs 1 Two planes were answered before this and are not marched again.
-crates/popkern-core/src/geometry/intersection/circle_of_revolution.rs 1 A plane's chart is straight and reads the curve point by point; every other chart takes the fitted reading.
+crates/popkern-bool/src/bool_api_core.rs 5 The two-operand entry refuses every body but a solid or an empty one, naming a sheet apart; only a union is certain to have an inside and can close a slot.
+crates/popkern-bool/src/cellular/selection.rs 1 Only a sheet has free edges the complex reads as open; every other kind has none to say.
+crates/popkern-bool/src/coincidence/classify.rs 1 Only a sheet has no inside to ask which way a face looks; its own flag says.
+crates/popkern-bool/src/complex/serve.rs 1 Only a union keeps all of B turned round when it lies inside A: the others flip or drop it by their own rule.
+crates/popkern-bool/src/contact_curves.rs 1 Asks whether the faces touch along a curve; any other contact, undecided ones included, is not one.
+crates/popkern-bool/src/general.rs 3 Only a body that touches itself is taken apart and glued; every other kind is passed on as it is.
+crates/popkern-bool/src/operation_contact.rs 1 The shortcut for bodies that only touch is the common part and the difference; a union needs their faces joined.
+crates/popkern-bool/src/operation_containment.rs 1 A minus a B that shares part of its boundary needs its faces cut, whatever else lies inside.
+crates/popkern-bool/src/operation_sense_rescue.rs 1 Only a union can answer with the touching bodies side by side.
+crates/popkern-bool/src/operation_tangent_pinch.rs 1 Which wedges meet turns on whether B is taken away or not, and nothing else.
+crates/popkern-bool/src/parallel/ff_parallel_contact_curves.rs 1 Traces the contacts that run along a curve; the others are points and areas and are read elsewhere.
+crates/popkern-bool/src/partition/mod.rs 1 Only a sheet has free edges to pass on; solids are the other kind let in.
+crates/popkern-bool/src/postprocess/cavity_nesting.rs 2 Counts and nests solid regions; a region is solid or void.
+crates/popkern-bool/src/sheet/detect.rs 1 Says which kinds have an inside; a kind added later is no solid until it is said to be.
+crates/popkern-bool/src/sheet/lamina.rs 1 Serves its result only as a sheet; any other kind means the cut was not one.
+crates/popkern-bool/src/sub_tolerance_slot.rs 1 Only two solids can face each other across a slot.
+crates/popkern-core/src/geometry/edge_triple/analytic_trig_sphere_frame.rs 1 Only a NURBS curve stores its two ends; the other kinds work them out from the frame just turned back.
+crates/popkern-core/src/geometry/intersection/contact_classify.rs 1 An undecided contact is written down as one; every decided kind goes to the caller as it is.
 crates/popkern-core/src/geometry/intersection/cylinder_cone.rs 1 One pair's own arm: `None` hands any other pair to the next, until the table of pairs calls each arm for its pair alone.
 crates/popkern-core/src/geometry/intersection/cylinder_sphere.rs 1 One pair's own arm: `None` hands any other pair to the next, until the table of pairs calls each arm for its pair alone.
 crates/popkern-core/src/geometry/intersection/iso_level_plane.rs 1 One pair's own arm: `None` hands any other pair to the next, until the table of pairs calls each arm for its pair alone.
+crates/popkern-core/src/geometry/intersection/marching_crossing.rs 1 Only a definite touch says how far to the next look; every other contact says nothing of a crossing nearer.
 crates/popkern-core/src/geometry/intersection/mod.rs 1 Curve against curve: any two kinds without an arm meet as splines, which every curve can be written as.
 crates/popkern-core/src/geometry/intersection/plane_cone.rs 1 One pair's own arm: `None` hands any other pair to the next, until the table of pairs calls each arm for its pair alone.
 crates/popkern-core/src/geometry/intersection/plane_cylinder.rs 1 One pair's own arm: `None` hands any other pair to the next, until the table of pairs calls each arm for its pair alone.
 crates/popkern-core/src/geometry/intersection/plane_sphere.rs 1 One pair's own arm: `None` hands any other pair to the next, until the table of pairs calls each arm for its pair alone.
 crates/popkern-core/src/geometry/intersection/plane_torus.rs 1 One pair's own arm: `None` hands any other pair to the next, until the table of pairs calls each arm for its pair alone.
 crates/popkern-core/src/geometry/intersection/radial_level_curve.rs 2 One pair's own arm: `None` hands any other pair to the next, until the table of pairs calls each arm for its pair alone.
-crates/popkern-core/src/geometry/intersection/revolved_nurbs.rs 2 One pair's own arm: `None` hands any other pair to the next, until the table of pairs calls each arm for its pair alone.
+crates/popkern-core/src/geometry/intersection/revolved_nurbs.rs 1 One pair's own arm: `None` hands any other pair to the next, until the table of pairs calls each arm for its pair alone.
 crates/popkern-core/src/geometry/intersection/sphere_cone.rs 1 One pair's own arm: `None` hands any other pair to the next, until the table of pairs calls each arm for its pair alone.
-crates/popkern-core/src/geometry/intersection/torus_coaxial.rs 3 One pair's own arm: `None` hands any other pair to the next, until the table of pairs calls each arm for its pair alone.
+crates/popkern-core/src/geometry/intersection/surface_curve_dispatch.rs 2 A line's parameter is a length and is solved on its unit direction; pairs with no solver in closed form all go to the general one.
+crates/popkern-core/src/geometry/intersection/surface_surface_table.rs 1 Two planes give their line from their own numbers; the whole match over the other pairs follows.
+crates/popkern-core/src/geometry/intersection/surface_surface_torus_seed.rs 1 Only a ring has a middle circle to come near; no other kind is asked for one.
+crates/popkern-core/src/geometry/intersection/surface_surface_typed.rs 1 Only a point touch can have been missed by the curves here; areas and lines are found by their own searches.
+crates/popkern-core/src/geometry/intersection/swept_roots/circles.rs 1 A plane has no axis or radius of its own; every other simple surface is asked for them next.
+crates/popkern-core/src/geometry/intersection/torus_coaxial.rs 1 One pair's own arm: `None` hands any other pair to the next, until the table of pairs calls each arm for its pair alone.
+crates/popkern-core/src/geometry/intersection/touch_ring.rs 1 A ring of points is drawn round a point touch only; no other contact is one place.

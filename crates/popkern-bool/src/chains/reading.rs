@@ -6,6 +6,7 @@ use popkern_core::validation::FaceUvContainment;
 
 use super::face_trim::{FaceTrim, TrimEdge};
 use super::leeway::Leeway;
+use super::touch_ends::TouchEnd;
 use super::{ChainDeclined, Lying, Side};
 
 /// The fractions of a stretch it is read at, the middle first.
@@ -35,6 +36,8 @@ pub(super) struct Reader<'a> {
     pub side: Side<'a>,
     pub trim: &'a FaceTrim,
     pub on: usize,
+    /// The touches it ends at.
+    pub touches: &'a [TouchEnd],
     /// The curve and how far it may stand from where its surfaces meet.
     pub leeway: &'a Leeway<'a>,
 }
@@ -45,6 +48,9 @@ impl Reader<'_> {
         let mut beside = None;
         for f in STATIONS {
             let t = from + (to - from) * f;
+            if self.touches.iter().any(|x| x.holds(&self.leeway.point(t))) {
+                continue;
+            }
             if let Some((edge, foot)) = self.beside(t) {
                 beside = beside.or(Some((t, edge, foot)));
                 continue;

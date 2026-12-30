@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::geometry::Vec3;
-use crate::geometry::intersection::contact_classify::SurfaceContactKind;
+use crate::geometry::intersection::contact_classify::{ContactSide, SurfaceContactKind};
 use crate::geometry::nurbs_surface::NurbsSurface;
 
 const SCALE: ContactScale = ContactScale {
@@ -187,8 +187,14 @@ fn a_ball_s_touch_beside_its_pole_on_an_analytic_surface_is_found() {
                 } else {
                     find_surface_contacts(&ball, whole, other, *window, scale)
                 };
+                // On it, or on the pole that can't be told from it.
+                let pole = ball.point_at(0.0, 0.0);
+                let placed = |at: &Point3| {
+                    let near = |q: &Point3, within: f64| at.distance_to(q) <= within;
+                    near(&p, 2e-9) || near(&p, scale.linear) && near(&pole, 1e-15)
+                };
                 let ok = matches!(&found.contacts[..], [c]
-                    if c.point.distance_to(&p) <= 2e-9
+                    if placed(&c.point)
                         && matches!(c.classification.kind,
                             SurfaceContactKind::TangentPoint { .. }));
                 if !ok {
@@ -260,4 +266,134 @@ fn a_pole_is_reached_on_the_meridian_travelled() {
     let ball = ellipsoid(1.0, [1.0, 1.2, 0.9], |x| origin + x);
     assert_eq!(reached_from(&ball, (0.0, 1.0), (0.3, 0.99)), (0.3, 1.0));
     assert_eq!(reached_from(&ball, (0.2, 0.98), (0.3, 0.97)), (0.2, 0.98));
+}
+
+/// A rod resting on a ball a hair from its pole touches it there, from
+/// wherever a trace asks and however wide the faces: the pole stands for the
+/// contact only where the two are parallel at it. Recorded failing state: at
+/// 1e-7 off, moved onto the pole, their normals 3e-7 apart were refused over
+/// faces a metre wide, and there was no contact at all (corpus BL-E 7364).
+#[test]
+fn a_touch_a_hair_from_a_pole_is_a_touch() {
+    let origin = Point3::new(0.0, 0.0, 0.0);
+    let ball = ellipsoid(1.0, [1.0, 1.0, 1.0], |x| origin + x);
+    let whole = ((0.0, 1.0), (0.0, 1.0));
+    let along = ((0.0, std::f64::consts::TAU), (0.0, 4.0));
+    for hair in [0.0, 1e-9, 1e-8, 3e-8, 1e-7, 3e-7, 1e-6, 1e-5] {
+        let rod = SurfaceGeometry::Cylinder {
+            origin: Point3::new(1.25 * hair, -2.0, 1.25),
+            axis: Vec3::new(0.0, 1.0, 0.0),
+            radius: 0.25,
+        };
+        for extent in [1e-3, 0.1, 1.0] {
+            let scale = ContactScale {
+                linear: 1e-8,
+                extent,
+            };
+            let from = |seed| contact_from((&ball, whole), (&rod, along), seed, 1e-6, scale);
+            for seed in [(0.137, 1.0 - 1e-5), (0.62, 1.0 - 1e-4)] {
+                let c = from(seed).unwrap_or_else(|| panic!("{hair:e} {extent}: no contact"));
+                assert!(
+                    c.classification.kind.is_touch(),
+                    "{hair:e} {extent}: {:?}",
+                    c.classification.kind
+                );
+                let at = Point3::new(hair, 0.0, 1.0);
+                let on_pole = c.uv1.1 == 1.0 && hair <= 1e-6;
+                let there = c.point.distance_to(&at) < 2e-8;
+                assert!(there || on_pole, "{hair:e} {extent}: {:?}", c.point);
+            }
+        }
+    }
+}
+
+/// The search places a contact where a trace that runs into it ends: on a
+/// ball's pole it can't be told apart from, whichever surface is asked first.
+/// Recorded failing state: the search left it where the normals are parallel,
+/// up to 1e-7 beside the pole the arms ended on (corpus ST-V 8874).
+#[test]
+fn the_search_and_a_trace_place_a_contact_alike() {
+    let origin = Point3::new(0.0, 0.0, 0.0);
+    let ball = ellipsoid(1.0, [1.0, 1.0, 1.0], |x| origin + x);
+    let whole = ((0.0, 1.0), (0.0, 1.0));
+    let along = ((0.0, std::f64::consts::TAU), (0.0, 4.0));
+    let scale = ContactScale {
+        linear: 1e-8,
+        extent: 1.0,
+    };
+    for hair in [0.0, 1e-9, 3e-8, 1e-7, 1e-5] {
+        // The ball inside a wall four times as round.
+        let wall = SurfaceGeometry::Cylinder {
+            origin: Point3::new(-3.0 * hair, -2.0, -3.0),
+            axis: Vec3::new(0.0, 1.0, 0.0),
+            radius: 4.0,
+        };
+        let seed = (0.137, 1.0 - 1e-5);
+        let traced = contact_from((&ball, whole), (&wall, along), seed, 1e-6, scale);
+        let traced = traced.expect("a contact").point;
+        let pair = [
+            find_surface_contacts(&ball, whole, &wall, along, scale),
+            find_surface_contacts(&wall, along, &ball, whole, scale),
+        ];
+        for found in pair {
+            let nearest = found.contacts.iter().map(|c| c.point.distance_to(&traced));
+            let nearest = nearest.fold(f64::INFINITY, f64::min);
+            assert!(nearest < 5e-10, "{hair:e}: {nearest:e} from {traced:?}");
+        }
+    }
+}
+
+/// The normal at a ball's pole is the one beside it, whatever sign rounding
+/// gives the vanished product of its partials there: a small ball resting on
+/// its pole inside a large one lies inside it, whichever is asked first.
+/// Recorded failing state: with the small ball first the touch read on the
+/// other side at some of these turns, and the difference was declined (corpus
+/// BB-I 16157).
+#[test]
+fn a_ball_resting_on_its_pole_inside_another_is_inside_it() {
+    use popkern_math::PortableMath;
+    for k in 0..24 {
+        let a = 0.3 + 0.37 * k as f64;
+        let way = Vec3::new(a.pcos() * (1.7 * a).psin(), a.psin(), a.pcos());
+        let way = way.normalized().expect("a direction");
+        let lay = turn(Vec3::Z, way);
+        let centre = Point3::new(-1.1, 0.4 + 0.1 * k as f64, -2.3);
+        let large = SurfaceGeometry::Sphere {
+            center: centre,
+            radius: 1.0,
+            axis: way
+                .cross(&Vec3::new(1.0, 0.0, 0.0))
+                .normalized()
+                .expect("an axis"),
+        };
+        let small = ellipsoid(0.35, [1.0; 3], |p| centre + way * 0.65 + lay(p));
+        let window = |s: &SurfaceGeometry| s.parameter_range();
+        for (first, second) in [(&small, &large), (&large, &small)] {
+            let found = find_surface_contacts(first, window(first), second, window(second), SCALE);
+            let [c] = &found.contacts[..] else {
+                panic!("one touch at turn {k}: {found:?}")
+            };
+            let out = |s: &SurfaceGeometry, uv: (f64, f64), centre: Point3| {
+                let n = s.normal_at(uv.0, 0.5);
+                n.dot(&(s.point_at(uv.0, 0.5) - centre)) > 0.0
+            };
+            let (own, other) = if std::ptr::eq(first, &small) {
+                (centre + way * 0.65, false)
+            } else {
+                (centre, true)
+            };
+            // The large ball is outside the small one, the small inside the large.
+            let along = out(first, c.uv1, own) != other;
+            let side = if along {
+                ContactSide::AlongNormal
+            } else {
+                ContactSide::AgainstNormal
+            };
+            assert_eq!(
+                c.classification.kind,
+                SurfaceContactKind::TangentPoint { side },
+                "turn {k}"
+            );
+        }
+    }
 }

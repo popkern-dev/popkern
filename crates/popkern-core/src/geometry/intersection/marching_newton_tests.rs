@@ -52,11 +52,19 @@ fn a_polished_solve_stands_on_the_curve_not_within_its_gap() {
 /// 1.5e-3 from the first one's pole. A sample 3e-6 off it, the surfaces 6e-10
 /// apart there, settles on the circle: the first step turns the chart and
 /// parts them by more than that. Stopped at it, the sample stayed where it
-/// was.
+/// was. So do those four times as far from the pole and from the circle, where
+/// the pole is too far for the solve in space (BG-V 17776).
 #[test]
 fn a_sample_beside_a_pole_settles_through_a_step_that_parts_them() {
+    settles_on_a_circle_past_a_pole(0.01, 0.15, 3e-6);
+    settles_on_a_circle_past_a_pole(0.02, 0.30, 1.2e-5);
+    settles_on_a_circle_past_a_pole(0.02, 0.60, 2.0e-5);
+}
+
+/// A circle `small` round (an angle) through the first ball's pole, looked at
+/// `past` further round it from there, the sample `off` it.
+fn settles_on_a_circle_past_a_pole(small: f64, past: f64, off: f64) {
     use crate::geometry::uv_projection::project_point_to_uv;
-    let small = 0.01_f64;
     let ball = |along: f64, radius: f64, axis: Vec3| {
         let (x, z) = (small.sin(), small.cos());
         SurfaceGeometry::Sphere {
@@ -77,11 +85,11 @@ fn a_sample_beside_a_pole_settles_through_a_step_that_parts_them() {
         let axis = Vec3::new(small.sin(), 0.0, small.cos());
         Point3::new(0.0, 0.0, 0.0) + axis * reach.cos() + out * reach.sin()
     };
-    let turn = std::f64::consts::PI + 0.15;
+    let turn = std::f64::consts::PI + past;
     let along = (place(small, turn + 1e-4) - place(small, turn - 1e-4))
         .normalized()
         .expect("a way");
-    let start = place(small + 3e-6, turn);
+    let start = place(small + off, turn);
     let (u1, v1) = project_point_to_uv(&first, &start).expect("a foot");
     let (u2, v2) = project_point_to_uv(&second, &start).expect("a foot");
     let sample = MarchSample {
@@ -93,5 +101,5 @@ fn a_sample_beside_a_pole_settles_through_a_step_that_parts_them() {
     };
     let on = settled((&first, &second), sample, &along, 1e-8).point;
     let off = (on.distance_to(&place(small, turn))).abs();
-    assert!(off < 1e-9, "{off:e} from the circle");
+    assert!(off < 1e-9, "{past}: {off:e} from the circle");
 }

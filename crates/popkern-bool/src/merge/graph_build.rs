@@ -102,6 +102,12 @@ pub(crate) fn insert_operand_topology_scoped(
         vertex_map.insert(vh, node_idx);
         graph.hold_vertex(node_idx, operand, vh);
     }
+    for (vh, node) in &vertex_map {
+        if let Some(ball) = brep.vertices[*vh].tolerance {
+            let widest = graph.vertex_balls.entry(*node).or_insert(ball);
+            *widest = widest.max(ball);
+        }
+    }
 
     // 2. Insert all edges as half-edge pairs.
     //

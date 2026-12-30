@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 use super::{Box3, TouchPlan, at};
 use crate::geometry::curve::{CurveEval, CurveGeometry, CurveOnEdge};
-use crate::geometry::surface::SurfaceGeometry;
+use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use crate::geometry::{Point3, Vec3};
 use crate::topology::{BRep, EdgeHandle, FaceHandle};
 
@@ -39,7 +39,47 @@ impl BRep {
         self.runs_inside(&curve, &[face])
             .into_iter()
             .filter(|run| self.face_interior_holds(face, &mid(run), tol))
+            .filter(|run| !self.leaves_a_touch(edge, &curve, run))
             .collect()
+    }
+
+    /// Whether `run`, at an end of `edge`, is no longer than the edge may
+    /// stand sideways there: its two faces touch at that end, and where they
+    /// cross at so small an angle the resolution over its sine is how well
+    /// the edge's place is known. Such a run is its end, a point: past where
+    /// a ball touches a cone from inside, the pieces' edges lay inside each
+    /// other's faces for 1.4e-7 of their length (corpus CS-V 16094). An edge
+    /// its faces are tangent along from end to end says nothing this way.
+    fn leaves_a_touch(&self, edge: EdgeHandle, curve: &CurveOnEdge, run: &CurveOnEdge) -> bool {
+        if run.t_start != curve.t_start && run.t_end != curve.t_end {
+            return false;
+        }
+        let place = |t: f64| curve.geometry.point_at(t);
+        let length = |c: &CurveOnEdge| {
+            let m = place(0.5 * (c.t_start + c.t_end));
+            place(c.t_start).distance_to(&m) + m.distance_to(&place(c.t_end))
+        };
+        let faces: Vec<FaceHandle> = self
+            .radial_fins(edge)
+            .into_iter()
+            .filter_map(|h| self.fin_face(h))
+            .collect();
+        let &[f, g] = faces.as_slice() else {
+            return false;
+        };
+        let sine = |p: &Point3| {
+            let normal = |h: FaceHandle| {
+                let surface = &self.faces[h].surface.as_ref()?.geometry;
+                let (u, v) = surface.closest_point(p)?;
+                surface.normal_at(u, v).normalized()
+            };
+            Some(normal(f)?.cross(&normal(g)?).length())
+        };
+        let known = |c: &CurveOnEdge| {
+            let sine = sine(&mid(c))?;
+            Some(length(c) * sine > Tolerance::default().linear())
+        };
+        known(run) == Some(false) && known(curve) == Some(true)
     }
 
     /// The runs of `curve` inside every one of `faces`, each end where

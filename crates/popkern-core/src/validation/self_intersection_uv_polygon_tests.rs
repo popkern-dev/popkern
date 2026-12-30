@@ -52,3 +52,34 @@ fn a_sweep_beside_a_pole_is_read_in_short_steps() {
     let read = sample_fractions(&steep, (0.0, 1.0), periods);
     assert!(longest_step(&steep, &read) <= 0.25, "{read:?}");
 }
+
+/// A point a few nanometres inside a half-millimetre rim is inside, all the
+/// way round. Recorded failing state: the polygon was refined to the
+/// classifier's own band whatever the caller asked for, and its chords cut
+/// points 1.4e-8 deep off.
+#[test]
+fn a_sharp_question_is_answered_beside_a_rim() {
+    use crate::geometry::surface::{SurfaceEval as _, SurfaceGeometry};
+    use crate::topology::BRep;
+    use crate::validation::FaceUvContainment::{Interior, Outside};
+    let radius = 5.0e-4;
+    let body = BRep::cylinder(radius, 1.0e-3).expect("a cylinder");
+    let cap = |s: &SurfaceGeometry| matches!(s, SurfaceGeometry::Plane { .. });
+    let (face, surface) = body
+        .faces
+        .iter()
+        .filter_map(|(f, d)| Some((f, &d.surface.as_ref()?.geometry)))
+        .find(|(_, s)| cap(s))
+        .expect("a flat cap");
+    let rim = body.face_outer_loop_positions(face)[0];
+    for k in 0..200 {
+        let angle = 0.031_7 * f64::from(k);
+        for (depth, side) in [(3.0e-9, Interior), (-3.0e-9, Outside)] {
+            let r = radius - depth;
+            let p = Point3::new(r * angle.cos(), r * angle.sin(), rim.z);
+            let uv = surface.closest_point(&p).expect("a chart point");
+            let read = body.face_uv_trim_containment_within(face, surface, uv, f64::EPSILON);
+            assert_eq!(read, Some(side), "{depth:e} deep at {angle}");
+        }
+    }
+}

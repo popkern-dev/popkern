@@ -26,8 +26,8 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 use popkern_core::validation::FaceUvContainment;
 
-use crate::classify::point_in_solid_final;
-use crate::error::{BoolError, PointClassification};
+use crate::classify::point_in_solid;
+use crate::error::{BoolError, InputFault, PointClassification};
 use crate::postprocess::zero_thickness::on_body_boundary;
 
 /// Decisive probes that settle the relation once they agree.
@@ -94,9 +94,7 @@ pub(crate) fn probe_relation(
     tolerance: &Tolerance,
 ) -> Result<ProbeTally, BoolError> {
     if ProbeStream::new(inner, every_face(inner)).next().is_none() {
-        return Err(BoolError::DegenerateInput(
-            "solid has no vertices".to_string(),
-        ));
+        return Err(BoolError::DegenerateInput(InputFault::NoVertices));
     }
     Ok(probe_faces(
         inner,
@@ -135,7 +133,7 @@ pub(crate) fn probe_faces(
             tally.on_boundary += 1;
             continue;
         }
-        match point_in_solid_final(p, outer, outer_aabbs) {
+        match point_in_solid(p, outer, outer_aabbs) {
             Answer::Known(PointClassification::Inside) => tally.inside += 1,
             Answer::Known(PointClassification::Outside) => tally.outside += 1,
             Answer::Known(PointClassification::OnBoundary) => tally.on_boundary += 1,

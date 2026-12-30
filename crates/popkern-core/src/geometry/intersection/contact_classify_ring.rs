@@ -222,7 +222,7 @@ impl<'a> RingWalk<'a> {
     fn continued(&self, q: Point3, axes: (Vec3, Vec3, Vec3)) -> Option<(f64, (f64, f64))> {
         let last = self.last?;
         let s = self.surface;
-        if !matches!(s, SurfaceGeometry::Nurbs(_) | SurfaceGeometry::Gregory(_)) {
+        if !s.is_free_form() {
             return None;
         }
         let ((u0, u1), (v0, v1)) = s.parameter_range();

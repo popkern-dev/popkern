@@ -221,7 +221,13 @@ pub(super) fn intersect_plane_with_target(
             u_axis,
             v_axis,
         } => (*origin, *normal, *u_axis, *v_axis),
-        _ => return None,
+        SurfaceGeometry::Cylinder { .. }
+        | SurfaceGeometry::Cone { .. }
+        | SurfaceGeometry::Sphere { .. }
+        | SurfaceGeometry::Torus { .. }
+        | SurfaceGeometry::Nurbs(_)
+        | SurfaceGeometry::Gregory(_)
+        | SurfaceGeometry::PolyhedralSpline(_) => return None,
     };
     match target {
         SurfaceGeometry::Cylinder {
@@ -266,7 +272,12 @@ pub(super) fn intersect_plane_with_target(
             anchors,
             tol,
         ),
-        _ => None,
+        SurfaceGeometry::Plane { .. }
+        | SurfaceGeometry::Sphere { .. }
+        | SurfaceGeometry::Torus { .. }
+        | SurfaceGeometry::Nurbs(_)
+        | SurfaceGeometry::Gregory(_)
+        | SurfaceGeometry::PolyhedralSpline(_) => None,
     }
 }
 
@@ -301,11 +312,7 @@ pub(super) fn derive_linear_affine_b(
     // For Ellipse / Arc, the parameter is angular: wrap delta_b into
     // (-π, π]. Hyperbola / Parabola use signed real parameters and
     // don't need wrapping.
-    let needs_angle_wrap = matches!(
-        triple_b.curve_3d,
-        crate::geometry::curve::CurveGeometry::Ellipse { .. }
-            | crate::geometry::curve::CurveGeometry::Arc { .. }
-    );
+    let needs_angle_wrap = triple_b.curve_3d.angular_span().is_some();
     let mut delta_b = beta_mid - beta_start;
     if needs_angle_wrap {
         while delta_b > std::f64::consts::PI {
@@ -371,7 +378,7 @@ fn invert_curve_param(
             let (a, _b) = solve_2basis(*vertex, *linear, *quadratic, p)?;
             Some(a)
         }
-        _ => None,
+        CurveGeometry::Line { .. } | CurveGeometry::Circle { .. } | CurveGeometry::Nurbs(_) => None,
     }
 }
 

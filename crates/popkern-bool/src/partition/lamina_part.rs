@@ -12,22 +12,15 @@
 use popkern_core::topology::BRep;
 
 use super::{BodySet, Partition};
-use crate::error::BoolError;
+use crate::error::{BoolError, InputFault, MergeFault, ResultFault};
 use crate::merge::fragment_classify::FragmentSelection;
-
-fn declined(reason: String) -> BoolError {
-    BoolError::MergeFailed {
-        stage: "Merge".to_string(),
-        reason: format!("partition: {reason}"),
-    }
-}
 
 /// `body`, assembled from kept faces some of whose edges no other kept
 /// face shares, in the core's open-boundary form (module doc), with its
 /// pcurves completed and `validate_all` clean.
 pub(super) fn open_sheet(mut body: BRep) -> Result<BRep, BoolError> {
     body.recompute_pcurves_where_missing()
-        .map_err(|e| BoolError::ValidationFailed(format!("sheet pcurves: {e}")))?;
+        .map_err(|e| BoolError::ValidationFailed(ResultFault::TrimsNotMade(Box::new(e))))?;
     // A sheet bounds no volume: its faces lie in the void, both sides.
     body.settle_open_shells();
     // Its edges' agreement with their trims, settled by the tolerance
@@ -37,8 +30,8 @@ pub(super) fn open_sheet(mut body: BRep) -> Result<BRep, BoolError> {
     body.settle_vertices_under_their_edges();
     let findings = body.validate_all();
     if !findings.is_empty() {
-        return Err(BoolError::ValidationFailed(format!(
-            "partition sheet result: {findings:?}"
+        return Err(BoolError::ValidationFailed(ResultFault::InvalidSheet(
+            findings,
         )));
     }
     Ok(body)
@@ -63,9 +56,9 @@ impl Partition {
         let lift = &self.built.complex.lift;
         let c = &lift.complex;
         if sheet >= self.body_count || !c.lamina_operands.contains(sheet) {
-            return Err(BoolError::DegenerateInput(format!(
-                "body {sheet} is not a sheet of the partition"
-            )));
+            return Err(BoolError::DegenerateInput(InputFault::NotASheet {
+                body: sheet,
+            }));
         }
         let membership = |shell: Option<crate::complex::ids::ShellId>| {
             shell
@@ -86,10 +79,10 @@ impl Partition {
             };
             if primary.operand != sheet {
                 if let Some(other) = face.owners.iter().find(|o| o.operand == sheet) {
-                    return Err(declined(format!(
-                        "sheet face {:?} lies on a face of body {}",
-                        other.face, primary.operand
-                    )));
+                    return Err(BoolError::MergeFailed(MergeFault::SheetOnFace {
+                        face: other.face,
+                        body: primary.operand,
+                    }));
                 }
                 continue;
             }
@@ -98,9 +91,11 @@ impl Partition {
                 membership(face.sides[1].shell),
             );
             let Some(bodies) = ahead.filter(|a| Some(*a) == behind) else {
-                return Err(declined(format!(
-                    "sheet face {fi} has sides in regions of different bodies ({ahead:?}, {behind:?})"
-                )));
+                return Err(BoolError::MergeFailed(MergeFault::SheetBetween {
+                    face: fi,
+                    ahead,
+                    behind,
+                }));
             };
             if !keep(&bodies) {
                 continue;

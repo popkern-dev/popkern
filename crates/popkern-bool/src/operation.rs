@@ -12,8 +12,6 @@ pub(crate) mod helpers;
 mod helpers_pcurve_coherence;
 #[path = "operation_no_intersection.rs"]
 pub(crate) mod no_intersection;
-#[path = "operation_relation_faces.rs"]
-mod relation_faces;
 #[path = "operation_relation_probes.rs"]
 pub(crate) mod relation_probes;
 
@@ -44,7 +42,7 @@ use popkern_core::{tolerance::Tolerance, topology::BRep};
 
 use crate::cancellation::CancellationToken;
 use crate::coincidence::shared_area::ends_shared_area;
-use crate::error::{BoolDiagnostics, BoolError, BoolOperation, PhaseMetric, Stage};
+use crate::error::{BoolDiagnostics, BoolError, BoolOperation, MergeFault, PhaseMetric, Stage};
 use crate::intersect::find_intersections_with_aabbs;
 use crate::progress::{ProgressEvent, ProgressReporter};
 
@@ -336,7 +334,11 @@ pub(super) fn execute_boolean_pipeline(
         return result.map(|body| (body, Default::default()));
     }
 
+    // Faces that are one place say which side of the other body a body lies
+    // on, and no point of them does: those are for the arrangement. A ball put
+    // back in the hole it cut has nothing but such a face.
     let as_wholes = intersection_result.records.is_empty()
+        && intersection_result.coincidence.is_empty()
         && !shell_relations::lie_several_ways(
             (a, &intersection_result.aabbs_a),
             (b, &intersection_result.aabbs_b),
@@ -400,10 +402,10 @@ pub(super) fn execute_boolean_pipeline(
 impl BoolDiagnostics {
     /// Extract the error from diagnostics, or produce a generic error if none.
     pub(crate) fn into_error(self) -> BoolError {
-        self.error.unwrap_or_else(|| BoolError::MergeFailed {
-            stage: format!("{:?}", self.failed_stage),
-            reason: "unknown error in boolean pipeline".to_string(),
-        })
+        self.error
+            .unwrap_or(BoolError::MergeFailed(MergeFault::Unstated(
+                self.failed_stage,
+            )))
     }
 }
 

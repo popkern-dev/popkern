@@ -109,14 +109,15 @@ pub(crate) fn march_both_ways(
     };
 
     // Nothing but a touch: the surfaces meet there in a point, no curve.
-    if [forward_end, backward_end].contains(&MarchEnd::Touch) {
+    let ends_at = |end: MarchEnd| [forward_end, backward_end].contains(&end);
+    if ends_at(MarchEnd::Touch) {
         return Marched::point(start.clone(), MarchEnd::Touch);
     }
 
     // Closed the other way round, that march is the loop: the one that
     // stopped short (at a crease no step solves across) lies on it already,
     // and joined on it left the loop open and a part of it twice.
-    let closed = [forward_end, backward_end].contains(&MarchEnd::Closed);
+    let closed = ends_at(MarchEnd::Closed);
     let forward = if closed && !forward_closed {
         Vec::from([start.clone()])
     } else {
@@ -138,6 +139,11 @@ pub(crate) fn march_both_ways(
     // within the tolerance and read as one.
     if crossing && !forward_node && backward_end != MarchEnd::Node && looks.round_a_touch(&samples)
     {
+        return Marched::point(start.clone(), MarchEnd::Touch);
+    }
+
+    // A trace a window cut beside a crossing may be all there is of an arm.
+    if crossing && !ends_at(MarchEnd::Left) && looks.round_a_crossing(&samples) {
         return Marched::point(start.clone(), MarchEnd::Touch);
     }
 

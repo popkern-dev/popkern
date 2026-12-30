@@ -9,9 +9,10 @@
 use super::descriptor::ChartDescriptor;
 use super::ops::singular_point_near;
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
+use popkern_math::PortableMath;
 
 /// The least turn that is a leap, as a part of the period.
-const LEAP: f64 = 1.0e-6;
+pub(crate) const LEAP: f64 = 1.0e-6;
 
 /// Whether the chart points `a` and `b` image one singular row's point, the
 /// row one along which u is free.
@@ -46,6 +47,19 @@ fn twice_area<'a>(trims: impl Iterator<Item = &'a (f64, f64)> + Clone) -> f64 {
     trims.zip(next).map(|(a, b)| a.0 * b.1 - b.0 * a.1).sum()
 }
 
+/// Whether the trims run back along themselves and bound nothing: both sides
+/// of a ball's seam at one longitude.
+pub fn bounds_nothing(trims: &[Vec<(f64, f64)>]) -> bool {
+    let next = trims.iter().flatten().cycle().skip(1);
+    let around: f64 = trims
+        .iter()
+        .flatten()
+        .zip(next)
+        .map(|(a, b)| (a.0 - b.0).phypot(a.1 - b.1))
+        .sum();
+    twice_area(trims.iter().flatten()).abs() <= LEAP * around * around
+}
+
 /// Trims to move, as `(first, count, by)`: `count` of them from the `first`,
 /// cyclically, by `by` along u.
 pub type TrimShift = (usize, usize, f64);
@@ -77,7 +91,7 @@ pub fn shift_to_side(
         return None;
     }
     let area = twice_area(trims.iter().flatten());
-    if area == 0.0 || (area > 0.0) == left {
+    if !bounds_nothing(trims) && (area > 0.0) == left {
         return None;
     }
     // Moved a period, the way back sweeps a whole chart more: the way that

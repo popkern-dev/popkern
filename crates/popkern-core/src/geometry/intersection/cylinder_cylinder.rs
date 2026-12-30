@@ -50,6 +50,10 @@ pub(crate) fn try_cylinder_cylinder(
     None
 }
 
+/// Lines stand for the curves two leaning cylinders meet in while they are
+/// within this part of the resolution of them.
+pub(super) const STRAIGHT: f64 = 0.1;
+
 /// Parallel-axis cylinder×cylinder: the cross-section is a plain 2D
 /// circle×circle problem, so the surfaces meet in zero, one
 /// (tangency) or two lines parallel to the shared axis direction.
@@ -75,34 +79,9 @@ fn try_parallel_axes(
     tolerance: &Tolerance,
 ) -> Option<Vec<SurfaceSurfaceIntersection>> {
     let lin = tolerance.linear();
-    // Axis separation measured in the cross-section plane of axis 1.
     let delta = o2 - o1;
-    let w = delta - a1n * delta.dot(&a1n);
-    let d = w.length();
-    if d < lin && (r1 - r2).abs() < lin {
-        return None; // coincident surfaces — the coincident detector owns them
-    }
-    if d > r1 + r2 - lin {
-        // Separated, or externally tangent (silent).
-        return Some(Vec::new());
-    }
-    if d < (r1 - r2).abs() + lin {
-        // Nested, or internally tangent (silent).
-        return Some(Vec::new());
-    }
-
-    // 2D circle×circle roots in the (e, perp) frame of axis 1.
-    let e = w * (1.0 / d);
-    let perp = a1n.cross(&e);
-    let Some(met) = circles_meet(d, r1, r2) else {
-        return Some(Vec::new());
-    };
-    let h = met.half;
-    let mid = o1 + e * met.along;
-
-    // Span both callers' axial windows with headroom, in arclength
-    // along the shared direction (the clip stage owns exact
-    // trimming; matching `case_parallel`'s pad convention).
+    // Both callers' axial windows, in arclength along the shared direction
+    // from o1 (the clip stage owns exact trimming).
     let len1 = a1.length().max(1e-12);
     let len2 = a2.length().max(1e-12);
     let start2 = delta.dot(&a1n); // arclength offset of o2's plane
@@ -114,8 +93,43 @@ fn try_parallel_axes(
         t_lo = t_lo.min(t2);
         t_hi = t_hi.max(t2);
     }
-    let pad = (t_hi - t_lo).abs().max(1.0);
+    let pad = (t_hi - t_lo).abs().max(r1.min(r2));
     let (t_lo, t_hi) = (t_lo - pad, t_hi + pad);
+    // How far axis 2 stands from axis 1 at the windows' middle, and how much
+    // farther it leans by their ends.
+    let middle = 0.5 * (t_lo + t_hi);
+    let to2 = delta + a2n * ((middle - start2) / a2n.dot(&a1n));
+    let w = to2 - a1n * to2.dot(&a1n);
+    let d = w.length();
+    let drift = a1n.cross(&a2n).length() * 0.5 * (t_hi - t_lo);
+    // Which way two that lean are met is the lines' to say wherever the lean
+    // could tell (`swept_roots`).
+    let clear = |gap: f64| drift == 0.0 || gap.abs() > lin + drift;
+    if d < lin && (r1 - r2).abs() < lin {
+        return None; // coincident surfaces — the coincident detector owns them
+    }
+    if d > r1 + r2 - lin {
+        // Separated, or externally tangent (silent).
+        return clear(d - r1 - r2).then(Vec::new);
+    }
+    if d < (r1 - r2).abs() + lin {
+        // Nested, or internally tangent (silent).
+        return clear((r1 - r2).abs() - d).then(Vec::new);
+    }
+
+    // 2D circle×circle roots in the (e, perp) frame of axis 1.
+    let e = w * (1.0 / d);
+    let perp = a1n.cross(&e);
+    let Some(met) = circles_meet(d, r1, r2) else {
+        return Some(Vec::new());
+    };
+    let h = met.half;
+    // The lines stand for the section only while the lean takes it no farther
+    // from them than nobody can tell: the drift, over the sine they cross at.
+    if drift * r1 * r2 > STRAIGHT * lin * h * d {
+        return None;
+    }
+    let mid = o1 + e * met.along;
 
     let (p1a, p1b) = orthonormal_basis(a1n);
     let (p2a, p2b) = orthonormal_basis(a2n);

@@ -143,6 +143,20 @@ impl BRep {
                             boundary_contacts.push(p);
                         }
                     }
+                    (Some(TrimContainment::Boundary), _)
+                        if self.meets_boundary_from_outside(
+                            (face_a, surface_a),
+                            surface_b,
+                            &p,
+                            linear_tol,
+                        ) => {}
+                    (_, Some(TrimContainment::Boundary))
+                        if self.meets_boundary_from_outside(
+                            (face_b, surface_b),
+                            surface_a,
+                            &p,
+                            linear_tol,
+                        ) => {}
                     _ => return true,
                 }
             }
@@ -168,63 +182,6 @@ impl BRep {
         }
 
         self.sampled_points_overlap_faces(face_a, surface_a, face_b, surface_b, &points, linear_tol)
-    }
-
-    /// PK-251: verdict for cylinder × free-form near-crossing samples
-    /// — identical two-tier semantics to
-    /// [`Self::sampled_points_overlap_faces`], except the free-form
-    /// side classifies by its exact sample UV instead of iterative
-    /// projection.
-    pub(super) fn analytic_free_form_samples_overlap(
-        &self,
-        cylinder_face: FaceHandle,
-        cylinder_surface: &SurfaceGeometry,
-        free_form_face: FaceHandle,
-        free_form_surface: &SurfaceGeometry,
-        samples: &[super::self_intersection::AnalyticFreeFormSample],
-        linear_tol: f64,
-    ) -> bool {
-        let mut boundary_contacts = Vec::new();
-        for sample in samples {
-            let trim_cylinder = self.face_trim_classify_point(
-                cylinder_face,
-                cylinder_surface,
-                &sample.point,
-                linear_tol,
-            );
-            let trim_free_form = self.face_trim_classify_uv(
-                free_form_face,
-                free_form_surface,
-                UvPoint {
-                    u: sample.free_form_uv.0,
-                    v: sample.free_form_uv.1,
-                },
-            );
-            let in_space =
-                |at, class| self.trim_reading_in_space(at, &sample.point, class, linear_tol);
-            let trim_cylinder = in_space((cylinder_face, cylinder_surface), trim_cylinder);
-            let trim_free_form = in_space((free_form_face, free_form_surface), trim_free_form);
-            match (trim_cylinder, trim_free_form) {
-                (Some(TrimContainment::Outside), _) | (_, Some(TrimContainment::Outside)) => {}
-                (Some(TrimContainment::Boundary), Some(TrimContainment::Boundary)) => {
-                    if !self.faces_share_vertex_at_point(
-                        cylinder_face,
-                        free_form_face,
-                        &sample.point,
-                        linear_tol,
-                    ) {
-                        boundary_contacts.push(sample.point);
-                    }
-                }
-                _ => return true,
-            }
-        }
-        boundary_contacts.iter().enumerate().any(|(i, a)| {
-            boundary_contacts
-                .iter()
-                .skip(i + 1)
-                .any(|b| a.distance_to(b) > linear_tol * 10.0)
-        })
     }
 
     pub(super) fn sampled_points_overlap_faces(
@@ -302,7 +259,7 @@ impl BRep {
         })
     }
 
-    fn faces_share_vertex_at_point(
+    pub(super) fn faces_share_vertex_at_point(
         &self,
         face_a: FaceHandle,
         face_b: FaceHandle,
@@ -400,7 +357,7 @@ impl BRep {
         let face = self.faces.get(face_handle)?;
 
         let periods = chart_periods(surface);
-        let outer = self.loop_uv_polygon(face.outer_loop, surface, query)?;
+        let outer = self.loop_uv_polygon(face.outer_loop, surface, query, param_tol)?;
         let mut containment = point_in_uv_loop_periodic(query, &outer, param_tol, periods);
         if containment == TrimContainment::Outside {
             return Some(TrimContainment::Outside);
@@ -411,7 +368,7 @@ impl BRep {
             if clear(inner_loop) || self.is_mirror_loop(face_handle, inner_loop) {
                 continue;
             }
-            let inner_polygon = self.loop_uv_polygon(inner_loop, surface, query);
+            let inner_polygon = self.loop_uv_polygon(inner_loop, surface, query, param_tol);
             if crate::trace::trace_enabled("self-intersection") {
                 eprintln!(
                     "[trim-classify] {face_handle:?} inner {inner_loop:?} polygon={:?} query=({:.4},{:.4})",
@@ -435,7 +392,7 @@ impl BRep {
         Some(containment)
     }
 
-    fn face_trim_classify_point(
+    pub(super) fn face_trim_classify_point(
         &self,
         face_handle: FaceHandle,
         surface: &SurfaceGeometry,

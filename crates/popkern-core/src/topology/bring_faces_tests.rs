@@ -79,3 +79,40 @@ fn a_rods_end_keeps_its_circle() {
         assert!(circle, "{kept:?}");
     }
 }
+
+/// An arc that grows round its axis runs on to a corner that slid along a
+/// straight side beside it; a free-form one is left to be fitted anew.
+/// Recorded failing state: the arc stopped 1.8e-6 short of its corner, and
+/// nothing said so.
+#[test]
+fn a_grown_arc_runs_on_to_its_corner() {
+    let origin = Point3::new(0.0, 0.0, 0.0);
+    let arc = CurveOnEdge {
+        geometry: CurveGeometry::Circle {
+            center: origin,
+            normal: Vec3::Z,
+            radius: 1.0,
+        },
+        t_start: 0.3,
+        t_end: 1.2,
+    };
+    let ends = [0.3 - GAP, 1.2 + GAP].map(|t| arc.geometry.point_at(t));
+    let mut grown = arc.clone();
+    assert!(run_to(&mut grown, ends));
+    let at = |t: f64| grown.geometry.point_at(t);
+    assert!(at(grown.t_start).distance_to(&ends[0]) <= 1e-8);
+    assert!(at(grown.t_end).distance_to(&ends[1]) <= 1e-8);
+
+    let params: Vec<f64> = (0..=8).map(|i| i as f64 / 8.0).collect();
+    let points: Vec<Point3> = params
+        .iter()
+        .map(|s| arc.geometry.point_at(0.3 + 0.9 * s))
+        .collect();
+    let mut fitted = CurveOnEdge {
+        geometry: CurveGeometry::Nurbs(interpolate_curve(&points, &params, 3).unwrap()),
+        t_start: 0.0,
+        t_end: 1.0,
+    };
+    assert!(!run_to(&mut fitted, ends));
+    assert_eq!((fitted.t_start, fitted.t_end), (0.0, 1.0));
+}

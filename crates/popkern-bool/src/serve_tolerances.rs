@@ -5,7 +5,7 @@
 
 use popkern_core::topology::BRep;
 
-use crate::error::BoolError;
+use crate::error::{BoolError, ResultFault};
 use crate::serve_region::Carried;
 
 /// Settle `result`'s edges the boolean built and the carried edges it
@@ -31,21 +31,20 @@ pub(crate) fn settle_served(result: &mut BRep, carried: &Carried) -> Result<(), 
     // Past the growth bound the policy leaves it unstamped (`Admit`): the
     // same decline, or the rescue never runs (tier 20119: trims 0.64 off).
     if settled.exposed_edges > 0 {
-        return Err(BoolError::ValidationFailed(format!(
-            "{} edge(s): curves and trims disagree past the growth bound; declining",
-            settled.exposed_edges
-        )));
+        return Err(BoolError::ValidationFailed(ResultFault::TrimsPastGrowth {
+            edges: settled.exposed_edges,
+        }));
     }
     if let Some((edge, measured)) = raised
         .iter()
         .filter_map(|&e| Some((e, result.edges.get(e)?.tolerance?)))
         .find(|&(_, t)| t > result.max_imprecision)
     {
-        return Err(BoolError::ValidationFailed(format!(
-            "edge {edge:?}: its curve and trims disagree by {measured:.3e}, past the model's \
-             max imprecision {:.1e}; declining rather than serving it",
-            result.max_imprecision
-        )));
+        return Err(BoolError::ValidationFailed(ResultFault::TrimsApart {
+            edge,
+            off: measured,
+            limit: result.max_imprecision,
+        }));
     }
     Ok(())
 }

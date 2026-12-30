@@ -10,7 +10,7 @@ use popkern_core::geometry::{Point3, Vec3};
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
-use popkern_bool::{PointClassification, face_bounding_boxes, point_in_solid_final};
+use popkern_bool::{PointClassification, face_bounding_boxes, point_in_solid};
 
 use crate::FastenerError;
 
@@ -56,7 +56,7 @@ pub fn drive_axis_on_face(
     let step = probe_step(body, tolerance);
     let boxes = face_bounding_boxes(body);
     let inside = |p: Point3| {
-        point_in_solid_final(&p, body, &boxes)
+        point_in_solid(&p, body, &boxes)
             .known()
             .map(|c| c == PointClassification::Inside)
     };

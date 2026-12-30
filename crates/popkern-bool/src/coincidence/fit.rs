@@ -20,9 +20,9 @@ use popkern_core::topology::same_place::FaceArea;
 use popkern_core::topology::tolerance_policy::{PastCeiling, Touched};
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle};
 
-use crate::classify::point_in_solid_final;
+use crate::classify::point_in_solid;
 use crate::decision::BoolDecision;
-use crate::error::{BoolError, PointClassification};
+use crate::error::{BoolError, InputFault, PointClassification};
 use crate::face_boxes::body_face_aabbs;
 use crate::options::Fit;
 
@@ -111,9 +111,7 @@ pub(crate) fn close_gaps(
         return Ok(body);
     };
     if !(fit.is_finite() && fit >= 0.0) {
-        return Err(BoolError::DegenerateInput(format!(
-            "a fit is a distance in metres, not {fit}"
-        )));
+        return Err(BoolError::DegenerateInput(InputFault::Fit(fit)));
     }
     let pairs = near_pairs(kept, &body, fit);
     if pairs.is_empty() {
@@ -153,7 +151,6 @@ pub fn gap_to_close(error: &BoolError, bodies: &[&BRep]) -> Option<Fitted> {
             | BoolError::FitTooLarge { .. }
             | BoolError::NoIntersection
             | BoolError::OpenShellNotSupported { .. }
-            | BoolError::SystemError(_)
             | BoolError::TooManyBodies { .. }
             | BoolError::UnsupportedBodyKind { .. }
     );
@@ -282,9 +279,8 @@ fn room(solid: &BRep, face: FaceHandle, fit: f64) -> Result<(), BoolError> {
         return Ok(());
     }
     let boxes = body_face_aabbs(solid);
-    let inside = |p: &Point3| {
-        point_in_solid_final(p, solid, &boxes) == Answer::Known(PointClassification::Inside)
-    };
+    let inside =
+        |p: &Point3| point_in_solid(p, solid, &boxes) == Answer::Known(PointClassification::Inside);
     let Some((at, across)) = middle(solid, face) else {
         return Ok(());
     };

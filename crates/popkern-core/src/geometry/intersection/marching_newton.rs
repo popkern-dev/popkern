@@ -381,7 +381,7 @@ pub fn project_point_to_surface_pair(
         {
             return Some((u, v));
         }
-        if let SurfaceGeometry::Nurbs(nurbs) = surface {
+        if let Some(nurbs) = surface.as_nurbs() {
             let seeds = nurbs.projection_seeds()?;
             let multi = crate::geometry::surface::closest_point_from_seeds(
                 nurbs,

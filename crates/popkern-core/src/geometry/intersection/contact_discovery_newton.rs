@@ -259,7 +259,12 @@ impl Walk<'_> {
                 (false, false),
                 1,
             ),
-            _ => None,
+            SurfaceGeometry::Plane { .. }
+            | SurfaceGeometry::Cylinder { .. }
+            | SurfaceGeometry::Cone { .. }
+            | SurfaceGeometry::Sphere { .. }
+            | SurfaceGeometry::Torus { .. }
+            | SurfaceGeometry::PolyhedralSpline(_) => None,
         }?;
         let bound = a.dist + p.distance_to(&a.p);
         // A foot is kept where Gauss-Newton converged: the residual

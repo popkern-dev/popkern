@@ -249,3 +249,29 @@ pub(super) fn compare_walks(newell: &[Vec<usize>], orbits: &[Vec<usize>]) -> Dua
         orbit_only: o.difference(&l).cloned().collect(),
     }
 }
+
+/// Three orbits of one face: its border, the loop round a hole in it, and a
+/// lobe inside that hole. The hole's longest segment is a chord whose middle
+/// falls in the lobe, as beside a pole. Recorded failing state: the lobe, the
+/// smallest region holding that point, was given the hole.
+#[test]
+fn a_hole_goes_to_a_region_no_smaller_than_it() {
+    use super::chart_walk::assemble_chart_roles;
+
+    let border = vec![(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0)];
+    let hole = vec![(1.0, 3.0), (1.0, 7.0), (9.0, 7.0), (9.0, 3.0)];
+    let lobe = vec![(4.0, 6.0), (6.0, 6.0), (5.0, 7.5)];
+    let mut graph = IntersectionGraph::new();
+    let node = graph.add_node(Point3::new(0.0, 0.0, 0.0), NodeSource::Intersection);
+    let mut orbit = || {
+        let edge = popkern_core::topology::EdgeHandle::default();
+        graph.add_half_edge_pair(node, node, EdgeSource::Original(Operand::A, edge), None);
+        vec![graph.half_edges.len() - 2]
+    };
+    let loops = vec![orbit(), orbit(), orbit()];
+    let none = std::collections::BTreeSet::new();
+    let polys = [border, hole, lobe];
+    let roles = assemble_chart_roles(&graph, &loops, &polys, 1.0, None, &none, &none);
+    let regions = roles.expect("the border winds as an outer").regions;
+    assert_eq!(regions, vec![(0, vec![1]), (2, vec![])]);
+}

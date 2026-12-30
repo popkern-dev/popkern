@@ -45,6 +45,7 @@ pub mod coherence;
 pub use coherence::{
     CoherenceReport, CoherenceValidationScope, L2Disagreement, PendingCoherenceMarker,
 };
+mod brep_bounding_box;
 mod brep_extent;
 mod brep_face_use_trim_storage;
 mod brep_loop_sampling;
@@ -72,6 +73,7 @@ mod brep_wedges;
 mod brep_wires;
 pub use brep_wedges::{FaceSide, Wedge};
 pub use brep_wires::VertexUse;
+mod brep_pieces;
 mod brep_region_edits;
 mod brep_stored;
 pub use brep_append::AppendMap;

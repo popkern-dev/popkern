@@ -73,7 +73,12 @@ pub(crate) fn trim_scale_points(
             }
             out
         }
-        _ => return None,
+        SurfaceGeometry::Plane { .. }
+        | SurfaceGeometry::Cylinder { .. }
+        | SurfaceGeometry::Cone { .. }
+        | SurfaceGeometry::Nurbs(_)
+        | SurfaceGeometry::Gregory(_)
+        | SurfaceGeometry::PolyhedralSpline(_) => return None,
     };
     if !every_use_has_a_pcurve(brep, face) {
         return None;

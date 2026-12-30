@@ -7,7 +7,7 @@ use popkern_core::geometry::curve_on_surface::CurveOnSurface;
 use popkern_core::tolerance::Tolerance;
 
 use super::piece_end::set_endpoint_3d_uv;
-use super::{Chain, ChainDeclined, Lying, PairTrims, Side, Stretch};
+use super::{Chain, Lying, PairTrims, Side, Stretch};
 use crate::clip::clip_curve_wrapped;
 
 /// An end nearer its place than this part of the resolution is on it.
@@ -18,14 +18,13 @@ pub(crate) struct Trimmed {
     pub kept: Vec<CurveOnSurface>,
 }
 
-/// Cuts `curve` to `sides`.
-pub(crate) fn trimmed(
+/// What of `curve`, cut as `chain`, `sides` keep.
+pub(super) fn trimmed(
     curve: &CurveOnSurface,
+    chain: &Chain,
     sides: [Side<'_>; 2],
     trims: &PairTrims,
-    tolerance: &Tolerance,
-) -> Result<Trimmed, ChainDeclined> {
-    let chain = Chain::of(curve, sides, trims, tolerance)?;
+) -> Trimmed {
     if popkern_core::trace::trace_enabled("chain") {
         chain.trace(curve, sides);
     }
@@ -36,7 +35,7 @@ pub(crate) fn trimmed(
         .filter_map(|run| chain.piece(curve, sides, run))
         .flat_map(|piece| trims.turns.cut(piece))
         .collect();
-    Ok(Trimmed { kept })
+    Trimmed { kept }
 }
 
 impl Chain {

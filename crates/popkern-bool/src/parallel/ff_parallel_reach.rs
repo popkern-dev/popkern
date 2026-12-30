@@ -45,14 +45,7 @@ const DEPTH: usize = 6;
 
 /// Whether a face on `surface` is known to lie in its box.
 fn box_contains_face(surface: &SurfaceGeometry) -> bool {
-    matches!(
-        surface,
-        SurfaceGeometry::Plane { .. }
-            | SurfaceGeometry::Cylinder { .. }
-            | SurfaceGeometry::Cone { .. }
-            | SurfaceGeometry::Sphere { .. }
-            | SurfaceGeometry::Torus { .. }
-    )
+    !surface.is_free_form()
 }
 
 /// Whether `curve` lies farther than `pad` from the box `face_box` of a
@@ -198,7 +191,9 @@ pub(crate) fn box_clear_of_surface(b: &Aabb, surface: &SurfaceGeometry, pad: f64
             let tube = ((rho - major_radius.abs()).powi(2) + h * h).sqrt();
             (tube - minor_radius.abs()).abs() - half_diagonal > pad
         }
-        _ => false,
+        SurfaceGeometry::Nurbs(_)
+        | SurfaceGeometry::Gregory(_)
+        | SurfaceGeometry::PolyhedralSpline(_) => false,
     }
 }
 

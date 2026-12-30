@@ -167,7 +167,14 @@ pub fn curve_piece_bound(
     let scale = magnitude(p0).max(magnitude(p1));
     let body = match curve {
         CurveGeometry::Nurbs(n) => nurbs_hull_bound(n, a, b, p0, p1, target)?,
-        _ => analytic_piece(curve, a, b, p0, p1, target, CURVE_DEPTH)?,
+        CurveGeometry::Line { .. }
+        | CurveGeometry::Circle { .. }
+        | CurveGeometry::Arc { .. }
+        | CurveGeometry::Ellipse { .. }
+        | CurveGeometry::Parabola { .. }
+        | CurveGeometry::Hyperbola { .. } => {
+            analytic_piece(curve, a, b, p0, p1, target, CURVE_DEPTH)?
+        }
     };
     Ok(up(body, scale))
 }

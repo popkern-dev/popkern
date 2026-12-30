@@ -15,7 +15,6 @@
 
 pub(crate) mod assemble;
 pub(crate) mod assemble_cleanup;
-mod assemble_curve_adopt;
 pub(crate) mod assemble_edge_geometry;
 mod assemble_far_carry;
 pub(crate) mod assemble_origins;

@@ -12,7 +12,8 @@ use crate::geometry::intersection::degeneracy::DegeneracyHandler;
 use crate::geometry::intersection::marching::marching_rules::{Holds, Rules};
 use crate::geometry::intersection::marching::marching_step::on_windows;
 use crate::geometry::intersection::marching::{
-    MarchEnd, MarchSample, departures_at_ends, march_both_ways, march_periods, seed_on_curve,
+    MarchEnd, MarchSample, cut_within_zone, departures_at_ends, march_both_ways, march_periods,
+    seed_on_curve,
 };
 use crate::geometry::intersection::starting_points::find_branch_points;
 use crate::geometry::intersection::surface_surface_consumed::{
@@ -27,8 +28,21 @@ use crate::tolerance::Tolerance;
 const MOST_CURVES: usize = 4096;
 
 /// How the ends of `samples` stopped, where they are what the windows left
-/// of the `whole` trace, whose own ends stopped as `ends` say.
-fn followed_ends(whole: &[MarchSample], samples: &[MarchSample], ends: [MarchEnd; 2]) -> Followed {
+/// of the `whole` trace, whose own ends stopped as `ends` say. A loop set out
+/// on from outside the windows is an arc once they have cut it: called closed
+/// all the same, one across a face's edge was bent shut through the outside,
+/// 8e-5 off both surfaces (corpus WG-E 12706).
+fn followed_ends(
+    whole: &[MarchSample],
+    samples: &[MarchSample],
+    ends: [MarchEnd; 2],
+    tolerance: &Tolerance,
+) -> Followed {
+    let meet = samples
+        .first()
+        .zip(samples.last())
+        .is_some_and(|(a, b)| tolerance.within_linear(a.point.distance_to(&b.point)));
+    let is_closed = ends == [MarchEnd::Closed; 2] && meet;
     let same = |a: Option<&MarchSample>, b: Option<&MarchSample>| {
         a.zip(b)
             .is_some_and(|(a, b)| a.point.distance_to(&b.point) == 0.0)
@@ -38,15 +52,15 @@ fn followed_ends(whole: &[MarchSample], samples: &[MarchSample], ends: [MarchEnd
         same(whole.last(), samples.last()),
     ];
     let end = |k: usize| match ends[k] {
-        MarchEnd::Closed => CurveEnd::Closed,
+        MarchEnd::Closed if is_closed => CurveEnd::Closed,
         _ if !own[k] => CurveEnd::SurfaceEdge,
-        MarchEnd::Left => CurveEnd::SurfaceEdge,
+        MarchEnd::Left | MarchEnd::Closed => CurveEnd::SurfaceEdge,
         MarchEnd::Arrived => CurveEnd::Trimmed,
         MarchEnd::Node | MarchEnd::Touch => CurveEnd::TangentPoint,
         MarchEnd::Stopped(why) => CurveEnd::Stopped(why),
     };
     Followed {
-        is_closed: ends == [MarchEnd::Closed; 2],
+        is_closed,
         ends: [end(0), end(1)],
     }
 }
@@ -112,8 +126,12 @@ pub(super) fn march_seeds(
     // can swallow every midpoint solve, surface_surface_implicit_seed),
     // then the loops round overlaps (surface_surface_overlap_seed).
     let mut rescues = 0;
+    // The halves leaving tangent crossings, before the other seeds.
+    let mut leaving: Vec<(MarchSample, bool)> = Vec::new();
     'rescue: loop {
-        while let Some((seed, demoted)) = branch_queue.pop() {
+        while let Some(((seed, demoted), leaves)) =
+            (leaving.pop().map(|s| (s, true))).or_else(|| branch_queue.pop().map(|s| (s, false)))
+        {
             // The queue empties because a followed seed is consumed; two
             // surfaces met in more curves than this are not read right.
             if results.len() > MOST_CURVES {
@@ -136,6 +154,17 @@ pub(super) fn march_seeds(
                 seed,
                 (Holds::Crossing, tolerance.linear()),
             );
+            // A half's seed stands past its crossing's zone, which beside a
+            // face's edge is past the entry band too: held to the band, one
+            // 1e-4 of the face over it was dropped, and the crossing kept
+            // three of its four halves (corpus PW-V 10437).
+            let around = |band: (f64, f64), window: (f64, f64), at: f64| {
+                let past = 0.01 * (window.1 - window.0);
+                match leaves && band != window {
+                    true => (band.0.min(at - past), band.1.max(at + past)),
+                    false => band,
+                }
+            };
             // Skip if already traced through this region.
             let reach = consumed_reach(consumed_radius, (surface1, surface2), &seed, tolerance);
             if point_near_traces(&seed.point, &consumed, reach) {
@@ -146,11 +175,11 @@ pub(super) fn march_seeds(
 
             let followed = march_both_ways(
                 surface1,
-                march_u1,
-                march_v1,
+                around(march_u1, u1_range, seed.u1),
+                around(march_v1, v1_range, seed.v1),
                 surface2,
-                march_u2,
-                march_v2,
+                around(march_u2, u2_range, seed.u2),
+                around(march_v2, v2_range, seed.v2),
                 &seed,
                 tolerance,
                 &Rules::crossing(handler),
@@ -190,6 +219,19 @@ pub(super) fn march_seeds(
             if samples.len() < 2 {
                 continue; // too few samples to fit
             }
+            // An arm from a touch to a window's edge the zone reaches over.
+            let ends = followed_ends(&whole, &samples, followed.ends, tolerance).ends;
+            let samples = match ends {
+                [CurveEnd::TangentPoint, CurveEnd::SurfaceEdge]
+                | [CurveEnd::SurfaceEdge, CurveEnd::TangentPoint] => cut_within_zone(
+                    samples,
+                    ends[1] == CurveEnd::TangentPoint,
+                    (surface1, (march_u1, march_v1)),
+                    (surface2, (march_u2, march_v2)),
+                    tolerance,
+                ),
+                _ => samples,
+            };
             // A demoted-tangent trace must certify an actual CROSSING
             // before emission: probes offset to either side of the traced
             // curve must flip the sign of the analytic operand's implicit
@@ -236,7 +278,7 @@ pub(super) fn march_seeds(
             //    `surface_surface_fitting::fit_marched_trace`.
             fit_marched_trace(
                 &samples,
-                followed_ends(&whole, &samples, followed.ends),
+                followed_ends(&whole, &samples, followed.ends, tolerance),
                 (surface1, surface2),
                 tolerance,
                 results,
@@ -244,7 +286,7 @@ pub(super) fn march_seeds(
 
             // 5. Branches near this seed, and those leaving a tangent
             //    crossing the trace ends at.
-            let mut new_branches = find_branch_points(
+            let new_branches = find_branch_points(
                 surface1, u1_range, v1_range, surface2, u2_range, v2_range, &samples, &seed,
                 tolerance,
             );
@@ -252,16 +294,18 @@ pub(super) fn march_seeds(
                 (surface1, (march_u1, march_v1)),
                 (surface2, (march_u2, march_v2)),
             );
-            new_branches.extend(departures_at_ends(
-                &samples, windows.0, windows.1, tolerance,
-            ));
-            for branch in new_branches {
+            let halves = departures_at_ends(&samples, windows.0, windows.1, tolerance);
+            let untraced = |branch: &MarchSample| {
                 let reach =
-                    consumed_reach(consumed_radius, (surface1, surface2), &branch, tolerance);
-                if !point_near_traces(&branch.point, &consumed, reach) {
-                    branch_queue.push((branch, demoted));
-                }
-            }
+                    consumed_reach(consumed_radius, (surface1, surface2), branch, tolerance);
+                !point_near_traces(&branch.point, &consumed, reach)
+            };
+            let queued = |seeds: Vec<MarchSample>| {
+                let new = seeds.into_iter().filter(untraced);
+                new.map(|s| (s, demoted)).collect::<Vec<_>>()
+            };
+            branch_queue.extend(queued(new_branches));
+            leaving.extend(queued(halves));
         }
         let windows = ((u1_range, v1_range), (u2_range, v2_range));
         let pairs = ((surface1, windows.0), (surface2, windows.1));

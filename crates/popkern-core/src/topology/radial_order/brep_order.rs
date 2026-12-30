@@ -10,7 +10,10 @@
 //!
 //! [`BRep::edge_wedges`]: crate::topology::BRep::edge_wedges
 
-use super::{RadialFins, RadialFrame, RadialOrderDecline, RadialTolerance, TieLadder, order_fins};
+use super::{
+    EDGE_STATIONS, RadialFins, RadialFrame, RadialOrderDecline, RadialTolerance, TieLadder,
+    crosses_ray, order_fins,
+};
 use crate::geometry::curve::{CurveEval, CurveOnEdge, closest_point_in_window};
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry, SurfaceOnFace};
 use crate::geometry::{Point3, Vec3};
@@ -220,6 +223,23 @@ fn nearest_station(
     })
 }
 
+impl EdgeFins<'_> {
+    /// The edges of fin `fin`'s face other than this one.
+    fn other_edges(&self, fin: usize) -> Vec<EdgeHandle> {
+        let brep = self.brep;
+        let face = brep.fin_face(self.fins[fin]);
+        let Some(face) = face.and_then(|f| brep.faces.get(f)) else {
+            return Vec::new();
+        };
+        std::iter::once(face.outer_loop)
+            .chain(face.inner_loops.iter().copied())
+            .flat_map(|l| loop_fins(brep, l))
+            .filter_map(|h| brep.half_edges.get(h).map(|h| h.edge))
+            .filter(|&e| e != self.edge)
+            .collect()
+    }
+}
+
 impl RadialFins for EdgeFins<'_> {
     fn fin_count(&self) -> usize {
         self.fins.len()
@@ -259,22 +279,18 @@ impl RadialFins for EdgeFins<'_> {
     }
 
     fn clearance(&self, fin: usize, p: Point3) -> f64 {
-        let brep = self.brep;
-        let Some(face) = brep
-            .fin_face(self.fins[fin])
-            .and_then(|f| brep.faces.get(f))
-        else {
-            return f64::INFINITY;
-        };
-        std::iter::once(face.outer_loop)
-            .chain(face.inner_loops.iter().copied())
-            .flat_map(|l| loop_fins(brep, l))
-            .filter_map(|h| brep.half_edges.get(h).map(|h| h.edge))
-            .filter(|&e| e != self.edge)
-            .filter_map(|e| edge_distance(brep, e, p))
+        self.other_edges(fin)
+            .into_iter()
+            .filter_map(|e| edge_distance(self.brep, e, p))
             .fold(f64::INFINITY, f64::min)
     }
 
+    fn runs_to(&self, fin: usize, at: (Point3, Vec3), d: Vec3) -> f64 {
+        self.other_edges(fin)
+            .into_iter()
+            .filter_map(|e| crosses_ray(edge_stations(self.brep, e)?, at, d))
+            .fold(f64::INFINITY, f64::min)
+    }
     fn chord(&self) -> f64 {
         self.ends.0.distance_to(&self.ends.1)
     }
@@ -305,6 +321,24 @@ fn loop_fins(brep: &BRep, l: crate::topology::LoopHandle) -> Vec<HalfEdgeHandle>
         }
     }
     out
+}
+
+/// Points along edge `e`: its two ends where it has no curve.
+fn edge_stations(brep: &BRep, e: EdgeHandle) -> Option<Vec<Point3>> {
+    let edge = brep.edges.get(e)?;
+    let Some(cv) = &edge.curve else {
+        let (a, b) = brep.edge_vertices(e)?;
+        return Some(vec![
+            brep.vertices.get(a)?.position,
+            brep.vertices.get(b)?.position,
+        ]);
+    };
+    let at = |k: usize| cv.t_start + (cv.t_end - cv.t_start) * k as f64 / EDGE_STATIONS as f64;
+    Some(
+        (0..=EDGE_STATIONS)
+            .map(|k| cv.geometry.point_at(at(k)))
+            .collect(),
+    )
 }
 
 /// The distance from `p` to edge `e`.

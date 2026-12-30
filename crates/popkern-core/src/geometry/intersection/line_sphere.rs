@@ -61,9 +61,8 @@ pub(crate) fn intersect_line_sphere(
             point - *sphere_center,
         );
 
-        // Colatitude v = acos(q.z / R), clamped to handle floating-point noise
-        let cos_v = (q.z / r).clamp(-1.0, 1.0);
-        let v = cos_v.pacos(); // in [0, π]
+        // Colatitude, in [0, π].
+        let v = crate::geometry::sphere_eval::colatitude(q.x.phypot(q.y), q.z);
 
         // Longitude u = atan2(q.y, q.x), normalised to [0, 2π)
         let u_raw = q.y.patan2(q.x);

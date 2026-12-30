@@ -221,6 +221,7 @@ fn counts_by_file() -> BTreeMap<String, usize> {
             && !rel.contains("/tests/")
             && !rel.contains("/integration_tests")
             && !name.contains("_tests")
+            && !name.starts_with("tests_")
             && !name.contains("test_helpers")
             && name != "tests.rs";
         if !library {
@@ -301,8 +302,6 @@ fn the_ratchet_sees_each_hand_form_and_skips_the_rest() {
     assert_eq!(count(skipped), 0);
 }
 
-/// Writes the current counts as the baseline:
-/// `KIND_DISPATCH_WRITE=1 cargo test -p popkern-structural-tests --test structural_kind_dispatch`.
 /// The hand tests that stay, with why each is harmless
 /// (`kind_tests_kept.txt`: `file count reason`), are the code's: a file
 /// listed holds that many.
@@ -328,6 +327,35 @@ fn kept_hand_tests_are_the_ones_listed() {
     assert!(problems.is_empty(), "{}", problems.join("\n"));
 }
 
+/// Code whose hand tests are all listed: booleans and what they meet in.
+const ALL_LISTED: [&str; 3] = [
+    "crates/popkern-bool/src/",
+    "crates/popkern-core/src/geometry/intersection/",
+    "crates/popkern-core/src/geometry/edge_triple/",
+];
+
+/// A file of [`ALL_LISTED`] with a hand test has its row, so a new one fails
+/// here until it is a whole `match` or says why it is none.
+#[test]
+fn booleans_and_intersections_leave_no_hand_test_unlisted() {
+    let path = workspace_root().join("tools/structural-tests/kind_tests_kept.txt");
+    let list = std::fs::read_to_string(path).expect("the list");
+    let listed: Vec<&str> = list
+        .lines()
+        .filter(|l| !l.starts_with('#'))
+        .filter_map(|l| l.split(' ').next())
+        .collect();
+    let missing: Vec<String> = counts_by_file()
+        .into_iter()
+        .filter(|(file, _)| ALL_LISTED.iter().any(|at| file.starts_with(at)))
+        .filter(|(file, _)| !listed.contains(&file.as_str()))
+        .map(|(file, n)| format!("{file}: {n} hand test(s) on a kind, not listed"))
+        .collect();
+    assert!(missing.is_empty(), "{}", missing.join("\n"));
+}
+
+/// Writes the current counts as the baseline:
+/// `KIND_DISPATCH_WRITE=1 cargo test -p popkern-structural-tests --test structural_kind_dispatch`.
 #[test]
 fn write_baseline_when_asked() {
     if std::env::var("KIND_DISPATCH_WRITE").is_err() {
