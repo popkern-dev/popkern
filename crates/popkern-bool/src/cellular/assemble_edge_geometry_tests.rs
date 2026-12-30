@@ -1,7 +1,7 @@
 //! An edge follows the curve the graph has for it, or is refused.
 
 use super::*;
-use crate::merge::graph::{EdgeSource, NodeSource, Operand};
+use crate::merge::graph::{NodeSource, Operand};
 use popkern_core::geometry::Vec3;
 use popkern_core::geometry::curve::CurveEval;
 
@@ -64,15 +64,16 @@ fn an_edge_its_curve_does_not_reach_is_refused() {
 }
 
 /// A curve that stops within the ball its end's vertex carries is the
-/// edge's; past it, or with no ball, it is refused. Recorded failing state:
+/// edge's, and so is one within the edge's own tube; past both, it is refused. Recorded failing state:
 /// one limit for every vertex refused a loose pin's channel edge, 1.8e-6
-/// from a vertex whose ball said so.
+/// from a vertex whose ball said so, and an imported weldment's edge cut
+/// 1.4e-6 off its curve, which its file gives no closer.
 #[test]
-fn an_edge_s_curve_may_stop_within_its_vertices_balls() {
+fn an_edge_s_curve_may_stop_within_its_vertices_balls_and_its_tube() {
     let off = 3e-6;
     let half = circle(Point3::new(0.0, 0.0, off));
     let at = |t: f64| circle(Point3::new(0.0, 0.0, 0.0)).geometry.point_at(t);
-    let taken = |ball: Option<f64>| {
+    let taken = |ball: Option<f64>, tube: Option<f64>| {
         let mut graph = IntersectionGraph::new();
         let ends = [at(half.t_start), at(half.t_end)];
         let [a, b] = ends.map(|p| graph.add_node(p, NodeSource::Intersection));
@@ -80,13 +81,17 @@ fn an_edge_s_curve_may_stop_within_its_vertices_balls() {
             graph.vertex_balls.extend(ball.map(|x| (node, x)));
         }
         let source = EdgeSource::Original(Operand::A, EdgeHandle::default());
+        let edge = (Operand::A, EdgeHandle::default());
+        graph.edge_tolerances.extend(tube.map(|t| (edge, t)));
         graph.add_half_edge_pair(a, b, source, Some(half.clone()));
         let mut builder = BRepBuilder::new();
         let [v, w] = ends.map(|p| builder.add_vertex(p));
         let (edge, ..) = builder.add_edge(v, w);
         attach_edge_curve(&mut builder, &graph, 0, edge, a, b).is_ok()
     };
-    assert!(taken(Some(off)));
-    assert!(!taken(Some(0.5 * off)));
-    assert!(!taken(None));
+    assert!(taken(Some(off), None));
+    assert!(!taken(Some(0.5 * off), None));
+    assert!(!taken(None, None));
+    assert!(taken(None, Some(off)));
+    assert!(!taken(None, Some(0.5 * off)));
 }

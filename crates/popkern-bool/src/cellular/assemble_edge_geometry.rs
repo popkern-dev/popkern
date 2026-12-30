@@ -10,7 +10,7 @@ use popkern_core::{
 
 use crate::complex::links::Links;
 use crate::error::{BoolError, MergeFault};
-use crate::merge::graph::IntersectionGraph;
+use crate::merge::graph::{EdgeSource, IntersectionGraph};
 use crate::tolerance_zone::table::GROWTH_CAP_FACTOR;
 
 /// Widen `body`'s imprecision ceiling to its operands': a body scaled a
@@ -71,20 +71,23 @@ pub(super) fn attach_edge_curve(
     // An operand edge's pieces keep the accuracy its curve was built to
     // where that is coarser than the boolean's (`edge_tolerances`), and
     // the body's imprecision bound admits it as the operand's did.
-    if let crate::merge::graph::EdgeSource::Original(o, e)
-    | crate::merge::graph::EdgeSource::Split {
-        operand: o,
-        original: e,
-    } = graph.half_edges[sample_ghe].source
-        && let Some(&t) = graph.edge_tolerances.get(&(o, e))
-        && t > graph.linear
-    {
+    let own = match graph.half_edges[sample_ghe].source {
+        EdgeSource::Original(operand, original) | EdgeSource::Split { operand, original } => graph
+            .edge_tolerances
+            .get(&(operand, original))
+            .copied()
+            .filter(|t| *t > graph.linear),
+        EdgeSource::Shared { .. } => None,
+    };
+    if let Some(t) = own {
         let body = builder.brep_mut();
         if body.edges.contains_key(edge_h) {
             body.carry_edge_tolerance(edge_h, t);
             body.max_imprecision = body.max_imprecision.max(t);
         }
     }
+    // A place anywhere in the edge's tube is on the edge.
+    let own = own.unwrap_or(0.0);
     let is_shared = matches!(
         graph.half_edges[sample_ghe].source,
         crate::merge::graph::EdgeSource::Shared { .. }
@@ -128,8 +131,8 @@ pub(super) fn attach_edge_curve(
             use popkern_core::geometry::curve::CurveEval;
             let c0 = c.geometry.point_at(c.t_start);
             let c1 = c.geometry.point_at(c.t_end);
-            let at_start = |p: &Point3| p.distance_to(&p_start) <= end_reach(graph, na);
-            let at_end = |p: &Point3| p.distance_to(&p_end) <= end_reach(graph, nb);
+            let at_start = |p: &Point3| p.distance_to(&p_start) <= end_reach(graph, na) + own;
+            let at_end = |p: &Point3| p.distance_to(&p_end) <= end_reach(graph, nb) + own;
             if at_start(&c0) && at_end(&c1) {
                 Some(c.clone())
             } else if at_end(&c0) && at_start(&c1) {
